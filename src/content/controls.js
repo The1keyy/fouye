@@ -13,7 +13,7 @@ export const CONTROL_GROUPS = [
     controls: [
       { actions: ['moveForward', 'moveLeft', 'moveBack', 'moveRight'], label: 'Move (camera-relative)', type: 'hold', available: true },
       { actions: ['sprint'], label: 'Sprint', type: 'hold', available: true },
-      { actions: ['jump'], label: 'Jump', type: 'press', available: false }
+      { actions: ['jump'], label: 'Jump', type: 'press', available: true }
     ]
   },
   {

@@ -3,7 +3,10 @@ import { EventBus } from './core/EventBus.js'
 import { Loop } from './core/Loop.js'
 import { Renderer } from './core/Renderer.js'
 import { InputManager } from './core/InputManager.js'
+import { CollisionWorld } from './physics/CollisionWorld.js'
+import { createReflectionMap } from './world/reflectionMap.js'
 import { Player } from './player/Player.js'
+import { Companion } from './companion/Companion.js'
 import { ThirdPersonCamera } from './player/ThirdPersonCamera.js'
 import { ControlsHint } from './ui/ControlsHint.js'
 import { DevTestScene } from './world/DevTestScene.js'
@@ -13,7 +16,7 @@ import { DevTestScene } from './world/DevTestScene.js'
  * frame of input; the camera after the player so it frames the player's *new* position (otherwise
  * the camera lags one frame and the character appears to jitter).
  */
-const ORDER = { input: -100, player: 0, camera: 10, world: 20, debug: 1000 }
+const ORDER = { input: -100, player: 0, companion: 5, camera: 10, world: 20, debug: 1000 }
 
 /**
  * Composition root: creates every shared service, wires them into the `ctx` object, registers
@@ -69,8 +72,15 @@ export class Game {
 
     const input = new InputManager({ element: renderer.canvas, config: config.input, events })
 
+    // Static box colliders with an implicit floor at y = 0 (world zones register their boxes here).
+    const collision = new CollisionWorld({ floorY: 0, scene })
+
+    // Pre-filtered studio reflections for metals (gold chain/pendant, dog chain). Per-material for now.
+    const reflections = createReflectionMap(renderer.webgl)
+    this._own(reflections)
+
     /** @type {GameContext} */
-    const ctx = { config, events, camera, renderer, scene, loop, input, uiRoot: this.uiRoot, debug: null }
+    const ctx = { config, events, camera, renderer, scene, loop, input, collision, uiRoot: this.uiRoot, debug: null }
     this.ctx = ctx
 
     if (isDebugEnabled(config.debug.queryFlag)) {
@@ -84,18 +94,23 @@ export class Game {
     // The player needs the camera's yaw (camera-relative movement) and the camera needs the player
     // (follow target). A closure breaks the cycle: the yaw is read at update time, after both exist.
     let cameraRig = null
-    const player = new Player({ scene, input, config, getCameraYaw: () => cameraRig.yaw })
+    const player = new Player({ scene, input, config, collision, events, envMap: reflections.texture, getCameraYaw: () => cameraRig.yaw })
     cameraRig = new ThirdPersonCamera({
-      camera, input, target: player.object3D, config: config.thirdPerson, inputConfig: config.input
+      camera, input, collision, target: player.object3D, config: config.thirdPerson, inputConfig: config.input
     })
     ctx.player = player
     ctx.cameraRig = cameraRig
     this._register(player, ORDER.player)
     this._register(cameraRig, ORDER.camera)
 
+    if (config.companion.enabled) {
+      ctx.companion = this._register(new Companion({ scene, collision, envMap: reflections.texture, config: config.companion, target: player.controller }), ORDER.companion)
+    }
+
     this._register(new DevTestScene({
-      scene, config: config.testScene, debug: ctx.debug, followTarget: player.object3D
+      scene, collision, config: config.testScene, debug: ctx.debug, followTarget: player.object3D
     }), ORDER.world)
+    this._register(collision, ORDER.world) // per-frame: only keeps debug wireframes in sync
 
     this._register(new ControlsHint({ root: this.uiRoot, events, input }), ORDER.world)
   }
@@ -154,8 +169,10 @@ function isDebugEnabled (flag) {
  * @property {Scene} scene
  * @property {Loop} loop
  * @property {InputManager} input
+ * @property {CollisionWorld} collision
  * @property {Player} [player]
  * @property {ThirdPersonCamera} [cameraRig]
+ * @property {Companion} [companion]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

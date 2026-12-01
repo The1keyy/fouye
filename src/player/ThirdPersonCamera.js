@@ -2,6 +2,7 @@ import { Spherical, Vector3 } from 'three'
 import { angleDelta, clamp, damp, dampAngle, dampFactor, wrapAngle } from '../utils/math.js'
 
 const _forward = new Vector3()
+const _direction = new Vector3()
 
 /**
  * Third-person orbit camera that follows a target (the player).
@@ -37,8 +38,10 @@ export class ThirdPersonCamera {
    * @param {import('three').Object3D} opts.target object to follow (its `position` is used)
    * @param {typeof import('../config.js').config.thirdPerson} opts.config
    * @param {typeof import('../config.js').config.input} opts.inputConfig sensitivity / invertY
+   * @param {import('../physics/CollisionWorld.js').CollisionWorld} [opts.collision] keeps the camera out of walls
    */
-  constructor ({ camera, input, target, config, inputConfig }) {
+  constructor ({ camera, input, target, config, inputConfig, collision = null }) {
+    this.collision = collision
     this.camera = camera
     this.input = input
     this.target = target
@@ -59,6 +62,8 @@ export class ThirdPersonCamera {
 
     this._goal = new Vector3()
     this._spherical = new Spherical()
+    /** Distance actually used after camera collision (≤ distance). */
+    this.collisionDistance = config.distance
     this.snap()
   }
 
@@ -66,7 +71,8 @@ export class ThirdPersonCamera {
   snap () {
     this._pivotGoal(this.pivot)
     this.distance = this.targetDistance
-    this._place()
+    this.collisionDistance = this.distance
+    this._place(0)
   }
 
   /** @param {number} dt seconds */
@@ -104,7 +110,7 @@ export class ThirdPersonCamera {
 
     this._pivotGoal(this._goal)
     this.pivot.lerp(this._goal, dampFactor(c.followSharpness, dt))
-    this._place()
+    this._place(dt)
   }
 
   /**
@@ -150,12 +156,45 @@ export class ThirdPersonCamera {
     return out.copy(this.target.position).setY(this.target.position.y + this.config.pivotHeight)
   }
 
-  /** @private Converts (distance, pitch, yaw) around the pivot to a camera position + orientation. */
-  _place () {
-    this._spherical.set(this.distance, Math.PI / 2 - this.pitch, this.yaw)
-    const position = this.camera.position.setFromSpherical(this._spherical).add(this.pivot)
-    // Keep the camera above the floor when pitched upward (proper camera collision comes in Phase 3).
-    if (position.y < this.config.minHeight) position.y = this.config.minHeight
+  /**
+   * Converts (distance, pitch, yaw) around the pivot to a camera position + orientation, pulling the
+   * camera in front of any obstacle.
+   *
+   * CG CONCEPT: Camera collision by ray casting.
+   * A ray is cast from the pivot (the player's head) toward where the camera wants to be. If it hits
+   * a collider closer than that, the camera is placed just in front of the hit (minus a padding so
+   * the near clipping plane doesn't slice into the wall). Moving *in* happens instantly (never show
+   * the inside of a wall, even for one frame); moving back *out* is damped so the camera doesn't
+   * pop when an obstacle is passed.
+   * @private
+   * @param {number} dt seconds (0 = snap)
+   */
+  _place (dt) {
+    const c = this.config
+    this._spherical.set(1, Math.PI / 2 - this.pitch, this.yaw)
+    _direction.setFromSpherical(this._spherical) // unit vector pivot → camera
+
+    let allowed = this.distance
+    if (this.collision) {
+      const hit = this.collision.raycast(this.pivot, _direction, this.distance + c.collisionPadding)
+      if (hit !== null) {
+        allowed = Math.max(c.minCollisionDistance, hit - c.collisionPadding)
+        this._recovering = true
+      }
+    }
+    if (dt === 0 || allowed <= this.collisionDistance || !this._recovering) {
+      this.collisionDistance = allowed // pull in instantly; normal zoom isn't damped twice
+    } else {
+      this.collisionDistance = damp(this.collisionDistance, allowed, c.collisionRecoverSharpness, dt)
+      if (allowed - this.collisionDistance < 1e-3) {
+        this.collisionDistance = allowed
+        this._recovering = false
+      }
+    }
+
+    const position = this.camera.position.copy(this.pivot).addScaledVector(_direction, this.collisionDistance)
+    // Keep the camera above the floor when pitched upward.
+    if (position.y < c.minHeight) position.y = c.minHeight
     this.camera.lookAt(this.pivot)
     if (this._debugView) {
       this._debugView.yawDeg = Math.round((this.yaw * 180) / Math.PI)

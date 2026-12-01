@@ -8,7 +8,8 @@ const cfg = { ...config.player, spawn: { x: 0, z: 0 } }
 
 /** Fake InputManager: actions are held if any of their bound keys is in `codes`. */
 const holding = (...codes) => ({
-  isActionDown: (action) => config.input.bindings[action].some((code) => codes.includes(code))
+  isActionDown: (action) => config.input.bindings[action].some((code) => codes.includes(code)),
+  wasActionPressed: () => false
 })
 
 function simulate ({ keys, yaw = 0, seconds = 1, hz = 60, controller }) {

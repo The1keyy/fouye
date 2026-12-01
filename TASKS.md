@@ -52,7 +52,7 @@ Goal: a clean, full-screen Three.js app with a robust loop, resizing, debug tool
 
 ---
 
-## Phase 2 — Input, character, and third-person camera (≈3 sessions) ✅ (awaiting approval)
+## Phase 2 — Input, character, and third-person camera (≈3 sessions) ✅
 Goal: a low-poly character moves with the arrow keys (keyboard-first layout, see GAME_DESIGN §4);
 the camera rotates with Q/R/C, and optionally with the mouse.
 
@@ -97,28 +97,57 @@ the camera rotates with Q/R/C, and optionally with the mouse.
 
 ---
 
-## Phase 3 — Collision detection (≈2 sessions)
+## Phase 3 — Collision detection (≈2 sessions) ✅ (awaiting approval)
 Goal: the player can't walk through solid objects and slides along walls.
 
-- [ ] **3.1 `physics/collide.js`** (pure math)
+- [x] **3.1 `physics/collide.js`** (pure math)
   - `circleVsAABB(center, r, box) → {hit, normal, depth}`; `rayVsAABB(origin, dir, box) → t | null`
   - `tests/collide.test.js` covering edges, corners, inside-box, and misses
   - **AC:** all tests pass
-- [ ] **3.2 `physics/CollisionWorld.js`**
+- [x] **3.2 `physics/CollisionWorld.js`**
   - `addBox(box3, tag)`, `addFromObject(object3D)`, `remove`, `resolveCircle(pos, r, yMin, yMax)`,
     sub-stepping for large moves
   - **AC:** the player stops at walls and slides along them; no tunneling at sprint speed with
     dt = 0.1
-- [ ] **3.3 Debug collider visualization** (`Box3Helper` wireframes under `?debug`)
+- [x] **3.3 Debug collider visualization** (wireframes under `?debug`; implemented as one merged `LineSegments`
+  instead of one `Box3Helper` per box: 1 draw call)
   - **AC:** wireframes match the visible geometry
-- [ ] **3.4 Gravity, ground, and jump on `Space` (`jump` action; Should tier)**
+- [x] **3.4 Gravity, ground, and jump on `Space` (`jump` action; Should tier)**
   - **AC:** jumping lands back on y = 0; no double-jump unless designed; can land on top of low boxes;
     one jump per `Space` press (`wasActionPressed`); set `available: true` for jump in `content/controls.js`
-- [ ] **3.5 Camera collision (Should tier)** — ray from the pivot to the camera shortens the distance
+  - Also delivered here (Phase 3 character requirements): animation split into `player/CharacterAnimator.js`
+    (CharacterModel is rendering-only), airborne/jump pose and landing dip, cloud-engineer model details,
+    coyote time + jump buffer, exact frame-rate-independent jump arc
+- [x] **3.5 Camera collision (Should tier)** — ray from the pivot to the camera shortens the distance
   - **AC:** backing into a wall never puts the camera inside it
-- [ ] **3.6 World bounds** — invisible walls at the platform edge
+- [x] **3.6 World bounds** — invisible walls at the platform edge
   - **AC:** the player can't fall off the map
-- [ ] **3.7 Phase 3 review:** explain AABBs, the minimum translation vector, tunneling, and ray
+- [x] **3.8 Player character redesign (user request): streetwear cloud engineer**
+  - Young Black man with dreadlocks and a visible face (eyes, brows, nose, lips, ears); oversized
+    hoodie over a white tee, low-slung cargo pants, chunky high-top sneakers with glowing soles, gold
+    chain/watch/loc cuffs, glowing smart band; same bone rig + `hair` and `eyes` bones
+  - Shared procedural kit `utils/lowpoly.js`; skin material for the head; loc sway (spring) + blink
+  - **AC:** < 2,000 triangles; feet at y = 0; faces −Z; face readable in close-up; all gait/jump tests
+    still pass; screenshots front / ¾ / face / walk ✅
+- [x] **3.9 Dog companion v1 (user request): "Byte"**
+  - `companion/` DogModel (stocky street dog, old chain collar, glowing cloud tag), DogAnimator
+    (trot, sit, wag, ears, panting, head turn), DogController (arrive steering, personal space,
+    collision, sit, catch-up), Companion; `config.companion`
+  - **AC:** follows walking and sprinting player; settles near the slot without jitter; never crowds
+    the player; blocked by walls; sits when idle; catches up when far; < 1,200 triangles; 60 FPS ✅
+- [x] **3.10 Premium streetwear redesign + signature pendant (user request)**
+  - Sculpting kit (`sculpt`, `sculptLimb`, `ellipsoid`, `twistStrand`, atlas `uvRect`, `attachParts`)
+  - Athletic shirtless body, detailed sculpted face, barrel twists + red bandana, procedural tattoo atlas,
+    sagging black cargo pants, black/red high-tops, thick gold Cuban chain + bracelet (reflective gold)
+  - `SecurityPendant`: extruded gold cloud + shield + keyhole; states idle/secure/traffic/threat
+    (emissive), `security:indicator` event, debug preview; swing physics in the animator
+  - **AC:** recognizable pendant at gameplay distance; swing on move/jump/turn; correct state colors;
+    ≤ 18k triangles; all movement/animation tests still pass; 60 FPS ✅
+- [x] **3.11 Companion refinement (user request)**
+  - Sculpted muscular dog, vintage metal chain collar; idle / walk (trot) / run (gallop) animations;
+    path clearing so it never obstructs the player
+  - **AC:** follows at a natural distance, never overlaps the player's path; gallop at run speed; ≤ 7k triangles ✅
+- [x] **3.7 Phase 3 review:** explain AABBs, the minimum translation vector, tunneling, and ray
   casting → request approval
 
 ---
@@ -185,6 +214,7 @@ Goal: the player can walk up to things and learn from them.
   inspect card
   - **AC:** exactly one object is highlighted at a time; prompts show the bound keys and disappear
     when out of range; each press triggers once; set `available: true` for interact/inspect
+  - (Could) Byte turns toward / sniffs the highlighted interactable
 - [ ] **6.2 `content/terminals.js`** — ~12 terminal entries (see GAME_DESIGN §7), reviewed for accuracy
 - [ ] **6.3 Info Terminal panel** — title, explanation, "see it in the world" hint; marks the terminal discovered
   - **AC:** the discovery counter in the HUD increments once per terminal and persists
@@ -209,7 +239,8 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
   (offline server → no packets routed to it); `F` (`execute`) sends a visible test request along
   the current path
   - **AC:** turning off a web server reroutes traffic to the others within 1 s; `F` launches exactly
-    one highlighted request per press
+    one highlighted request per press; emits `security:indicator` `traffic` while packets flow near the
+    player (pendant glows blue)
 - [ ] **7.4 `modes/FreeRoamMode.js`** — wires world, terminals, ambient traffic, sandbox consoles (placeholder);
   `A` (`toggleNetworkView`) shows/hides the traffic overlay (packet flows, link labels, legend)
   - **AC:** Menu → Free Roam → explore every zone → Pause → Menu works repeatedly without leaks
@@ -226,7 +257,8 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
   - **AC:** usable with the mouse **or** keyboard only; invalid rules can't be created; typing in fields
     doesn't move the player
 - [ ] **8.3 `visuals/FirewallGateFX.js`** — allowed packets pass through with a flash; denied packets
-  shatter (small particle burst) at the gate
+  shatter (small particle burst) at the gate; pendant feedback via `security:indicator`
+  (`secure` when legit traffic passes the player's rule set, `threat` when an attack gets through)
   - **AC:** the effect clearly reads as allowed vs. denied from 15 m away
 - [ ] **8.4 Traffic types and attack patterns** — legit HTTPS, admin SSH, port scan, brute force, DB probe
 - [ ] **8.5 Sandbox integration in Free Roam** → request approval
@@ -240,7 +272,8 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
   second tab of the Security Console (`S`); `F` runs an access test
 - [ ] **9.3 NPC avatars** — simple primitive characters reusing `CharacterModel` (recolored), walking
   waypoint paths to the vault doors
-- [ ] **9.4 `visuals/VaultDoorFX.js`** — door opens (allowed) or flashes red with a lock icon (denied)
+- [ ] **9.4 `visuals/VaultDoorFX.js`** — door opens (allowed) or flashes red with a lock icon (denied);
+  pendant `secure` / `threat` on `iam:accessGranted` / `iam:accessDenied`
   - **AC:** each NPC's attempt result matches `IAMEngine.evaluate` exactly
 - [ ] **9.5 Sandbox integration in Free Roam** → request approval
 
@@ -255,6 +288,7 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 - [ ] **10.4 Level 2 — Hold the Line** (firewall waves)
 - [ ] **10.5 Level 3 — Least Privilege** (IAM jobs + breach phase)
 - [ ] **10.6 Level select** with stars, locks, persistence
+- [ ] **10.7 (Could) Byte celebrates on level complete** (spin + tail wag burst)
   - **AC (phase):** each level can be completed, failed, and retried; stars save; replaying a level
     doesn't leak objects or listeners → request approval
 
@@ -267,6 +301,8 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 - [ ] **11.3 Ambience** — hum + pad loop; positional server hum
 - [ ] **11.4 Event wiring** — AudioManager subscribes to the EventBus (no audio calls inside systems)
 - [ ] **11.5 Volume sliders in Settings**
+- [ ] **11.6 (Should) Companion and character sounds** — synthesized bark/pant, paw and sneaker footsteps
+  (from `foot` markers and the dog's trot phase), landing thud (`player:landed`)
   - **AC:** no console autoplay warnings; muting is instant; no clicks or pops at sound start/end
     (use envelopes) → request approval
 

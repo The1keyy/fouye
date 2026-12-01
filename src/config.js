@@ -41,7 +41,11 @@ export const config = {
     keyTurnSpeed: 2.2, // rad/s (~126°/s)
     keyTurnSharpness: 8, // damping λ: ~0.3 s to reach full speed, eases to a stop on release
     /** Reset (C): how quickly the camera swings back behind the player. */
-    resetSharpness: 9
+    resetSharpness: 9,
+    /** Camera collision (Phase 3): stay this far in front of obstacles, never closer than the minimum. */
+    collisionPadding: 0.25,
+    minCollisionDistance: 0.6,
+    collisionRecoverSharpness: 6 // ease back out after the obstruction is gone
   },
 
   input: {
@@ -89,15 +93,69 @@ export const config = {
     sprintSpeed: 6.2, // m/s (hold Shift)
     acceleration: 10, // damping λ toward the target velocity while a key is held
     deceleration: 12, // damping λ toward zero when no key is held
-    turnSharpness: 12 // damping λ for the slerp toward the movement direction
+    turnSharpness: 12, // damping λ for the slerp toward the movement direction
+    // Body (collision capsule seen as a circle from above) — Phase 3
+    radius: 0.35, // m
+    height: 1.8, // m
+    stepHeight: 0.3, // ledges up to this height are walked onto instead of blocking
+    // Gravity and jumping — Phase 3
+    gravity: 22, // m/s² (stronger than Earth's 9.81 for a snappy, game-like arc)
+    jumpHeight: 1.2, // m apex height; the launch speed is derived from it
+    maxFallSpeed: 30, // m/s terminal velocity
+    airControl: 0.3, // fraction of ground acceleration available while airborne
+    coyoteTime: 0.1, // s after walking off a ledge during which a jump still works
+    jumpBufferTime: 0.12 // s a jump press is remembered before landing
   },
 
   character: {
-    suitColor: 0x4b5875,
-    panelColor: 0x93a3c4,
-    darkColor: 0x262d3d,
-    accentColor: 0x3ee6ff, // visor + light strips; zones will recolor this later
-    accentIntensity: 1.6, // emissive multiplier (>1 reads as "neon" after tone mapping)
+    /**
+     * Premium streetwear palette (sRGB hex). Skin is a rich deep brown; tattoo ink is near-black with
+     * red accents that echo the bandana and sneakers.
+     */
+    palette: {
+      skin: 0x6f4128,
+      ink: 0x17100d, // tattoo line work
+      inkAccent: 0x9e1c24, // red tattoo accents
+      lips: 0x4b2a22,
+      mouthLine: 0x2a1511,
+      brow: 0x120d0b,
+      lash: 0x0e0a09,
+      eyeWhite: 0xf2ede6,
+      iris: 0x3b2112,
+      pupil: 0x0a0706,
+      hair: 0x18120f, // barrel twists, scalp
+      bandana: 0xc0141f, // red bandana
+      bandanaPattern: 0xf3e7d3, // paisley
+      bandanaDark: 0x5e0a10,
+      gold: 0xe3b14a, // Cuban chain, bracelet, buckle (metallic)
+      pants: 0x16171b, // black cargo
+      pocket: 0x202127,
+      waistband: 0xc8202a, // red boxer waistband (shows above the sagging pants); left wrist band
+      waistbandStripe: 0x101012,
+      belt: 0x0c0c0e,
+      shoe: 0x141418, // black upper
+      shoeRed: 0xd11f2a, // red midsole, heel, side panel, laces
+      sole: 0x0e0e10
+    },
+    /** Signature cloud/shield/keyhole pendant (SecurityPendant + swing in CharacterAnimator). */
+    pendant: {
+      size: 1.15, // ≈ 12.5 cm wide: chunky and readable at gameplay distance
+      goldColor: 0xe3b14a,
+      roughness: 0.22,
+      envMapIntensity: 1.4,
+      glow: 1.5, // emissive strength in active states (higher saturates toward white after ACES tone mapping)
+      swing: {
+        stiffness: 42, // 1/s² (pendulum spring)
+        damping: 4.2, // 1/s: low = more swing
+        accelGain: 0.05, // rad per m/s² of forward acceleration (lags behind)
+        runBounce: 0.07, // rad bounce with the stride
+        turnGain: 0.06, // rad per (rad/s · m/s) sideways swing when turning
+        airFloat: 0.45, // rad lift while falling
+        landKick: 2.6, // rad/s impulse on landing
+        maxForward: 0.9, // rad (away from the chest)
+        maxBack: 0.05 // rad (toward the chest: it rests on it)
+      }
+    },
     gait: {
       minSpeed: 0.15, // below this the character counts as standing still
       walkStrideAngle: 0.42, // hip swing amplitude at walk speed (rad)
@@ -108,6 +166,81 @@ export const config = {
       lean: 0.16, // forward torso lean at full sprint (rad)
       twist: 0.22, // torso counter-rotation relative to hip swing
       blendSharpness: 8 // idle ↔ walk blend speed (λ)
+    },
+    jump: {
+      airBlendSharpness: 12, // ground ↔ airborne pose blend speed (λ)
+      tuckLift: 0.36, // lead ankle lift at takeoff (m)
+      fallLift: 0.08, // lead ankle lift while falling: legs reach for the ground (m)
+      legForward: 0.16, // lead foot forward offset in the air (m)
+      armRaise: 0.6, // forward arm raise at takeoff (rad)
+      armSpread: 0.45, // extra outward arm angle in the air (rad)
+      landDip: 0.14, // max hip drop on a hard landing (m)
+      landDuration: 0.28, // dip down-and-up time (s)
+      hardLandingSpeed: 12 // landing speed (m/s) that produces the full dip
+    },
+    /** Secondary motion of the locs (damped spring on the `hair` bone). */
+    hair: {
+      stiffness: 55, // spring constant (1/s²): higher = snappier
+      damping: 7, // 1/s: lower = more bounce
+      runTrail: 0.32, // rad the locs trail back at full sprint
+      airLift: 0.25, // rad the locs float when falling / drag when rising
+      landKick: 2.2 // rad/s impulse on a hard landing
+    },
+    blink: { interval: 3.8, duration: 0.13 } // seconds (interval is randomized ±40%)
+  },
+
+  /** Dog companion (Phase 3.9). Name is a placeholder the user may change. */
+  companion: {
+    name: 'Byte',
+    enabled: true,
+    palette: {
+      coat: 0x7a4f30, // warm brown
+      coatDark: 0x4f3220, // ears, brows, lower jaw, back paws
+      white: 0xece4d6, // chest blaze, muzzle, front socks
+      nose: 0x181314,
+      eye: 0x1c120b,
+      tongue: 0xd8697a,
+      chain: 0xa08f6c, // vintage brass-steel (metallic, slightly worn: roughness 0.42)
+    },
+    accentColor: 0x3ee6ff, // collar tag glow (matches the player's accent)
+    accentIntensity: 1.6,
+    // Body for collision (the dog walks around obstacles; it doesn't jump)
+    radius: 0.28,
+    height: 0.6,
+    stepHeight: 0.3,
+    // Following
+    followDistance: 1.5, // m behind the player
+    sideOffset: 0.85, // m to the player's side
+    arriveRadius: 0.25, // m: inside this the dog is "there"
+    arriveGain: 2.4, // desired speed per meter of remaining distance (1/s)
+    runSpeed: 7.0, // m/s cap (faster than the player's sprint, so it keeps up)
+    acceleration: 7, // damping λ toward the desired velocity
+    turnSharpness: 9, // λ while moving
+    idleTurnSharpness: 3, // λ turning to face the player while standing
+    personalSpace: 0.9, // m: closer than this, the dog steps away
+    separationGain: 4,
+    pathClearAhead: 3.5, // m: in front of a moving player, the dog steps out of the path…
+    pathClearWidth: 1.1, // m: …if it's within this distance of the path line
+    pathClearGain: 6,
+    pathClearMinSpeed: 2, // m/s minimum sidestep while in the path
+    sitAfter: 3, // s of stillness before sitting
+    teleportDistance: 16, // m: farther than this, it catches up instantly
+    anim: {
+      walkSwing: 0.42, // trot leg swing amplitude (rad)
+      runSwing: 0.85, // gallop leg swing
+      gallopFrom: 3.6, // m/s where the trot starts turning into a gallop
+      gallopFull: 5.4, // m/s of full gallop
+      gallopStride: 1.5, // m per gallop cycle
+      gallopFlex: 0.13, // spine flex / body pitch at a gallop (rad)
+      gallopBob: 0.05, // m
+      bob: 0.025, // body bounce (m)
+      sitPitch: 0.45, // chest-up angle when sitting (rad)
+      sitDrop: 0.1, // hips down (m)
+      sitHindFold: 1.25, // back legs fold forward (rad)
+      wagSpeedIdle: 9, // rad/s of wag phase
+      wagSpeedMove: 16,
+      wagAmountIdle: 0.35, // rad
+      wagAmountMove: 0.6
     }
   },
 
@@ -121,11 +254,18 @@ export const config = {
     groundSize: 60,
     gridColor: 0x4a5b7a,
     pillars: { count: 10, ringRadius: 14, color: 0x5a6784 },
+    // Jump-test blocks (Phase 3): x/z = center, w/d = footprint, h = height (m)
+    blockColor: 0x6b7a99,
+    blocks: [
+      { x: 4, z: 3, w: 1.6, d: 1.6, h: 0.25 }, // step: walk onto it (≤ stepHeight 0.3)
+      { x: 6, z: 3, w: 1.4, d: 1.4, h: 0.6 }, // crate: needs a jump
+      { x: 8.4, z: 3, w: 2.2, d: 2.2, h: 1.0 } // platform: running jump (jump height 1.2 m)
+    ],
     groundColor: 0x34425e,
     cubeSize: 1.5,
     cubeColor: 0x3ee6ff,
     cubeSpinSpeed: 0.8, // radians per second (frame-rate independent)
-    hemisphere: { skyColor: 0x9fc4ff, groundColor: 0x2a2238, intensity: 1.0 },
+    hemisphere: { skyColor: 0x9fc4ff, groundColor: 0x2a2238, intensity: 1.2 },
     sun: {
       color: 0xdfe9ff,
       intensity: 2.2,
@@ -134,7 +274,9 @@ export const config = {
       shadowRadius: 3, // PCF filter radius in shadow-map texels (soft edge width)
       shadowBias: -0.0005,
       shadowNormalBias: 0.02,
-      shadowExtent: 12 // half-size of the orthographic shadow frustum, meters
+      shadowExtent: 12, // half-size of the orthographic shadow frustum, meters
+      fillColor: 0xb8c8ff, // cool, shadowless fill from the opposite side
+      fillIntensity: 0.9
     }
   },
 

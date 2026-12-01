@@ -1,12 +1,14 @@
 import {
   BoxGeometry, CameraHelper, CylinderGeometry, DirectionalLight, GridHelper, HemisphereLight, InstancedMesh,
-  Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3
+  Box3, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3
 } from 'three'
 
+const COLLIDER_TAG = 'dev-scene'
+
 /**
- * TEMPORARY test scene (Phases 1–3): ground, grid, a spinning cube, a ring of pillars, and two lights.
- * It verifies the renderer, loop, lighting, shadows and (Phase 2) gives the player landmarks to
- * judge movement against. Phase 4 replaces it with the real world (`World.js`, `Environment.js`,
+ * TEMPORARY test scene (Phases 1–3): ground, grid, a spinning cube, a ring of pillars, jump-test
+ * blocks, invisible boundary walls, and two lights. It verifies the renderer, loop, lighting and
+ * shadows, gives the player landmarks (Phase 2), and registers colliders (Phase 3). Phase 4 replaces it with the real world (`World.js`, `Environment.js`,
  * `Lighting.js`), so it's self-contained and fully disposable.
  */
 export class DevTestScene {
@@ -16,17 +18,21 @@ export class DevTestScene {
    * @param {typeof import('../config.js').config.testScene} opts.config
    * @param {import('../core/Debug.js').Debug | null} [opts.debug]
    * @param {import('three').Object3D} [opts.followTarget] the sun's shadow area follows this object
+   * @param {import('../physics/CollisionWorld.js').CollisionWorld} [opts.collision] receives the scene's colliders
    */
-  constructor ({ scene, config, debug = null, followTarget = null }) {
+  constructor ({ scene, config, debug = null, followTarget = null, collision = null }) {
     this.scene = scene
     this.config = config
     this.followTarget = followTarget
+    this.collision = collision
     this.objects = []
 
     this._createGround()
     this._createCube()
     this._createPillars()
+    this._createBlocks()
     this._createLights()
+    if (collision) this._createBounds()
     if (debug) this._createDebugControls(debug)
   }
 
@@ -46,8 +52,9 @@ export class DevTestScene {
     }
   }
 
-  /** Removes everything from the scene and frees GPU memory. */
+  /** Removes everything from the scene and the collision world, and frees GPU memory. */
   dispose () {
+    this.collision?.removeByTag(COLLIDER_TAG)
     for (const object of this.objects) {
       object.removeFromParent()
       object.geometry?.dispose()
@@ -105,6 +112,9 @@ export class DevTestScene {
       dummy.rotation.y = angle
       dummy.updateMatrix()
       pillars.setMatrixAt(i, dummy.matrix)
+      // Hexagonal pillar → square collider slightly inside the hexagon's corners.
+      const h = 0.6
+      this._collide(new Box3(new Vector3(dummy.position.x - h, 0, dummy.position.z - h), new Vector3(dummy.position.x + h, dummy.scale.y, dummy.position.z + h)))
     }
     pillars.castShadow = true
     pillars.receiveShadow = true
@@ -135,6 +145,60 @@ export class DevTestScene {
     cube.receiveShadow = true
     cube.name = 'dev-cube'
     this.cube = this._add(cube)
+
+    // The cube spins, so its AABB changes every frame. A static collider that covers every
+    // rotation (half-width = half-diagonal of the square face) is simpler and good enough.
+    const half = (cubeSize / 2) * Math.SQRT2
+    this._collide(new Box3(new Vector3(-half, cube.position.y - cubeSize / 2, -half), new Vector3(half, cube.position.y + cubeSize / 2, half)))
+  }
+
+  /**
+   * Jump-test blocks near the spawn: a walkable step, a crate and a platform (one InstancedMesh).
+   * @private
+   */
+  _createBlocks () {
+    const blocks = this.config.blocks
+    const geometry = new BoxGeometry(1, 1, 1)
+    geometry.translate(0, 0.5, 0) // base at y = 0
+    const material = new MeshStandardMaterial({ color: this.config.blockColor, roughness: 0.6, metalness: 0.05, flatShading: true })
+    const mesh = new InstancedMesh(geometry, material, blocks.length)
+    const dummy = new Object3D()
+    blocks.forEach((b, i) => {
+      dummy.position.set(b.x, 0, b.z)
+      dummy.scale.set(b.w, b.h, b.d)
+      dummy.updateMatrix()
+      mesh.setMatrixAt(i, dummy.matrix)
+      this._collide(new Box3(new Vector3(b.x - b.w / 2, 0, b.z - b.d / 2), new Vector3(b.x + b.w / 2, b.h, b.z + b.d / 2)))
+    })
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    mesh.name = 'dev-blocks'
+    this._add(mesh)
+  }
+
+  /**
+   * Invisible walls around the floor's edge so the player can't fall off (Task 3.6).
+   * `blocksCamera: false`: the camera may look past an invisible wall.
+   * @private
+   */
+  _createBounds () {
+    const half = this.config.groundSize / 2
+    const t = 1 // wall thickness
+    const H = 20
+    const walls = [
+      [-half - t, half + t, -half - t, -half], // north (−Z)
+      [-half - t, half + t, half, half + t], // south (+Z)
+      [-half - t, -half, -half, half], // west (−X)
+      [half, half + t, -half, half] // east (+X)
+    ]
+    for (const [x0, x1, z0, z1] of walls) {
+      this.collision.addBox(new Box3(new Vector3(x0, -1, z0), new Vector3(x1, H, z1)), { tag: COLLIDER_TAG, blocksCamera: false })
+    }
+  }
+
+  /** @private */
+  _collide (box) {
+    this.collision?.addBox(box, { tag: COLLIDER_TAG })
   }
 
   /** @private */
@@ -163,6 +227,12 @@ export class DevTestScene {
     // because of limited depth precision, which shows as stripes. Too much bias causes "peter-panning":
     // shadows detach from objects. normalBias offsets the lookup along the surface normal, which removes
     // acne on slanted surfaces with less detachment.
+    // Fill light from the opposite side, no shadows: keeps faces/fronts readable when they face away
+    // from the sun. (Classic key + fill setup; Phase 4 replaces this with the real lighting rig.)
+    const fill = new DirectionalLight(s.fillColor, s.fillIntensity)
+    fill.position.set(-s.position.x, s.position.y * 0.6, -s.position.z)
+    this.fill = this._add(fill)
+
     sun.castShadow = true
     sun.shadow.mapSize.set(s.shadowMapSize, s.shadowMapSize)
     sun.shadow.radius = s.shadowRadius

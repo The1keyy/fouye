@@ -57,6 +57,7 @@ fouye/
     │   └── Debug.js           # ?debug: Stats, lil-gui, helpers, window.FOUYE (dynamic import → own chunk)
     │
     ├── world/
+    │   ├── reflectionMap.js   # PMREM studio environment for metal reflections (gold, chain)
     │   ├── DevTestScene.js    # TEMPORARY (Phase 1): ground + cube + lights; deleted in Phase 4
     │   ├── World.js           # builds the campus; owns zones; registers colliders
     │   ├── Environment.js     # sky dome, fog, ground platform, data dust particles
@@ -66,14 +67,23 @@ fouye/
     │   └── zones/             # HubZone, ComputeZone, SecurityZone, IdentityZone
     │
     ├── player/
-    │   ├── Player.js          # composes model + controller; exposes position
-    │   ├── CharacterModel.js  # bone hierarchy of merged primitives + IK procedural gait
-    │   ├── PlayerController.js# camera-relative movement, accel/friction (gravity/jump: Phase 3)
-    │   └── ThirdPersonCamera.js # spherical orbit, damping, zoom (camera collision: Phase 3)
+    │   ├── Player.js          # composes controller + model + animator; emits player:jumped/landed
+    │   ├── CharacterModel.js  # RENDERING: sculpted athletic streetwear engineer; bones incl. hair/eyes/pendant
+    │   ├── CharacterAnimator.js # ANIMATION: idle, IK gait, jump, landing, twist sway + pendant swing (springs), blink
+    │   ├── SecurityPendant.js # gold cloud + shield + keyhole (extruded); security-state glow (idle/secure/traffic/threat)
+    │   ├── tattooAtlas.js     # procedural texture atlas: skin + tattoos + bandana paisley (software rasterizer)
+    │   ├── PlayerController.js# MOVEMENT: camera-relative, collision, gravity, jump (pure logic)
+    │   └── ThirdPersonCamera.js # spherical orbit, Q/R/C, damping, zoom, camera collision
+    │
+    ├── companion/             # the dog (same separation as the player)
+    │   ├── Companion.js       # composes controller + model + animator
+    │   ├── DogController.js   # BEHAVIOR: follow slot (arrive), personal space, path clearing, collision, sit, catch-up
+    │   ├── DogModel.js        # RENDERING: sculpted muscular street dog, vintage metal chain + glowing cloud tag
+    │   └── DogAnimator.js     # ANIMATION: idle (breathe/look/sniff/sit), walk (trot), run (gallop), wag, ears, panting
     │
     ├── physics/
-    │   ├── CollisionWorld.js  # static collider registry, queries
-    │   └── collide.js         # pure math: circle-vs-AABB, ray-vs-AABB (unit tested)
+    │   ├── CollisionWorld.js  # static AABB registry: moveCharacter (sub-stepped), ground/ceiling, raycast, debug lines
+    │   └── collide.js         # pure math: circle-vs-AABB (MTV), ray-vs-AABB (slab), unit tested
     │
     ├── interaction/
     │   ├── InteractionSystem.js # nearest-in-range + facing check, highlight, E to use
@@ -119,6 +129,8 @@ fouye/
     │
     └── utils/
         ├── math.js            # clamp, lerp, smoothstep, dampFactor/damp, wrap/lerp/dampAngle
+        ├── lowpoly.js         # procedural character kit: sculpt (radius-function surfaces), sculptLimb, ellipsoid,
+        │                      #   twistStrand, bake (+atlas uvRect), attachParts (merge per bone & material)
         ├── dispose.js         # deep dispose of Object3D trees
         └── storage.js         # localStorage wrapper (settings, progress)
 ```
@@ -148,13 +160,16 @@ main.js
    that `setAnimationLoop` passes in. The clamp stops a tab switch from making the player jump
    through walls. (`THREE.Clock` is deprecated in r0.187, so it isn't used.)
 2. Systems update in ascending `order` (constants in `Game.js` → `ORDER`):
-   `input (-100)` → `player (0)` → `camera (10)` → `world (20)` → `debug (1000)`.
+   `input (-100)` → `player (0)` (controller → collision → animator) → `companion (5)` (follows this
+   frame's player position) → `camera (10)` (incl. camera
+   collision) → `world (20)` (test scene, collision debug sync, controls hint) → `debug (1000)`.
    - `Input.update()` turns the events collected since the last frame into this frame's values
      (held keys, pressed/released this frame, mouse and wheel deltas) and resets the accumulators,
      so no separate end-of-frame step is needed.
    - The camera runs **after** the player, so it frames this frame's position (no one-frame lag/jitter).
-   - Planned slots: CollisionWorld resolve right after the player (Phase 3); state machine,
-     InteractionSystem, simulations, visuals (later phases).
+   - Collision is resolved *inside* `PlayerController.update` (it calls `CollisionWorld.moveCharacter`),
+     so the animator and camera always see a collision-free position the same frame.
+   - Planned slots: state machine, InteractionSystem, simulations, visuals (later phases).
 3. `renderer.render(scene, camera)`, or `composer.render()` when bloom is on.
 
 ### 4.2 Game states
@@ -191,9 +206,14 @@ The player's input is disabled and the simulation keeps running so the effect of
 
 ### 5.2 Player and camera
 - **Model (`CharacterModel`):** a bone hierarchy of Groups: root → body → hips → leg → knee →
-  ankle; body → torso → arm → elbow; torso → head. All primitive parts on the same bone are
+  ankle; body → torso → arm → elbow; torso → head → hair / eyes; torso → pendant (3.10 premium
+  redesign; GAME_DESIGN §8.1). Parts are **sculpted** surfaces (`sculpt`: radius function r(u, t) →
+  smooth mesh with UVs) for anatomy, face, pants folds and sneakers. Materials: `painted` (skin,
+  tattoos and bandana from one procedural atlas), `cloth` and `detail` (vertex colors), `gold`
+  (metalness 1 + reflection map), plus the pendant's own gold/shield/backing materials. All primitive parts on the same bone are
   merged into one mesh per material (body material with vertex colors + one emissive "glow"
-  material), so the figure has 19 meshes and 660 triangles. Faces −Z, feet at y = 0, helmet top about 1.81 m.
+  material: ~25 meshes and ~17,000 triangles. Faces −Z, feet at y = 0, top of the twists ≈ 1.79 m.
+  Rendering only; animation lives in `CharacterAnimator`.
 - **Gait:** the animation chooses ankle *targets*, then solves the hip/knee angles with analytic
   two-bone IK (law of cosines). In stance, the ankle target moves backward at exactly the ground
   speed, so the foot is planted; the body height follows the straight stance leg (inverted
@@ -245,17 +265,69 @@ The player's input is disabled and the simulation keeps running so the effect of
 - **Debug hook convention:** a system may implement `addDebugControls(debug)`. `Game._register`
   calls it only in `?debug` mode, so systems build their own lil-gui folders and `Game` stays thin.
 
-### 5.3 Collision (custom, no physics engine)
-- Static world colliders are **axis-aligned bounding boxes** (`Box3`), registered by props/zones.
-  Rotated props get the AABB of their rotated shape, or a few boxes.
-- The player is a vertical **capsule**, simplified to a circle (radius 0.35 m) in the XZ plane plus a
-  height range.
-- Resolution: for each overlapping AABB, push the circle out along the minimum translation
-  vector. Doing this each frame gives natural **wall sliding**. If the per-frame movement is
-  bigger than the radius, it is split into sub-steps (anti-tunneling).
-- Ground: flat platform at y = 0, plus optional step-up boxes (stairs and ramps can be skipped).
-- The collider count is expected to be under 200, so a brute-force check is fine. A uniform grid
-  is a documented upgrade path if profiling shows a need.
+### 5.3 Collision, gravity and jumping (custom, no physics engine)
+- **Colliders:** static AABBs in `CollisionWorld` (`addBox`, `addFromObject` with optional `shrink`,
+  `remove`, `removeByTag`). Rotating/round props get a conservative box (e.g. the spinning test cube
+  uses the half-diagonal). `blocksCamera: false` marks invisible walls (world bounds). An implicit floor is at
+  `floorY = 0`.
+- **Character body:** vertical capsule seen from above as a circle (radius 0.35 m, height 1.8 m).
+  A box is a **wall** if it overlaps the body above the step height (`max.y > feet + 0.3` and
+  `min.y < feet + 1.8`); lower boxes are steps.
+- **Horizontal:** `moveCharacter` splits the move into sub-steps ≤ radius/2 (anti-tunneling; ≤ 32),
+  and each sub-step pushes the circle out of overlapping walls along the minimum translation vector
+  (3 passes for corners). Contact normals are returned; the controller removes the velocity component
+  into each wall, so the remaining sideways part produces **wall sliding**.
+- **Vertical (`PlayerController`):** ground = highest box top under a 0.75·radius probe that is
+  ≤ feet + step height (else the floor). Grounded → follow steps up/down within the step height;
+  otherwise fall. Airborne → exact constant-acceleration step `y += v·dt + ½·a·dt²` (frame-rate
+  independent arc), terminal velocity, head-bump check against `ceilingHeight`, touchdown when
+  falling below ground. Jump launch speed `v = √(2·g·h)` from the designed height. Coyote time
+  (0.1 s) and jump buffer (0.12 s); no double jump. Air control 30%.
+- **Camera collision (`ThirdPersonCamera`):** ray from the pivot toward the desired camera position
+  (`CollisionWorld.raycast`, slab method), camera placed `collisionPadding` in front of the hit
+  (≥ 0.6 m); pulls in instantly, eases back out only after an obstruction.
+- **Performance:** brute force over ~20–200 boxes per query (≈ µs). A uniform grid is the documented
+  upgrade path if counts grow into the thousands.
+- **Debug:** `?debug` → Collision → "show colliders": all boxes as ONE merged `LineSegments`
+  (orange = solid, red = invisible), drawn on top.
+
+### 5.3b Dog companion (`companion/`)
+- **Separation:** `DogController` (behavior, pure logic, unit tested with a fake player) → `DogModel`
+  (rendering) ← `DogAnimator` (animation); `Companion` composes them. It reads the player's
+  `PlayerController` (`position`, `orientation`, `speed`) and never writes to it.
+- **Behavior:** "arrive" steering toward a follow slot (1.5 m behind, 0.85 m to the side the dog is
+  already on); desired speed ∝ remaining distance, capped at 7 m/s; separation when closer than 0.9 m;
+  **path clearing** (if it stands within 1.1 m of the moving player's path, up to 3.5 m ahead, it
+  steps sideways; tested: it never overlaps the player's body);
+  moves through `CollisionWorld.moveCharacter` (radius 0.28 m) with wall-sliding; ground following
+  with step-up; faces its travel direction, or turns to look at the player when idle; sits after 3 s
+  of stillness; teleports to its slot if > 16 m away. No path-finding (documented limit).
+- **Model:** 11 bones (body, neck, head, earL/R, tongue, legFL/FR/BL/BR, tail), 14 meshes, ~6,400
+  triangles; sculpted muscular body/head/legs (smooth); vintage metal chain (metalness 1 + reflection
+  map) + glowing cloud tag.
+- **Animation:** gait = per-leg phase-offset oscillators; offsets blend from trot (diagonal pairs) to
+  gallop (front pair, then back pair) with a damped run weight (3.6 → 5.4 m/s), spine flex and bigger
+  strides; phase advanced by distance. Idle: breathing, look-around, occasional sniff, sit with a head
+  tilt. Tail wag, ear flop/pin-back, panting.
+- **Config:** `config.companion` (`enabled`, name, palette, follow/steering, animation).
+
+### 5.3c Signature pendant = security indicator (event contract)
+- `SecurityPendant` (player/SecurityPendant.js) owns the pendant meshes and the shield material;
+  `setState(state, { duration? })` + `update(dt)` animate an emissive glow (fade, per-state pulse); a
+  lit state darkens the gold base and dims reflections so the color reads pure.
+- **Event:** anything may emit `security:indicator` `{ state: 'idle'|'secure'|'traffic'|'threat', duration?: s }`
+  on the EventBus; `Player` forwards it to the pendant. No simulation module touches the character.
+- **Planned emitters** (wired in the listed tasks):
+
+  | Source event (future) | Pendant state | Task |
+  |---|---|---|
+  | packets flowing near the player / `F` sends a request | `traffic` (timed ~1 s, refreshed while flowing) | 7.3 |
+  | firewall allows legitimate traffic / rule set correct | `secure` (timed 2 s) | 8.3 |
+  | malicious packet reaches a service / denied by rule while player inspects | `threat` (timed 2 s) | 8.3 |
+  | `iam:accessGranted` / `iam:accessDenied` / breach reaches a door | `secure` / `threat` | 9.4, 10.5 |
+  | objective complete / level failed | `secure` / `threat` | 10.1 |
+- **Swing:** the `pendant` bone is a 2-axis damped pendulum in `CharacterAnimator`, driven by apparent
+  gravity (forward acceleration, falling, landing kick, turn rate) and the stride bounce.
 
 ### 5.4 Interaction
 - Every frame, find the nearest `Interactable` within its radius that is also in front of the
@@ -324,7 +396,7 @@ tight shadow camera frustum that follows the player.
 
 | Kind | Scope | How |
 |---|---|---|
-| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/InputManager.js` (fake EventTargets), `content/controls.js`, `player/*` (fake input; three.js math runs in Node), `core/StateMachine.js`, `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
+| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/InputManager.js` (fake EventTargets), `content/controls.js`, `player/*` (fake input; three.js math runs in Node), `physics/*`, `companion/*` (fake player), `core/StateMachine.js`, `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
 | Build | Whole app bundles | `npm run build` |
 | Manual | Visual/interactive modules | Acceptance-criteria checklist in `TASKS.md`, run in the browser with `?debug` |
 | Smoke | Regressions | Load → menu → Free Roam → move/look/collide → interact → pause → each level start |
@@ -345,9 +417,20 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Coordinate spaces (local ↔ world ↔ camera) | Camera-relative movement | `player/PlayerController.js` (input rotated by camera yaw) |
 | Spherical coordinates; view matrix via `lookAt` | Third-person orbit camera | `player/ThirdPersonCamera.js` |
 | Interpolation: lerp, exponential damping, quaternion slerp, smoothstep | Camera, character turning | `utils/math.js` (proved frame-rate independent in tests), `PlayerController.js` (slerp), `ThirdPersonCamera.js` |
-| Inverse kinematics (analytic two-bone, law of cosines) | Character legs | `player/CharacterModel.js` (`solveLeg`) |
-| Bounding volumes (AABB, capsule), collision response (MTV) | Collision | — |
-| Ray casting | Camera collision, interaction | — |
+| Inverse kinematics (analytic two-bone, law of cosines) | Character legs | `player/CharacterAnimator.js` (`solveLeg`) |
+| Bounding volumes (AABB, capsule), collision response (MTV), wall sliding | Collision | `physics/collide.js` (`circleVsAABB`), `physics/CollisionWorld.js`, `PlayerController.js` (velocity projection) |
+| Tunneling and sub-stepping | Collision | `physics/CollisionWorld.js` (`moveCharacter`), tested at dt = 0.1 s |
+| Projectile kinematics, exact constant-acceleration integration | Jumping | `player/PlayerController.js` (`jumpSpeed`, airborne step) |
+| Animation blending (layered, damped weights; blend targets before IK) | Character | `player/CharacterAnimator.js` |
+| Secondary motion (damped spring / pendulum) | Twists, pendant | `player/CharacterAnimator.js` (hair + pendant bones) |
+| Procedural modeling: surfaces of revolution from radius functions | Character + dog anatomy | `utils/lowpoly.js` (`sculpt`), `CharacterModel.js`, `DogModel.js` |
+| Texture atlas, UV mapping, software rasterization with anti-aliasing | Tattoos, bandana | `player/tattooAtlas.js`, `utils/lowpoly.js` (`bake` uvRect) |
+| 2D shapes → extruded, bevelled geometry (with holes) | Pendant | `player/SecurityPendant.js` |
+| PBR metals + image-based lighting (PMREM) | Gold chain/pendant, dog collar | `world/reflectionMap.js` |
+| Emissive materials as state indicators | Pendant shield | `player/SecurityPendant.js` |
+| Steering behaviors (arrive, separation) | Dog companion | `companion/DogController.js` |
+| Quadruped gaits as phase-offset oscillators (trot ↔ gallop blend) | Dog companion | `companion/DogAnimator.js` |
+| Ray casting (slab method) | Camera collision, interaction | `physics/collide.js` (`rayVsAABB`), `ThirdPersonCamera.js` (camera collision); interaction in Phase 6 |
 | Lighting models (ambient/hemisphere, directional, point; PBR `MeshStandardMaterial`) | Lighting | `world/DevTestScene.js` (hemisphere, directional, PBR); point lights in Phase 4 |
 | Shadow mapping (depth map from light, PCF filtering, shadow acne/bias) | Lighting | `core/Renderer.js` (two-pass, PCF), `world/DevTestScene.js` (ortho frustum, bias, normalBias) |
 | Flat vs smooth shading, normals | Low-poly materials | `world/DevTestScene.js` (`flatShading`) |
@@ -357,8 +440,8 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | GPU instancing | Packets, server racks | First use: `world/DevTestScene.js` pillars (1 draw call for 10). Main use in Phases 4/7 |
 | Particle systems (`Points`) | Data dust | — |
 | Post-processing (render targets, bloom) | Bloom (Should tier) | — |
-| Procedural animation (distance-driven gait, planted feet, idle blending) | Character walk, pulsing lights | `player/CharacterModel.js` (`animate`) |
-| Frustum culling, draw-call batching, geometry merging, vertex colors | Optimization | `player/CharacterModel.js` (32 parts → 19 meshes via `mergeGeometries`); more in Phase 12 |
+| Procedural animation (distance-driven gait, planted feet, idle, jump, landing) | Character walk, pulsing lights | `player/CharacterAnimator.js` |
+| Frustum culling, draw-call batching, geometry merging, vertex colors | Optimization | `player/CharacterModel.js` (~50 parts → 19 meshes via `mergeGeometries`), `CollisionWorld` debug lines (1 call); more in Phase 12 |
 | Following shadow frustum | Lighting | `world/DevTestScene.js` (sun follows player); texel snapping in Phase 4 |
 | Spatial (3D) audio | Positional audio | — |
 

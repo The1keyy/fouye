@@ -7,7 +7,9 @@ futuristic low-poly "Cloud Campus" where cloud infrastructure is a physical plac
 through. Servers are glowing towers, data packets are light pulses running along network cables,
 firewalls are energy gates, and identity permissions are locked vault doors. Players learn
 cloud computing and cybersecurity fundamentals by exploring this world and changing how it
-behaves.
+behaves. They play as an athletic, tattooed streetwear cloud engineer with barrel twists and a
+signature gold cloud pendant that lights up with the network's security state, followed
+everywhere by his loyal dog Byte (§8.1–8.2).
 
 **Pitch:** *"Walk inside the cloud. See the traffic. Configure the defenses. Watch the results
 happen in 3D."*
@@ -223,11 +225,78 @@ three themed zones around a central hub.
   emissive materials, a few point lights on key landmarks, and slowly pulsing light on active
   systems. Optional bloom (Should tier).
 - **Atmosphere:** exponential fog, a gradient sky dome, floating particle "data dust".
-- **Character:** a stylized low-poly technician built from primitives (body, head with glowing
-  visor, arms, legs). It has a procedural walk/idle animation and an accent color that changes
-  with the active zone.
+- **Characters:** see §8.1 (player) and §8.2 (dog companion).
+- **Movement feel:** walk 3.2 m/s, sprint 6.2 m/s, 1.2 m jump with forgiving timing (a jump still
+  works 0.1 s after leaving a ledge, and a press up to 0.12 s before landing is remembered), steps up to
+  0.3 m are walked onto, and the player slides along walls instead of sticking.
 - **Readability:** color always carries meaning (traffic type, allowed/denied). Shape and
   labels back it up for color-blind players.
+
+### 8.1 Player character: the cloud engineer (premium streetwear)
+
+**Identity:** a confident, athletic, dark-skinned adult man, FOUYE's cloud engineer: cool, focused,
+and unmistakable from any angle. Representation is respectful and natural: realistic skin tone,
+natural facial proportions, a calm and self-assured expression. Polished, stylized 3D; anatomy and
+clothing are sculpted as smooth shapes, not stacked blocks.
+
+| Element | Design |
+|---|---|
+| Body | Athletic and shirtless: sculpted pecs, abs, lats, shoulder blades, deltoids, biceps/triceps, forearms |
+| Skin | Rich deep brown; slightly satin finish so the light shapes the muscles and face |
+| Face | Sculpted jaw, chin, cheekbones, brow ridge and eye sockets; almond eyes (whites, brown irises, pupils, glints, heavy upper lids for a calm look), straight focused brows, nose (bridge, tip, wings), full lips, ears; blinks |
+| Hair | **Barrel twists** (thick rope-twisted strands) falling to the neck, tied with a **red paisley bandana** across the forehead, knotted at the back with two tails |
+| Tattoos | Artistic line work: chest wings with feather strokes and a collarbone banner; back: a cloud with red halftone fill and circuit "roots" down the spine; dot-work mandalas on the shoulder blades; chevron shoulder caps; full sleeves (geometric bands, flowing curves, circuit lines, a small cloud on the forearm) |
+| Bottom | Slightly sagging **black cargo pants** (red waistband showing), side cargo pockets, stacked hems, black belt with a gold buckle |
+| Shoes | **Black and red high-top sneakers**: red midsole, heel and side panels, red laces (no real-world brand marks) |
+| Jewelry | **Thick gold Cuban link chain** (reflective metal), gold Cuban bracelet (right wrist), red band (left wrist) |
+
+**Signature pendant:** a custom **gold cloud** with a raised **cybersecurity shield** and a **keyhole**
+cut through its center, ~12.5 cm wide so it reads during gameplay. Polished metallic gold with
+reflective highlights (environment reflections). It **swings** like a real pendant: back against
+the chest when he sprints off, forward when he stops, outward on turns, floating while falling,
+a kick on landing.
+
+**Pendant as a security indicator (in-world UI):**
+
+| State | Look | Meaning | Triggered by (when the simulations exist) |
+|---|---|---|---|
+| idle | plain gold | nothing happening | default; timed states return here |
+| secure | **green** glow, calm breathing pulse | secure connection / authorized access | IAM access granted, firewall allows legit traffic, objective met (Phases 8–10) |
+| traffic | **blue** glow, quick data pulses | active network traffic | packets flowing through the player's area, `F` sending a request (Phase 7) |
+| threat | **red** glow, urgent blink | threat / access denied | malicious packet reaching a service, IAM denial, breach (Phases 8–10) |
+
+The glow is emissive (self-lit), so it reads at night without extra lights. Simulations only emit an
+event; the character shows it (ARCHITECTURE §5.3c).
+
+### 8.2 Dog companion: Byte (placeholder name)
+
+**Identity:** a stylish, muscular, loyal street dog (pit-bull-type mix) who follows the engineer
+everywhere. Powerful but friendly: soft raised brows, bright eyes with glints, tongue out, a tail
+that never stops wagging.
+
+| Element | Design |
+|---|---|
+| Body | Smooth sculpted build: deep chest, tucked waist, heavy shoulders and haunches, spine ridge, back legs angled at the hock |
+| Coat | Warm brown; white chest blaze, muzzle and front socks; darker rose ears and brows |
+| Head | Broad skull, strong cheek muscles, defined "stop", white muzzle, glossy nose, pink tongue |
+| Accessory | **Vintage metal chain collar**: chunky reflective brass-steel links with a glowing **cloud tag** in the FOUYE accent color |
+
+**Behavior (implemented):** follows a slot behind and to the side of the player at a natural distance;
+slows smoothly on arrival; never crowds the player; **steps out of the player's path** when the
+player walks toward it; slides around obstacles; keeps up with sprinting; looks at the player when
+they stop; sits after ~3 s; catches up instantly if left far behind.
+**Animations (implemented):** **idle** (breathing, slow look-around, an occasional sniff at the ground,
+sit with a curious head tilt), **walk** (trot: diagonal leg pairs), **run** (gallop: front pair then
+back pair, flexing spine, ears pinned back, tail streaming), plus tail wag, ear flop and panting.
+**Later (optional):** sniff/point at interactables (6.1), celebrate on level complete (10.7), bark and
+footstep sounds (11.6), naming the dog.
+
+### 8.3 Character art rules
+- Polished stylized 3D: sculpted smooth shapes (utils/lowpoly.js `sculpt`), recognizable anatomy and
+  clothing, merged per bone. Budgets: player ≤ 18,000 triangles, dog ≤ 7,000; together ≤ ~45 draw
+  calls (+ shadows). Both stay far below the 300k-triangle scene budget.
+- Tasteful and school-appropriate; respectful representation; no logos or brands of real companies.
+- Keep the silhouette elements (twists + bandana, chain + pendant, sneakers) and the bone names stable.
 
 ## 9. Audio direction
 
@@ -260,7 +329,7 @@ Used to decide what gets cut if time runs short.
 
 | Tier | Features |
 |---|---|
-| **Must** | Engine and loop, third-person character, keyboard-first controls (arrow movement, Q/R/C camera, action keys) with optional mouse camera, collision, low-poly campus with lighting and shadows, interactables and info terminals, animated network traffic, firewall simulation, IAM simulation, Free Roam, Challenge Levels 1–3, main menu, HUD, pause, basic SFX and ambience |
+| **Must** | Engine and loop, third-person streetwear cloud-engineer character (signature security pendant) with a dog companion, keyboard-first controls (arrow movement, Q/R/C camera, action keys) with optional mouse camera, collision, low-poly campus with lighting and shadows, interactables and info terminals, animated network traffic, firewall simulation, IAM simulation, Free Roam, Challenge Levels 1–3, main menu, HUD, pause, basic SFX and ambience |
 | **Should** | Jump, sprint, camera collision, bloom, positional audio, settings persistence, glossary, graphics quality presets, Level 1 server-failure twist, loading screen |
-| **Could** | Day/night cycle, quiz questions in terminals, NPC crowd ambience, gamepad support, mobile touch controls, rigged GLTF character (CC0) |
+| **Could** | Day/night cycle, quiz questions in terminals, NPC crowd ambience, gamepad support, mobile touch controls, rigged GLTF character (CC0), companion reactions (sniff/point at interactables, celebrate, bark), naming the dog, alternate outfits |
 | **Won't (this project)** | Multiplayer, backend or accounts, procedural worlds, real network/cloud API calls, VR |

@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 2 — Input, character, third-person camera (complete, awaiting approval) |
-| **Next task** | 3.1 `physics/collide.js` (after approval of Phase 3) |
-| **Branch** | `phase-2/player-camera` (Phase 1 committed as `c982102` on `phase-1/core-engine`) |
+| **Current phase** | Phase 3 — Collision detection, gravity and jumping (complete, awaiting approval) |
+| **Next task** | 4.1 `world/materials.js` (after approval of Phase 4) |
+| **Branch** | `phase-3/collision` (Phase 2 committed as `66510f2` on `phase-2/player-camera`) |
 | **Last milestone reached** | — (M1 is at the end of Phase 4) |
 | **Last updated** | 2026-12-01 |
 
@@ -15,8 +15,8 @@
 |---|---|---|
 | 0 | Inspection and planning | ✅ Done (approved 2026-12-01) |
 | 1 | Core engine foundation | ✅ Done (approved, committed `c982102`) |
-| 2 | Input, character, third-person camera | ✅ Done (awaiting approval) |
-| 3 | Collision detection | ⏳ |
+| 2 | Input, character, third-person camera | ✅ Done (approved, committed `66510f2`) |
+| 3 | Collision detection | ✅ Done (awaiting approval) |
 | 4 | World, lighting, shadows (M1) | ⏳ |
 | 5 | Game states, menu, HUD shell | ⏳ |
 | 6 | Interaction and cloud infrastructure | ⏳ |
@@ -212,6 +212,148 @@ test).
 **Phase 2 test totals (incl. 2.9):** 84/84 unit tests · build passes · browser checks in dev and
 production with 0 warnings/errors.
 
+### Phase 3 — Collision detection, gravity and jumping
+- **Pre-flight:** docs unchanged since Phase 2; 84/84 tests; build passes; production browser
+  regression of the keyboard layout passed (WASD doesn't move, arrows do, simultaneous inputs, Q/R/C,
+  no scrolling, text-field and blur safety). Phase 2 committed (`66510f2`); branch `phase-3/collision`.
+- **3.1 `physics/collide.js`.** `circleVsAABB` (closest-point MTV, center-inside case, writes into
+  `out`), `rayVsAABB` (slab method, `maxT`), `circleOverlapsFootprint`. *Tested:* 16 unit tests
+  (edges, corners, the diagonal gap, inside, touching, MTV separates, parallel rays, origin inside).
+  *Found and fixed:* exactly-touching shapes counted as a zero-depth hit in one function but not
+  the other; both are now strict.
+- **3.2 `physics/CollisionWorld.js`** + controller integration. Box registry (`addBox`,
+  `addFromObject`, `remove`, `removeByTag`), sub-stepped `moveCharacter`, `resolveCircle`,
+  `groundHeight`, `ceilingHeight`, `raycast` (camera filter), pre-allocated contacts. The controller
+  projects velocity off the contact normals → wall sliding. The test scene registers the cube,
+  10 pillars, 3 jump blocks.
+  *Tested:* 10 unit tests (+ controller tests below). Browser: walking into the cube stops at
+  z = 1.41 (predicted 1.06 + 0.35); adding ← slides along the face at 2.36 m/s; the 0.6 m crate stops
+  the player at the predicted z = 4.05.
+- **3.3 Debug collider view.** `?debug` → Collision → "show colliders": one merged `LineSegments`
+  (1 draw call), on top of everything, orange solid / red invisible; collider count readout.
+  *Tested:* screenshot: wireframes match the cube (rotation-covering box), pillars, blocks, bounds.
+- **3.4 Gravity, ground and jump** + the character requirements from the Phase 3 request:
+  - `PlayerController`: gravity 22 m/s², jump height 1.2 m (`v = √(2gh)`), terminal velocity,
+    exact `½·a·dt²` integration, step height 0.3 m, ground probe, head bump, coyote time 0.1 s,
+    jump buffer 0.12 s, no double jump, 30% air control; `justJumped/justLanded/landingSpeed`.
+  - **Separation of concerns:** new `player/CharacterAnimator.js` (idle, gait/IK, airborne pose,
+    landing dip, blending); `CharacterModel` is now rendering-only. `Player` composes controller +
+    model + animator and emits `player:jumped` / `player:landed`.
+  - **Cloud-engineer look:** chest cloud badge (glow), comms headset (ear pods, mic boom, status
+    light), server-rack backpack (vent slats + status strips), left-wrist tablet (glow screen),
+    utility-belt pouches. Still 19 meshes; 900 triangles.
+  - `jump` marked available in the controls guide.
+  *Tested:* 14 controller-physics tests (wall stop, slide, no tunneling at dt = 0.1 s sprinting, apex
+  within 3% of 1.2 m, 30 vs 144 Hz apex within 5%, one jump and one landing event, no double jump,
+  holding Space doesn't repeat, buffer, running jump onto a 1 m box, step up/down, falling off a
+  ledge passes intermediate heights, coyote time, head bump), 8 animator tests (planted feet at
+  walk/sprint at 30/60/144 Hz, idle settles, idle is alive, airborne tuck, legs extend when
+  falling, landing dip recovers without feet below the ground, gait phase frozen in the air).
+  Browser: apex **1.1999 m**, lands at y = 0, 1 jump + 1 landing event (7.4 m/s); walked onto the
+  0.25 m step (y = 0.25); running jump onto the 1 m platform (y = 1.00); mid-air screenshot shows the
+  tuck pose.
+  *Found and fixed:* (1) semi-implicit Euler made jumps lower at low frame rates (1.08 m at 30 Hz vs
+  1.175 m at 144 Hz) → exact kinematic step; (2) a helmet vertex poked through the visor (dark
+  hexagon in close-ups) → visor moved forward.
+- **3.5 Camera collision.** Ray from the pivot to the desired camera position; padding 0.25 m,
+  minimum 0.6 m; instant pull-in, eased recovery only after an obstruction (normal zoom isn't damped
+  twice); invisible walls ignored. *Tested:* 2 unit tests; browser: behind a 4 m pillar the camera
+  sat at radius 13.01 (pillar face ≈ 13.4, using 1.43 of 5.5 m), then eased back to 5.5 m within
+  1.35 s after orbiting away.
+- **3.6 World bounds.** Four invisible walls around the 60 m floor (`blocksCamera: false`).
+  *Tested:* sprinting into the +Z edge holds the player at z = 29.65 (= 30 − radius).
+- **3.7 Phase review.** All user-requested checks done in the browser on the **production build**:
+  four directions (↑ −Z, ↓ +Z, ← −X, → +X; facing follows), diagonal 3.20 m/s, jump/land,
+  rotation, idle/walk/jump animation screenshots, no scrolling (`scrollY` 0; `defaultPrevented` for
+  all arrows + Space). 1920×1080: **60 FPS**, 48 draw calls, 2,378 triangles, 6.2 MB heap; 0 console
+  warnings/errors. Teardown leaves nothing behind.
+
+- **3.8 Player character redesign (user request).** Young Black streetwear cloud engineer: visible
+  face (almond eyes with irises, brows, rounded nose, lips, ears), shoulder-length dreadlocks with
+  gold cuffs + swept-back crown locs, oversized charcoal hoodie (hood down, drawstrings, pocket,
+  dropped shoulders, glowing cloud logo) over a longer white tee, low-slung olive cargo pants with
+  pockets and stacked cuffs, chunky white high-tops with glowing soles, gold chain + pendant, gold
+  watch, glowing smart band, belt buckle. Same rig (all animation unchanged) + new `hair` and `eyes`
+  bones. New shared kit `utils/lowpoly.js`. New "skin" material (roughness 0.42) for the head.
+  Animator: loc sway (damped spring: trails when running, floats when falling, landing kick) and blinking.
+  *Iterations from screenshots:* (1) face unreadable in the test lighting → added a shadowless fill
+  light to the test scene and a glossier skin material, lightened the skin tone slightly while
+  keeping it a rich deep brown; (2) an extra jaw piece read as a muzzle → removed; (3) eyes too
+  round/"staring" → almond shape; (4) front locs crossed the cheeks → moved to the sides; (5) the
+  box nose read as a plate → rounded faceted nose; (6) triangle budget 2,124 → 1,864 (open-ended
+  loc strands, lower-detail hood).
+  *Tested:* model tests (height ~1.8 m, feet at 0, faces −Z, face features in front of the skull,
+  hair/eyes bones, < 2,000 triangles, ≤ 22 meshes); all gait/jump/landing animator tests still pass.
+- **3.9 Dog companion v1, "Byte" (user request).** `companion/` with DogModel (stocky pit-bull-type mix,
+  warm brown with a white blaze/muzzle/socks, rose ears, tongue, tail, old tarnished chain collar
+  with one rusty link and a glowing cloud tag; 12 meshes, ~910 triangles), DogAnimator (trot with
+  diagonal pairs, sit, tail wag, ear flop, panting, head turn/tilt), DogController (arrive steering to
+  a side-behind slot, personal space, collision + wall sliding, ground following, look at the player,
+  sit after 3 s, teleport catch-up > 16 m), Companion; `config.companion` (`enabled` flag).
+  *Iterations from screenshots:* brows initially read as a scowl → raised inner ends (friendly,
+  loyal; avoids the "aggressive pit bull" stereotype); side "stripe" boxes and a back "saddle" read as
+  planks/fins → removed; legs too thin for the breed → thickened; chain links too small → chunkier.
+  *Tested:* 10 unit tests (model budget/orientation/bones, starts in slot, follows walking player and
+  settles without jitter, keeps up with sprint, personal space, sits/stands, looks at the player,
+  teleport catch-up, walls block it, animator diagonal pairs/wag/sit). Browser (dev + production):
+  sits after 3.9 s idle; follows a walk at 3.09 m/s and a sprint at 6.21 m/s; settles 1.92 m from
+  the player; screenshots of the pair, trot, sit and close-up.
+- **Re-verification after 3.8/3.9 (production build):** every Phase 3 browser check still passes
+  (4 directions, diagonal 3.20 m/s, wall stop/slide, jump apex 1.1999 m, step, crate, platform,
+  bounds 29.65, no scrolling); teardown clean; 1920×1080 **60 FPS, 72 draw calls, 6,026 triangles**,
+  6.8 MB heap; 0 console warnings/errors.
+
+- **3.10 Premium streetwear redesign + signature pendant (user request; supersedes the 3.8 look).**
+  - **Sculpting kit** (`utils/lowpoly.js`): `sculpt` builds smooth surfaces from a radius function
+    r(u, t) with UVs (ring convention u 0.25 = front); `sculptLimb`, `ellipsoid`, `twistStrand` (helical
+    two-ply rope); `bake` remaps UVs into atlas regions; `attachParts` merges per bone and material.
+    *Found by test:* the first triangle winding faced inward (would have rendered inside-out);
+    fixed and locked by a unit test.
+  - **Player:** athletic shirtless body (pecs, abs, lats, blades, deltoids, biceps/triceps,
+    forearms), sculpted face (jaw, chin, cheekbones, sockets, brow ridge) with eyes (white, iris,
+    pupil, glint, heavy upper lid), brows, nose (bridge/tip/wings), full lips, ears, blink; barrel
+    twists + red paisley bandana (knot + tails, on the swaying hair bone); slightly sagging black
+    cargo pants with red waistband, pockets, folds, belt + gold buckle; black/red high-tops; thick
+    gold Cuban chain (30 twisted links along a spline) + bracelet; red wrist band.
+  - **Tattoos:** `player/tattooAtlas.js`, a software rasterizer (anti-aliased disc stamping, Bézier and
+    arc helpers) painting a 1024² atlas: chest wings/feathers + banner, rib circuit traces, back
+    cloud with red halftone + circuit roots, shoulder-blade mandalas, chevron shoulder caps, sleeves,
+    forearm circuit + cloud; bandana paisley; a clean skin region for face/neck/hands.
+  - **Pendant:** `player/SecurityPendant.js`, an extruded bevelled gold cloud with a raised shield and a
+    keyhole *hole*, a dark backing visible through it, and a bail ring; polished gold with
+    reflections from a new PMREM studio map (`world/reflectionMap.js`, used per material only).
+    States idle/secure/traffic/threat with distinct pulses; `security:indicator` event wired
+    through `Player`; debug panel preview buttons. Swing: a 2-axis damped pendulum (apparent gravity
+    from acceleration, falling, landing, turning, stride).
+  - *Iterations from screenshots:* flat discs on the shoulders → fully rounded deltoid caps; front
+    twists hid the bandana → removed/shortened; twists too smooth → deeper helix; red state read
+    salmon on gold → the shield's base darkens and reflections dim while lit; colors washed out to
+    white by ACES → glow 2.4 → 1.5; wide "startled" eyes → almond whites + heavier lids;
+    17k-triangle budget (from 22.7k: fewer chain/bracelet segments, lighter pendant curves).
+  - *Tested:* model (height 1.79 m, feet at 0, faces −Z, eyes protrude past the sockets, pendant
+    in front of the chest and > 10 cm wide, gold is metallic, bones), pendant (idle = no glow, each
+    state's color, timed revert + fade, base darkening, unknown state rejected, geometry, Player event
+    wiring + unsubscribe), atlas (ink in every tattoo region, clean plain region, red bandana, sRGB),
+    kit (outward normals, ring convention, extents, UV remap), animator (pendant swings back when
+    accelerating, forward when braking, kicks on landing, sideways when turning, settles).
+    Browser: states via real events (green/blue/red), swing range −0.065…+0.72 rad during sprint /
+    stop / jump, close-up screenshots of all states.
+- **3.11 Companion refinement (user request).** Sculpted muscular dog (deep chest, tucked waist,
+  shoulder/haunch muscle, spine ridge, broad head with cheek muscles and stop, angled hocks), vintage
+  metal chain (24 reflective links) + cloud tag; DogAnimator idle (breathing, look-around, sniff, sit),
+  walk (trot) and run (gallop with spine flex, ears back, tail streaming), blended by speed;
+  DogController path clearing.
+  *Iterations:* eyes buried inside the skull → moved to the surface; sparse floating chain links → 24
+  larger links. *Tested:* gallop front legs move together at run speed (> 95% of frames), dog never
+  overlaps the player's body when the player walks straight at it, plus all earlier companion tests.
+  Browser: run weight 0.99 at 6.2 m/s, sits after 3.9 s, settles 1.92 m away.
+- **Re-verification (production build):** all Phase 3 checks, keyboard controls, pendant, companion,
+  teardown pass; 1920×1080 **60 FPS, 88 draw calls, ~47k triangles (incl. the shadow pass), 13.7 MB
+  heap**; 0 console warnings/errors.
+
+**Phase 3 test totals (incl. 3.8–3.11):** 162/162 unit tests · build passes · browser checks in dev and
+production with 0 warnings/errors.
+
 ---
 
 ## Known issues and limitations
@@ -228,16 +370,30 @@ production with 0 warnings/errors.
 | K8 | `DevTestScene` is temporary placeholder content | — | Removed in Phase 4 (4.2–4.6) |
 | K9 | Stats panel's first reading (~1 s) includes page startup, so it shows low FPS briefly | Cosmetic | Expected behavior of Stats |
 | K10 | Debug grid lines are faint against the lighter test ground | Cosmetic (debug only) | Revisit when the Phase 4 palette exists |
-| K11 | **No collision yet:** the player walks through the pillars and the floating cube, and can walk off the 60 m test floor (keeps walking at y = 0 over the void) | Expected | Phase 3 (3.2, 3.6) |
+| K11 | No collision yet | ✅ Fixed in Phase 3 (3.2, 3.6) |  |
 | K12 | Keyboard + captured mouse *at the same time* can't be automated (headless Chrome drops pointer lock on synthetic keys) | Test gap (smaller since 2.9: the mouse is now optional) | Manual check |
 | K13 | The character's front is darker than its back: the test sun shines from behind the default camera, and there's no environment lighting yet | Cosmetic | Phase 4 lighting (4.3) and an environment map |
 | K14 | Shadow edges may shimmer slightly while walking (the shadow frustum follows the player without texel snapping) | Cosmetic | Phase 4 (4.3) |
 | K15 | After pressing Esc, Chrome blocks re-capturing the mouse for about 1 s (browser security rule); a click during that window does nothing (logged at `debug` level) | Browser behavior | Phase 5 pause menu will make this natural |
 | K16 | Movement keys work even while the mouse isn't captured | ✅ By design since 2.9 (keyboard-first; mouse optional) | Phase 5 gates gameplay input by game state (menus/pause) |
 | K17 | `ControlsHint` is a temporary overlay | — | Replaced by the menu Controls guide (5.3) and HUD (5.5) |
-| K18 | Bound but not yet implemented: `Space` jump, `W` `E` `A` `S` `D` `F`, `Tab`, `Esc` pause, `M` mute. Pressing them does nothing yet (the hint doesn't advertise them) | Expected | Phases 3, 5–11 per the action map |
+| K18 | Bound but not yet implemented: `W` `E` `A` `S` `D` `F`, `Tab`, `Esc` pause, `M` mute (jump ✅ since 3.4). Pressing them does nothing yet (the hint doesn't advertise them) | Expected | Phases 5–11 per the action map |
 | K19 | Some keyboards can't register certain 4+ simultaneous keys (hardware rollover/ghosting), e.g. `↑`+`←`+`Shift`+`Q`+`E` | Hardware limit | Documented in GAME_DESIGN §4.5; layout keeps the common combos to ≤ 3 keys per hand |
 | K20 | In Chrome, the `Esc` keydown that exits pointer lock may not reach the page | Browser behavior | 5.4 also pauses on pointer-lock loss during play |
+| K21 | Colliders are axis-aligned: rotated hexagonal pillars use square boxes (small gaps or overhangs of ≤ 0.1 m near corners); the spinning cube uses a rotation-covering box (~0.3 m larger than the cube when its faces are axis-aligned) | Low (approximation by design) | Phase 4 props can add several boxes per shape where it matters |
+| K22 | Camera collision uses a single ray (no sphere cast): when the camera passes a thin edge diagonally, a corner can briefly clip the near plane | Low | Possible upgrade: 3–4 rays or a short sphere cast (Phase 12 polish) |
+| K23 | Step-up onto ≤ 0.3 m ledges is instant (a 1-frame height snap) | Cosmetic | Could smooth the model's visual height in Phase 12 |
+| K24 | No slopes/ramps: ground is flat boxes only | By design for the low-poly world | Add ramp support only if Phase 4 layout needs it |
+| K25 | The face is readable in close-ups but dim at gameplay distance in the *temporary* test lighting (night palette + deep skin tone) | Medium (visual) | Phase 4 lighting: key/fill/rim tuned with the character in view (maybe `scene.environment`) |
+| K26 | Gold had no metallic sheen | ✅ Fixed in 3.10 (metalness 1 + PMREM reflections) | |
+| K27 | Dog uses steering, not path-finding: it can get stuck behind large obstacles until the catch-up teleport (> 16 m) | Low | Could add a simple "stuck for 2 s → teleport" rule or waypoint graph later |
+| K28 | Dog can't jump: if the player jumps onto a platform, Byte waits below (or teleports when > 16 m) | By design (v1) | Could add a hop for ≤ 1 m ledges |
+| K29 | The dog's gaits use sine-swing legs (no IK), so paws slide slightly at some speeds | Cosmetic | Could reuse the player's planted-foot approach |
+| K31 | Pendant states can only be previewed (debug panel / events) until the simulations exist | Expected | Emitters wired in 7.3, 8.3, 9.4, 10.1 (ARCHITECTURE §5.3c) |
+| K32 | Tattoo ink is near-black on deep skin: realistic, but subtle at a distance | By design | Could add a faint lighter outline or raise contrast if playtesters can't see them |
+| K33 | Twists and bandana tails sway as one group (single hair bone) | Cosmetic | Per-strand bones would cost draw calls; acceptable for now |
+| K34 | Some collar links sit inside the dog's neck on the underside | Cosmetic | Hidden in normal views |
+| K30 | Test scene has a temporary fill light (added for character readability) | — | Removed with the test scene in Phase 4 |
 
 ---
 
@@ -275,6 +431,28 @@ production with 0 warnings/errors.
 | 2026-12-01 | `W` inspect / `E` interact / `D` info defined as explain / act / monitor | Three distinct verbs, so no key overlaps in meaning |
 | 2026-12-01 | Q/R rotate with a damped turn *rate* (not a damped angle) | Gives true ease-in/ease-out while held, and stays frame-rate independent (unit tested) |
 | 2026-12-01 | Controls text generated from bindings (`content/controls.js`) | Guides and prompts can never show the wrong key |
+| 2026-12-01 | Collision resolved inside `PlayerController` via `CollisionWorld.moveCharacter` | Animator and camera see a collision-free position in the same frame; controller stays testable with a fake or real world |
+| 2026-12-01 | Exact `½·a·dt²` vertical integration | Jump height must not depend on frame rate (Euler lost 2–10%) |
+| 2026-12-01 | Gravity 22 m/s², 1.2 m jump designed by *height* | Snappy game feel; levels can rely on "1 m ledges are jumpable" |
+| 2026-12-01 | Coyote time + jump buffer | Standard forgiveness windows; tiny code, big feel improvement |
+| 2026-12-01 | Animation split into `CharacterAnimator` (user requirement: separate rendering/animation/input/movement) | Model reusable for NPCs with other logic; animation testable on its own |
+| 2026-12-01 | Blend animation *targets* before IK (not joint angles) | Every blended pose stays valid (feet never through the floor) |
+| 2026-12-01 | Collider debug view as one merged `LineSegments` | 1 draw call instead of one `Box3Helper` per box |
+| 2026-12-01 | Invisible bounds don't block the camera (`blocksCamera: false`) | Otherwise the camera would push in at the map edge with nothing visible in the way |
+| 2026-12-01 | **Player redesign: young Black streetwear cloud engineer with dreadlocks** (user decision) | Strong, memorable identity; respectful, school-appropriate representation; keeps the neon accent tie-in |
+| 2026-12-01 | Redesign implemented as Task 3.8 on the **same bone rig** | All gait/jump/landing animation and tests carry over unchanged; numbering preserved |
+| 2026-12-01 | **Dog companion "Byte"** (user decision; name is a placeholder) as Task 3.9, in `src/companion/` | Same separation as the player; logic unit-testable; can be disabled via `config.companion.enabled` |
+| 2026-12-01 | Shared procedural kit `utils/lowpoly.js` | Player, dog and future NPCs share bake/merge/primitives instead of duplicating code |
+| 2026-12-01 | Separate glossier "skin" material for the head | Dark skin under dim, cool light needs specular highlights to show facial structure |
+| 2026-12-01 | Dog's expression designed friendly (raised inner brows, tongue out, wagging) | Loyal and warm, not intimidating; avoids breed stereotypes |
+| 2026-12-01 | Steering ("arrive" + separation) instead of path-finding for the dog | Tiny, smooth, frame-rate independent; collision sliding + teleport cover the edge cases |
+| 2026-12-01 | **Premium redesign (user decision):** athletic shirtless tattooed engineer, barrel twists + red bandana, black cargo, black/red sneakers, gold Cuban chain, cloud-shield-keyhole pendant | Distinctive identity; respectful, school-appropriate; supersedes the 3.8 hoodie look (Task 3.10, same rig) |
+| 2026-12-01 | Sculpted surfaces (`sculpt`) instead of stacked primitives | User asked to avoid a "collection of cubes"; one smooth mesh per part with clean UVs for tattoos |
+| 2026-12-01 | Procedural tattoo atlas (software rasterizer → DataTexture) instead of image files | No asset pipeline or licensing; works in Node tests; one material for skin + tattoos + bandana |
+| 2026-12-01 | Reflection map per metal material now (not `scene.environment`) | Metals need IBL to look like gold; per-material keeps the rest of the scene unchanged until Phase 4 |
+| 2026-12-01 | Pendant states driven only by the `security:indicator` event | Decouples simulations from the character; the event contract is documented before the emitters exist |
+| 2026-12-01 | Player budget raised to ≤ 18k triangles, dog ≤ 7k | Smooth anatomy, real chain links and an extruded pendant; still ~16% of the per-frame triangle budget incl. shadows; 60 FPS measured |
+| 2026-12-01 | Dog gait blend trot → gallop by per-leg phase offsets | One oscillator system covers both gaits with a smooth transition |
 
 ---
 
@@ -293,4 +471,17 @@ production with 0 warnings/errors.
 - Completed Tasks 2.1–2.8 (details above).
 - Control layout revision requested by the user, implemented as Task 2.9 (still Phase 2 scope:
   input and camera); later-phase actions documented and scheduled.
-- **Next:** wait for user approval → Phase 3, Task 3.1.
+
+### 2026-12-01 — Session 4 (Phase 3)
+- Verified Phase 2, committed it (`66510f2`), created `phase-3/collision`.
+- Completed Tasks 3.1–3.7, plus the Phase 3 character requirements (animator split, jump/landing
+  animation, cloud-engineer details). Existing numbering preserved.
+- Testing note: the user's own dev server (port 5173) kept running; tests used a separate server
+  on port 5199 (`--bypass-lock`) and `vite preview` on 5198.
+- Character direction update (user request): implemented Task 3.8 (player redesign) and Task 3.9 (dog
+  companion v1) within Phase 3, since character work belongs to this phase; future companion
+  reactions added as optional tasks in Phases 6, 10, 11.
+- Premium character direction (user request): Task 3.10 (sculpted redesign, tattoos, signature
+  security pendant) and Task 3.11 (dog refinement: idle/walk/run, path clearing). Pendant emitters
+  scheduled in 7.3, 8.3, 9.4, 10.1.
+- **Next:** wait for user approval → Phase 4, Task 4.1.

@@ -1,206 +1,137 @@
-import {
-  BoxGeometry, BufferAttribute, Color, CylinderGeometry, Euler, Group, IcosahedronGeometry, Matrix4, Mesh,
-  MeshStandardMaterial, Object3D, Quaternion, Vector3
-} from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { clamp, damp, lerp, smoothstep } from '../utils/math.js'
+import { CatmullRomCurve3, Euler, Group, Matrix4, MeshStandardMaterial, Object3D, TorusGeometry, Vector3 } from 'three'
+import { attachParts, bone, bump, countTriangles, ellipseRadius, ellipsoid, sculpt, sculptLimb, twistStrand, uDist } from '../utils/lowpoly.js'
+import { smoothstep } from '../utils/math.js'
+import { SecurityPendant } from './SecurityPendant.js'
+import { ATLAS_REGIONS, createTattooAtlas } from './tattooAtlas.js'
 
 /*
  * CG CONCEPT: Scene graph / hierarchical transforms (a "rig" without a skeleton).
  * The character is a tree of Groups ("bones"): root → body → hips → leg → knee → ankle, and
- * body → torso → arm → elbow, torso → head. Each bone stores a transform *relative to its parent*.
- * The renderer multiplies the matrices down the tree (world = parent.world × local), so rotating the
- * hip swings the whole leg, knee and boot included. Animation then only needs a few joint angles.
- * This is forward kinematics, the same idea skeletal animation uses, done here with plain
- * Object3Ds so every step is visible in code.
+ * body → torso → arm → elbow, torso → head → hair / eyes, torso → pendant. Each bone stores a
+ * transform *relative to its parent*; rotating the hip swings the whole leg, sneaker included.
  *
- * CG CONCEPT: Draw-call batching by merging geometry.
- * Each Mesh is one draw call (plus one more per shadow pass). The 32 primitive parts would cost
- * 64 calls. All parts attached to the same bone are merged into one BufferGeometry per material
- * (mergeGeometries), and per-part colors become a *vertex color* attribute, so one material serves
- * every suit color. Result: 19 meshes for the whole figure. Each bone moves independently, so
- * parts on different bones can't be merged without a skinned mesh.
+ * Parts are SCULPTED (smooth surfaces from radius functions, utils/lowpoly.js → sculpt) rather than
+ * stacked boxes, then merged per bone and material.
  */
 
 // Leg dimensions (meters). Hip joint → knee → ankle; the sole sits ANKLE_HEIGHT below the ankle.
-const THIGH = 0.42
-const SHIN = 0.40
-const ANKLE_HEIGHT = 0.10
+export const THIGH = 0.42
+export const SHIN = 0.40
+export const ANKLE_HEIGHT = 0.10
 /** Hip-to-ankle length with the knee straight: the "pendulum" length used by the gait. */
 export const HIP_TO_ANKLE = THIGH + SHIN
 /** Height of the hip joint above the ground when standing straight. */
 export const HIP_HEIGHT = HIP_TO_ANKLE + ANKLE_HEIGHT
-const TORSO_Y = 0.96 // torso pivot above the root (waist)
+/** Torso pivot height above the root (waist). */
+export const TORSO_Y = 0.96
+/** Head pivot above the torso pivot. */
+export const HEAD_Y = 0.56
 
 /**
- * Low-poly futuristic technician built from primitives, with procedural walk/idle animation.
- * Faces −Z (three.js "forward"), feet at y = 0, ~1.8 m tall (1.9 m including the antenna).
+ * FOUYE's player: a confident, athletic adult cloud engineer with a premium streetwear look.
+ *  - sculpted athletic body (pecs, abs, lats, shoulder blades, deltoids, biceps, forearms), shirtless
+ *  - artistic tattoos (chest wings + banner, back cloud with circuit roots, shoulder mandalas,
+ *    full sleeves) painted into a procedural texture atlas
+ *  - detailed face: sculpted jaw/cheekbones/brow, eyes (whites, irises, pupils, glints, lash
+ *    line), brows, nose (bridge, tip, wings), full lips, ears
+ *  - barrel-twist locs tied with a red paisley bandana (knot + tails)
+ *  - slightly sagging black cargo pants (red waistband showing), belt with gold buckle
+ *  - black-and-red high-top sneakers (no real-world branding)
+ *  - thick gold Cuban link chain + the signature cloud/shield/keyhole pendant (SecurityPendant)
+ *  - gold Cuban bracelet (right wrist), red band (left wrist)
+ * Faces −Z, feet at y = 0, ~1.8 m tall. RENDERING ONLY (animation: CharacterAnimator).
  */
 export class CharacterModel {
   /**
    * @param {object} opts
-   * @param {typeof import('../config.js').config.character} opts.config
-   * @param {{ walk: number, sprint: number }} opts.speeds reference speeds (m/s) for stride sizing
+   * @param {typeof import('../config.js').config.character} opts.config palette, pendant settings
+   * @param {import('three').Texture|null} [opts.envMap] reflection map for the gold (see world/reflectionMap.js)
    */
-  constructor ({ config, speeds }) {
+  constructor ({ config, envMap = null }) {
     this.config = config
-    this.speeds = speeds
-
-    // Two shared materials for the whole figure.
-    // flatShading: lighting uses one normal per triangle → crisp facets (the low-poly look).
-    // Low metalness: metals get their color from reflecting the environment, and there's no environment
-    // map until Phase 4, so metallic surfaces would render nearly black.
-    this.bodyMaterial = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6, metalness: 0.05 })
-    this.glowMaterial = new MeshStandardMaterial({ flatShading: true, roughness: 0.3, metalness: 0 })
-    this.setAccentColor(config.accentColor)
+    const p = config.palette
+    this.atlas = createTattooAtlas(p)
+    this.materials = {
+      // Skin + tattoos + bandana fabric share one painted texture atlas.
+      painted: new MeshStandardMaterial({ map: this.atlas, roughness: 0.5, metalness: 0 }),
+      // Clothing, shoes: matte, vertex-colored.
+      cloth: new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }),
+      // Eyes, lips, brows, hair: slightly glossy so they catch highlights.
+      detail: new MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0 }),
+      // Polished gold: metalness 1, color from tinted reflections (needs envMap).
+      gold: new MeshStandardMaterial({ color: p.gold, metalness: 1, roughness: 0.26, envMap, envMapIntensity: 1.3 })
+    }
+    this.pendant = new SecurityPendant({ config: config.pendant, envMap })
 
     this.root = new Group()
     this.root.name = 'character'
     this.meshes = []
     this._build()
-
-    // Animation state
-    this.phase = 0 // gait cycle position in [0, 1)
-    this.walkWeight = 0 // 0 = idle pose, 1 = full gait
-    this.lean = 0
-    this.time = 0
-    this._left = { x: 0, hip: 0, knee: 0, stance: true }
-    this._right = { x: 0, hip: 0, knee: 0, stance: true }
-  }
-
-  /**
-   * Sets the emissive accent color (visor, light strips). Zones and NPCs reuse this.
-   * @param {number} hex
-   */
-  setAccentColor (hex) {
-    this.glowMaterial.color.setHex(hex)
-    this.glowMaterial.emissive.setHex(hex)
-    this.glowMaterial.emissiveIntensity = this.config.accentIntensity
   }
 
   /** Total triangles across all meshes (performance budget check). */
   get triangleCount () {
-    return this.meshes.reduce((sum, m) => sum + m.geometry.attributes.position.count / 3, 0)
+    return countTriangles(this.meshes) + this.pendant.meshes.reduce((n, m) => n + triangles(m.geometry), 0)
   }
 
-  /**
-   * Advances the procedural animation.
-   *
-   * CG CONCEPT: Procedural locomotion with planted feet.
-   * A common sine-wave walk cycle makes feet "ice-skate", because the foot's speed relative to the
-   * hips isn't matched to the ground speed. Here the animation decides where each *ankle* should be,
-   * then solves the joint angles (inverse kinematics, see solveLeg):
-   *  - stance (half the cycle): the ankle target moves backward relative to the hip in a straight
-   *    line at exactly the ground speed, so in world space the foot stays still. The body height is
-   *    set so the stance leg is just straight: `y = √(L² − x²)`. The hips ride over the planted foot
-   *    like an inverted pendulum, which produces the natural up/down bob.
-   *  - swing (other half): the ankle eases forward (smoothstep) along an arc `lift · sin(πu)`
-   *    above the ground.
-   * The cycle advances by distance, not time: one cycle = two steps = 4 × half-step, so
-   * phase += speed · dt / (4 · halfStep). Faster movement gives a higher cadence and longer strides.
-   * An ankle joint cancels the hip+knee rotation so the sole stays flat.
-   *
-   * @param {number} dt seconds
-   * @param {number} speed horizontal ground speed, m/s
-   */
-  animate (dt, speed) {
-    const g = this.config.gait
-    const { walk, sprint } = this.speeds
-    this.time += dt
-
-    const moving = speed > g.minSpeed
-    this.walkWeight = damp(this.walkWeight, moving ? 1 : 0, g.blendSharpness, dt)
-    const w = this.walkWeight
-    const run = clamp((speed - walk) / (sprint - walk), 0, 1) // 0 at walk speed, 1 at sprint
-
-    // Stride amplitude: shorter steps while accelerating, longer when sprinting.
-    const stride = speed < walk
-      ? g.walkStrideAngle * lerp(0.5, 1, speed / walk)
-      : lerp(g.walkStrideAngle, g.sprintStrideAngle, run)
-    const halfStep = HIP_TO_ANKLE * Math.sin(stride)
-    if (speed > 1e-4) this.phase = (this.phase + (speed * dt) / (4 * halfStep)) % 1
-
-    // Targets are scaled by the walk weight, so blending to idle smoothly brings the feet together.
-    const lift = w * lerp(g.stepHeight, g.sprintStepHeight, run)
-    const L = legTarget(this.phase, w * halfStep, lift, this._left)
-    const R = legTarget((this.phase + 0.5) % 1, w * halfStep, lift, this._right)
-    const stanceX = L.stance ? L.x : R.x
-    const bodyY = Math.sqrt(HIP_TO_ANKLE * HIP_TO_ANKLE - stanceX * stanceX) - HIP_TO_ANKLE
-
-    // Idle motion: breathing and a slow look around, faded out while walking.
-    const idle = 1 - w
-    const breathe = Math.sin(this.time * 2.1) * 0.008 * idle
-
-    const b = this.bones
-    b.body.position.y = bodyY
-    const hipToAnkleHeight = HIP_TO_ANKLE + bodyY // vertical hip→ankle distance with the foot planted
-    solveLeg(b.legL, b.kneeL, b.ankleL, L.x, -(hipToAnkleHeight - L.lift), L)
-    solveLeg(b.legR, b.kneeR, b.ankleR, R.x, -(hipToAnkleHeight - R.lift), R)
-
-    // Arms swing opposite to the legs (left arm with the right leg), elbows bend more when running.
-    const sway = Math.sin(this.time * 1.3) * 0.04 * idle
-    b.armL.rotation.x = w * g.armSwing * R.hip + sway
-    b.armR.rotation.x = w * g.armSwing * L.hip - sway
-    const elbow = 0.18 + w * (0.2 + 0.7 * run)
-    b.elbowL.rotation.x = elbow
-    b.elbowR.rotation.x = elbow
-
-    // Torso: lean into speed, counter-twist against the hips; the head stays facing forward.
-    this.lean = damp(this.lean, w * g.lean * (0.4 + 0.6 * run), 6, dt)
-    b.torso.rotation.x = -this.lean
-    b.torso.rotation.y = w * g.twist * L.hip
-    b.torso.position.y = TORSO_Y + breathe
-    b.head.rotation.y = -b.torso.rotation.y + Math.sin(this.time * 0.45) * 0.25 * idle
-    b.head.rotation.x = this.lean * 0.6 + Math.sin(this.time * 0.7) * 0.03 * idle
-  }
-
-  /** Frees GPU buffers. Remove `root` from the scene first. */
+  /** Frees GPU buffers (geometry, materials, the atlas texture) and removes the model. */
   dispose () {
     for (const mesh of this.meshes) mesh.geometry.dispose()
-    this.bodyMaterial.dispose()
-    this.glowMaterial.dispose()
+    for (const material of Object.values(this.materials)) material.dispose()
+    this.atlas.dispose()
+    this.pendant.dispose()
     this.root.removeFromParent()
   }
 
-  /** @private Builds the bone hierarchy and attaches the merged meshes. */
+  /** @private */
   _build () {
-    const c = this.config
-    const suit = c.suitColor
-    const panel = c.panelColor
-    const dark = c.darkColor
-    const bone = (name, parent, x = 0, y = 0, z = 0) => {
-      const group = new Group()
-      group.name = name
-      group.position.set(x, y, z)
-      parent.add(group)
-      return group
-    }
+    const p = this.config.palette
+    const add = (target, parts) => attachParts(target, this.materials, parts, this.meshes)
+    const R = ATLAS_REGIONS
 
     const body = bone('body', this.root)
     const hips = bone('hips', body, 0, HIP_HEIGHT, 0)
     const torso = bone('torso', body, 0, TORSO_Y, 0)
-    const head = bone('head', torso, 0, 0.52, 0)
-    this.bones = { body, hips, torso, head }
+    const head = bone('head', torso, 0, HEAD_Y, 0)
+    const hair = bone('hair', head, 0, 0.215, 0.02) // crown: twists + bandana tails swing from here
+    const eyes = bone('eyes', head, 0, 0.154, -0.078) // scaled on Y to blink
+    const pendant = bone('pendant', torso, 0, 0.415, -0.142) // chain's lowest point: swings
+    pendant.add(this.pendant.object3D)
+    this.bones = { body, hips, torso, head, hair, eyes, pendant }
 
-    // Hips
-    this._attach(hips, [
-      [hex(0.17, 0.15, 0.18), dark, [0, -0.02, 0], [0, 0, 0], [1, 1, 0.72]],
-      [hex(0.18, 0.18, 0.05), panel, [0, 0.06, 0], [0, 0, 0], [1, 1, 0.74]]
-    ])
+    // ---------------- Hips: sagging black cargo pants seat, red waistband, belt ----------------
+    add(hips, {
+      cloth: [
+        [sculpt({ height: 0.27, radial: 24, rings: 8, radius: (u, t) => ellipseRadius(u, lerpK(t, [[0, 0.07], [0.25, 0.17], [0.6, 0.195], [1, 0.2]]), lerpK(t, [[0, 0.06], [0.3, 0.13], [1, 0.15]])) * (1 + 0.04 * bump(uDist(u, 0.75), 0, 0.08) * bump(t, 0.55, 0.2)) }), p.pants, [0, -0.25, 0]],
+        [sculpt({ height: 0.04, radial: 24, rings: 1, radius: (u) => ellipseRadius(u, 0.181, 0.13) }), p.waistband, [0, 0.015, 0]], // boxer waistband
+        [sculpt({ height: 0.008, radial: 24, rings: 1, radius: (u) => ellipseRadius(u, 0.183, 0.132) }), p.waistbandStripe, [0, 0.042, 0]],
+        [sculpt({ height: 0.032, radial: 24, rings: 1, radius: (u) => ellipseRadius(u, 0.203, 0.153) }), p.belt, [0, -0.025, 0]] // belt
+      ],
+      gold: [[ellipsoid(0.026, 0.018, 0.006, 10, 6), null, [0, -0.009, -0.154]]] // buckle
+    })
 
-    // Legs: hip joint → knee → ankle. The character's left is −X (it faces −Z).
+    // ---------------- Legs: baggy cargo pants (folds), cargo pockets, stacked cuffs ----------------
+    const folds = (u, t, k) => 1 + 0.035 * Math.sin(u * Math.PI * 6 + t * k) // fabric wrinkles
     for (const [side, x] of [['L', -0.1], ['R', 0.1]]) {
+      const out = Math.sign(x)
       const leg = bone(`leg${side}`, hips, x, 0, 0)
       const knee = bone(`knee${side}`, leg, 0, -THIGH, 0)
       const ankle = bone(`ankle${side}`, knee, 0, -SHIN, 0)
-      this._attach(leg, [[limb(0.088, 0.07, THIGH), suit]])
-      this._attach(knee, [
-        [limb(0.07, 0.056, SHIN), suit],
-        [new BoxGeometry(0.1, 0.1, 0.05), panel, [0, -0.02, -0.06]]
-      ])
-      this._attach(ankle, [[new BoxGeometry(0.13, ANKLE_HEIGHT, 0.25), dark, [0, -ANKLE_HEIGHT / 2, -0.04]]],
-        [[new BoxGeometry(0.136, 0.018, 0.256), [0, -0.082, -0.04]]])
-      const foot = new Object3D() // marker at the sole: used by tests now, footstep sounds later
+      add(leg, {
+        cloth: [
+          [sculptLimb(THIGH + 0.02, (u, t) => lerpK(t, [[0, 0.088], [0.6, 0.097], [1, 0.106]]) * folds(u, t, 9), 14, 8), p.pants],
+          [ellipsoid(0.022, 0.065, 0.05, 8, 6), p.pocket, [out * 0.095, -0.24, 0.0]], // cargo pocket
+          [ellipsoid(0.024, 0.014, 0.052, 8, 4), p.pants, [out * 0.097, -0.18, 0.0]] // pocket flap
+        ]
+      })
+      add(knee, {
+        cloth: [
+          [sculptLimb(SHIN, (u, t) => lerpK(t, [[0, 0.096], [0.15, 0.1], [0.3, 0.089], [1, 0.09]]) * folds(u, t, 14), 14, 8), p.pants],
+          [sculpt({ height: 0.05, radial: 14, rings: 2, radius: (u, t) => 0.101 * folds(u, t, 4) }), p.pants, [0, -SHIN + 0.035, 0]] // stacked hem
+        ]
+      })
+      add(ankle, { cloth: sneakerParts(p, out) })
+      const foot = new Object3D() // marker at the sole: used by tests, footstep sounds later
       foot.name = `foot${side}`
       foot.position.set(0, -ANKLE_HEIGHT, 0)
       ankle.add(foot)
@@ -208,161 +139,254 @@ export class CharacterModel {
     }
     this.feet = [this.bones.footL, this.bones.footR]
 
-    // Torso: tapered hexagonal chest, chest plate, backpack, shoulder pads, neck.
-    this._attach(torso, [
-      [hex(0.215, 0.165, 0.48), suit, [0, 0.24, 0], [0, 0, 0], [1, 1, 0.7]],
-      [new BoxGeometry(0.24, 0.2, 0.04), panel, [0, 0.31, -0.13]],
-      [new BoxGeometry(0.3, 0.34, 0.14), dark, [0, 0.27, 0.19]],
-      [new BoxGeometry(0.15, 0.07, 0.17), panel, [-0.27, 0.47, 0]],
-      [new BoxGeometry(0.15, 0.07, 0.17), panel, [0.27, 0.47, 0]],
-      [hex(0.06, 0.07, 0.08), dark, [0, 0.52, 0]]
-    ], [
-      [new BoxGeometry(0.09, 0.03, 0.02), [0, 0.36, -0.156]],
-      [new BoxGeometry(0.03, 0.24, 0.02), [-0.08, 0.27, 0.265]],
-      [new BoxGeometry(0.03, 0.24, 0.02), [0.08, 0.27, 0.265]]
-    ])
+    // ---------------- Torso: athletic, shirtless, tattooed (painted atlas) + Cuban chain ----------------
+    add(torso, {
+      painted: [
+        [sculpt({ height: 0.6, radial: 32, rings: 22, radius: torsoRadius }), null, [0, -0.05, 0], [0, 0, 0], [1, 1, 1], R.torso],
+        [sculpt({ height: 0.12, radial: 14, rings: 3, radius: (u, t) => ellipseRadius(u, 0.056 - 0.004 * t, 0.058 - 0.004 * t) }), null, [0, 0.5, 0.008], [0, 0, 0], [1, 1, 1], R.plain] // neck
+      ],
+      gold: cubanChain()
+    })
 
-    // Arms: shoulder → elbow. Slight outward rest angle so the arms don't clip the chest.
-    for (const [side, x] of [['L', -0.27], ['R', 0.27]]) {
-      const arm = bone(`arm${side}`, torso, x, 0.42, 0)
-      arm.rotation.z = x < 0 ? -0.1 : 0.1
-      const elbow = bone(`elbow${side}`, arm, 0, -0.28, 0)
-      this._attach(arm, [[limb(0.064, 0.056, 0.28), suit]])
-      this._attach(elbow, [
-        [limb(0.056, 0.047, 0.25), suit],
-        [new IcosahedronGeometry(0.052, 0), dark, [0, -0.29, 0], [0, 0, 0], [0.9, 1.1, 0.8]]
-      ], [[hex(0.054, 0.054, 0.035), [0, -0.2, 0]]])
+    // ---------------- Arms: deltoids, biceps/triceps, forearms; hands; bracelet / band ----------------
+    for (const [side, x] of [['L', -0.205], ['R', 0.205]]) {
+      const left = x < 0
+      const arm = bone(`arm${side}`, torso, x, 0.455, 0.005)
+      arm.rotation.z = left ? -0.12 : 0.12
+      const elbow = bone(`elbow${side}`, arm, 0, -0.29, 0)
+      add(arm, { painted: [[sculptLimb(0.36, upperArmRadius, 18, 16), null, [0, 0.04, 0], [0, 0, 0], [1, 1, 1], left ? R.upperArmL : R.upperArmR]] })
+      add(elbow, {
+        painted: [
+          [sculptLimb(0.255, forearmRadius(left), 16, 10), null, [0, 0.015, 0], [0, 0, 0], [1, 1, 1], left ? R.forearmL : R.forearmR],
+          [ellipsoid(0.026, 0.048, 0.04, 10, 8), null, [0, -0.29, -0.003], [0, 0, 0], [1, 1, 1], R.plain], // palm
+          [ellipsoid(0.024, 0.032, 0.034, 10, 6), null, [0, -0.335, -0.012], [0.35, 0, 0], [1, 1, 1], R.plain], // curled fingers
+          [ellipsoid(0.011, 0.026, 0.011, 8, 6), null, [left ? 0.02 : -0.02, -0.285, -0.03], [0.4, 0, left ? -0.5 : 0.5], [1, 1, 1], R.plain] // thumb
+        ],
+        cloth: left ? [[sculpt({ height: 0.03, radial: 14, rings: 1, radius: () => 0.04 }), p.waistband, [0, -0.258, 0]]] : [],
+        gold: left ? [] : braceletLinks(-0.255)
+      })
       Object.assign(this.bones, { [`arm${side}`]: arm, [`elbow${side}`]: elbow })
     }
 
-    // Head: faceted helmet, glowing visor, antenna.
-    this._attach(head, [
-      [new IcosahedronGeometry(0.165, 1), panel, [0, 0.16, 0], [0, 0, 0], [1, 1.06, 1.08]],
-      [hex(0.008, 0.011, 0.14, 4), dark, [0.1, 0.33, 0.05]]
-    ], [
-      [new BoxGeometry(0.25, 0.075, 0.1), [0, 0.165, -0.12]],
-      [new IcosahedronGeometry(0.02, 0), [0.1, 0.405, 0.05]]
-    ])
-  }
+    // ---------------- Head: sculpted face + features ----------------
+    add(head, {
+      painted: [
+        [sculpt({ height: 0.255, radial: 28, rings: 20, radius: headRadius }), null, [0, -0.012, 0.012], [0, 0, 0], [1, 1, 1], R.plain],
+        [ellipsoid(0.011, 0.03, 0.012, 8, 6), null, [0, 0.126, -0.091], [0.25, 0, 0], [1, 1, 1], R.plain], // nose bridge
+        [ellipsoid(0.016, 0.013, 0.015, 10, 6), null, [0, 0.102, -0.099], [0, 0, 0], [1, 1, 1], R.plain], // nose tip
+        [ellipsoid(0.012, 0.01, 0.011, 8, 6), null, [-0.015, 0.097, -0.092], [0, 0, 0], [1, 1, 1], R.plain], // nostril wings
+        [ellipsoid(0.012, 0.01, 0.011, 8, 6), null, [0.015, 0.097, -0.092], [0, 0, 0], [1, 1, 1], R.plain],
+        [ellipsoid(0.012, 0.029, 0.021, 8, 6), null, [-0.085, 0.135, 0.008], [0, -0.3, 0], [1, 1, 1], R.plain], // ears
+        [ellipsoid(0.012, 0.029, 0.021, 8, 6), null, [0.085, 0.135, 0.008], [0, 0.3, 0], [1, 1, 1], R.plain]
+      ],
+      detail: [
+        [ellipsoid(0.027, 0.0075, 0.011, 12, 6), p.lips, [0, 0.077, -0.09]], // upper lip
+        [ellipsoid(0.025, 0.0095, 0.012, 12, 6), p.lips, [0, 0.063, -0.087]], // lower lip
+        [ellipsoid(0.023, 0.0016, 0.004, 10, 4), p.mouthLine, [0, 0.0705, -0.097]],
+        [ellipsoid(0.023, 0.005, 0.007, 10, 4), p.brow, [-0.042, 0.18, -0.087], [0, 0, 0.06]], // brows (straight, focused)
+        [ellipsoid(0.023, 0.005, 0.007, 10, 4), p.brow, [0.042, 0.18, -0.087], [0, 0, -0.06]],
+        [sculpt({ height: 0.1, radial: 24, rings: 6, radius: (u, t) => headRadius(u, 0.7 + 0.3 * t) * 1.035 }), p.hair, [0, 0.166, 0.012]] // scalp
+      ]
+    })
 
-  /**
-   * Merges a bone's parts into at most two meshes (body + glow) and parents them to the bone.
-   * @private
-   * @param {Object3D} bone
-   * @param {Array} bodyParts [geometry, color, position?, rotation?, scale?]
-   * @param {Array} [glowParts] [geometry, position?, rotation?, scale?]
-   */
-  _attach (bone, bodyParts, glowParts = []) {
-    const groups = [
-      [this.bodyMaterial, bodyParts.map(([geo, color, p, r, s]) => bake(geo, color, p, r, s))],
-      [this.glowMaterial, glowParts.map(([geo, p, r, s]) => bake(geo, null, p, r, s))]
-    ]
-    for (const [material, geometries] of groups) {
-      if (geometries.length === 0) continue
-      const merged = mergeGeometries(geometries, false)
-      geometries.forEach((geo) => geo.dispose())
-      const mesh = new Mesh(merged, material)
-      mesh.castShadow = true
-      // Not receiving shadows: thin low-poly parts self-shadowing produces acne and noise.
-      mesh.receiveShadow = false
-      mesh.name = `${bone.name}-${material === this.glowMaterial ? 'glow' : 'body'}`
-      bone.add(mesh)
-      this.meshes.push(mesh)
+    // Eyes (own bone for blinking): whites, irises, pupils, glints, lash lines.
+    const eyeParts = []
+    for (const s of [-1, 1]) {
+      const ex = s * 0.041
+      eyeParts.push(
+        [ellipsoid(0.017, 0.0088, 0.009, 12, 6), p.eyeWhite, [ex, -0.001, 0]], // almond, relaxed
+        [ellipsoid(0.0085, 0.0085, 0.004, 10, 6), p.iris, [ex, 0, -0.0075]],
+        [ellipsoid(0.0042, 0.0042, 0.002, 6, 3), p.pupil, [ex, 0, -0.0105]],
+        [ellipsoid(0.0018, 0.0018, 0.001, 4, 2), p.eyeWhite, [ex + 0.003, 0.003, -0.0118]], // glint
+        [ellipsoid(0.019, 0.0034, 0.006, 8, 3), p.lash, [ex, 0.0068, -0.005], [0.2, 0, 0]] // upper lid / lash line: heavier = calm, confident
+      )
     }
+    add(eyes, { detail: eyeParts })
+
+    // Hair bone: barrel twists, bandana band + knot + tails.
+    add(hair, {
+      detail: barrelTwists(p.hair),
+      painted: [
+        [sculpt({ height: 0.045, radial: 28, rings: 2, radius: (u, t) => headRadius(u, 0.8 + 0.06 * t) * 1.06 + 0.004 }), null, [0, -0.06, -0.012], [0.22, 0, 0], [1, 1, 1], R.bandana],
+        [ellipsoid(0.026, 0.021, 0.02, 10, 6), null, [0, -0.07, 0.098], [0, 0, 0], [1, 1, 1], R.bandana], // knot
+        [sculptLimb(0.13, (u, t) => ellipseRadius(u, 0.017 * (0.5 + 0.5 * t), 0.004), 8, 4), null, [-0.012, -0.075, 0.105], [-0.45, 0, -0.25], [1, 1, 1], R.bandana], // tails
+        [sculptLimb(0.105, (u, t) => ellipseRadius(u, 0.016 * (0.5 + 0.5 * t), 0.004), 8, 4), null, [0.014, -0.075, 0.104], [-0.35, 0, 0.3], [1, 1, 1], R.bandana]
+      ]
+    })
   }
 }
 
-/* ---------- gait helpers (module scope, no allocation per frame) ---------- */
+/* ---------------- sculpt radius functions (anatomy) ---------------- */
 
-/**
- * Ankle target for one leg at cycle position `p` ∈ [0, 1). 0–0.5 = stance, 0.5–1 = swing.
- * `x` = forward offset from the hip (+ = forward), `lift` = height of the ankle above its planted height.
- */
-function legTarget (p, halfStep, stepHeight, out) {
-  if (p < 0.5) {
-    const u = p * 2
-    out.x = halfStep * (1 - 2 * u) // linear: constant speed backward = planted foot
-    out.lift = 0
-    out.stance = true
-  } else {
-    const u = (p - 0.5) * 2
-    out.x = halfStep * (2 * smoothstep(u) - 1)
-    out.lift = stepHeight * Math.sin(Math.PI * u)
-    out.stance = false
+/** Athletic torso: waist → lats → chest → shoulders → neck base, with pecs, abs, spine and blades. */
+function torsoRadius (u, t) {
+  const a = lerpK(t, [[0, 0.152], [0.22, 0.152], [0.55, 0.178], [0.72, 0.19], [0.86, 0.2], [0.95, 0.14], [1, 0.07]])
+  const b = lerpK(t, [[0, 0.104], [0.3, 0.106], [0.6, 0.118], [0.74, 0.124], [0.88, 0.102], [1, 0.06]])
+  let r = ellipseRadius(u, a, b)
+  const front = uDist(u, 0.25)
+  const back = uDist(u, 0.75)
+  // Pectorals (two masses either side of the sternum) with a defined lower edge.
+  r += 0.024 * (bump(uDist(u, 0.25 - 0.055), 0, 0.045) + bump(uDist(u, 0.25 + 0.055), 0, 0.045)) * bump(t, 0.71, 0.07)
+  r -= 0.006 * bump(front, 0, 0.11) * bump(t, 0.6, 0.025)
+  // Abs: two columns × three rows, with a center groove (linea alba).
+  for (const row of [0.2, 0.32, 0.44]) r += 0.006 * (bump(front, 0.022, 0.014)) * bump(t, row, 0.035)
+  r -= 0.004 * bump(front, 0, 0.006) * smoothstep(1 - Math.abs(t - 0.35) / 0.3)
+  // Back: spine groove, shoulder blades, lats.
+  r -= 0.008 * bump(back, 0, 0.012) * smoothstep(t * 3)
+  r += 0.012 * bump(back, 0.07, 0.035) * bump(t, 0.72, 0.08)
+  r += 0.008 * (bump(uDist(u, 0), 0, 0.06) + bump(uDist(u, 0.5), 0, 0.06)) * bump(t, 0.58, 0.12)
+  return r
+}
+
+/** Upper arm (t = 0 elbow → 1 shoulder): biceps (front), triceps (back), deltoid cap. */
+function upperArmRadius (u, t) {
+  let r = lerpK(t, [[0, 0.043], [0.35, 0.05], [0.6, 0.054], [0.78, 0.066], [1, 0.066]])
+  r += 0.012 * bump(uDist(u, 0.25), 0, 0.1) * bump(t, 0.5, 0.16) // biceps
+  r += 0.008 * bump(uDist(u, 0.75), 0, 0.12) * bump(t, 0.6, 0.18) // triceps
+  if (t > 0.78) r *= Math.sqrt(Math.max(0, 1 - ((t - 0.78) / 0.22) ** 2)) // fully rounded deltoid cap (no flat top)
+  return r
+}
+
+/** Forearm (t = 0 wrist → 1 elbow): taper with brachioradialis bulk on the outer side. */
+function forearmRadius (left) {
+  const outer = left ? 0 : 0.5
+  return (u, t) => {
+    let r = lerpK(t, [[0, 0.032], [0.3, 0.036], [0.7, 0.047], [0.92, 0.045], [1, 0.03]])
+    r += 0.007 * bump(uDist(u, outer), 0, 0.12) * bump(t, 0.72, 0.15)
+    return r
   }
-  return out
 }
 
-/**
- * CG CONCEPT: Two-bone inverse kinematics (IK), solved analytically.
- * Forward kinematics goes angles → positions. IK goes the other way: "put the ankle *here*, which
- * hip and knee angles do that?" With two segments (thigh a, shin b) and the hip→ankle distance d,
- * the hip, knee and ankle form a triangle, and the law of cosines gives the angles directly:
- *   knee interior angle:          cos K = (a² + b² − d²) / (2ab)  → knee bend = π − K
- *   thigh offset from hip→ankle:  cos A = (a² + d² − b²) / (2ad)
- * The thigh points along the hip→ankle line rotated *forward* by A, so the knee bends forward like a
- * human knee. If the target is out of reach (d > a + b), d is clamped and the leg points straight at
- * it. The ankle then lands closer to the hip, i.e. *above* the target, never through the floor.
- *
- * @param {number} x target forward offset from the hip
- * @param {number} y target vertical offset from the hip (negative = below)
- */
-function solveLeg (leg, knee, ankle, x, y, out) {
-  const a = THIGH
-  const b = SHIN
-  const d = clamp(Math.hypot(x, y), Math.abs(a - b) + 1e-6, a + b - 1e-9)
-  const direction = Math.atan2(x, -y) // angle of hip→ankle from straight down (+ = forward)
-  const thighOffset = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1))
-  const kneeInterior = Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1))
-  const hip = direction + thighOffset
-  const bend = -(Math.PI - kneeInterior) // negative X rotation = shin folds backward
-  leg.rotation.x = hip // positive X rotation swings the leg forward (−Z)
-  knee.rotation.x = bend
-  ankle.rotation.x = -(hip + bend) // sole stays parallel to the ground
-  out.hip = hip
-  return out
+/** Head (t = 0 chin → 1 crown): jaw, chin, cheekbones, eye sockets, brow ridge, occiput. */
+function headRadius (u, t) {
+  const a = lerpK(t, [[0, 0.03], [0.07, 0.055], [0.2, 0.07], [0.38, 0.076], [0.55, 0.081], [0.7, 0.083], [0.84, 0.077], [0.94, 0.055], [1, 0.002]])
+  const b = lerpK(t, [[0, 0.035], [0.1, 0.066], [0.3, 0.086], [0.55, 0.094], [0.75, 0.097], [0.9, 0.083], [1, 0.002]])
+  let r = ellipseRadius(u, a, b)
+  const front = uDist(u, 0.25)
+  r += 0.012 * bump(front, 0, 0.06) * bump(t, 0.07, 0.05) // chin
+  r += 0.005 * (bump(uDist(u, 0), 0, 0.05) + bump(uDist(u, 0.5), 0, 0.05)) * bump(t, 0.2, 0.06) // jaw angles
+  r += 0.008 * bump(front, 0.075, 0.03) * bump(t, 0.55, 0.06) // cheekbones
+  r -= 0.009 * bump(front, 0.042, 0.022) * bump(t, 0.63, 0.04) // eye sockets
+  r += 0.006 * bump(front, 0, 0.11) * bump(t, 0.72, 0.035) // brow ridge
+  r += 0.005 * bump(front, 0, 0.07) * bump(t, 0.3, 0.05) // mouth area
+  r += 0.008 * bump(uDist(u, 0.75), 0, 0.12) * bump(t, 0.62, 0.12) // occiput
+  return r
 }
 
-/* ---------- geometry helpers ---------- */
+/* ---------------- part builders ---------------- */
 
-const _matrix = new Matrix4()
-const _quat = new Quaternion()
-const _euler = new Euler()
-const _pos = new Vector3()
-const _scale = new Vector3()
-const _color = new Color()
-
-/**
- * Hexagonal (or n-sided) prism, rotated so a flat face points forward (−Z) rather than a corner.
- * Low segment counts plus flat shading give the faceted look.
- */
-function hex (radiusTop, radiusBottom, height, sides = 6) {
-  return new CylinderGeometry(radiusTop, radiusBottom, height, sides, 1, false, Math.PI / sides)
+/** Black-and-red high-top sneaker (ankle bone space; sole bottom at y = −ANKLE_HEIGHT). */
+function sneakerParts (p, out) {
+  // Sculpted along +Y, then rotated so +Y points forward (−Z): heel at z = +0.09, toe at z = −0.21.
+  const along = [-Math.PI / 2, 0, 0]
+  const sole = sculpt({ height: 0.3, radial: 12, rings: 6, radius: (u, t) => ellipseRadius(u, 0.074, 0.022) * Math.sqrt(Math.min(1, t * 8, (1 - t) * 6)) })
+  const midsole = sculpt({ height: 0.3, radial: 12, rings: 4, radius: (u, t) => ellipseRadius(u, 0.077, 0.007) * Math.sqrt(Math.min(1, t * 8, (1 - t) * 6)) })
+  const hv = (t) => lerpK(t, [[0, 0.06], [0.3, 0.058], [0.65, 0.038], [0.92, 0.024], [1, 0.012]])
+  const upper = sculpt({
+    height: 0.29,
+    radial: 14,
+    rings: 8,
+    radius: (u, t) => ellipseRadius(u, 0.066 * Math.sqrt(Math.min(1, (1 - t) * 5)), hv(t)),
+    offset: (u, t) => [0, hv(t)] // flat bottom: each ring's bottom sits on the sole
+  })
+  return [
+    [sole, p.sole, [0, -ANKLE_HEIGHT + 0.022, 0.09], along],
+    [midsole, p.shoeRed, [0, -ANKLE_HEIGHT + 0.042, 0.09], along],
+    [upper, p.shoe, [0, -ANKLE_HEIGHT + 0.044, 0.09], along],
+    [ellipsoid(0.07, 0.045, 0.03, 10, 6), p.shoeRed, [0, -0.035, 0.075]], // heel counter
+    [ellipsoid(0.008, 0.026, 0.07, 6, 6), p.shoeRed, [out * 0.064, -0.05, -0.03]], // side panel
+    [ellipsoid(0.074, 0.02, 0.08, 10, 4), p.shoe, [0, 0.025, 0.02]], // padded high-top collar
+    ...[0, 1, 2, 3].map((i) => [ellipsoid(0.028, 0.004, 0.006, 6, 3), p.shoeRed, [0, 0.012 - i * 0.014, -0.045 - i * 0.028], [0.6, 0, 0]]) // laces
+  ]
 }
 
-/** A limb segment whose top is at the origin (the joint) and which hangs down −Y. */
-function limb (radiusTop, radiusBottom, length) {
-  const geometry = hex(radiusTop, radiusBottom, length)
-  geometry.translate(0, -length / 2, 0)
-  return geometry
-}
-
-/**
- * Bakes a transform (and optional flat vertex color) into a non-indexed copy of `geometry`,
- * ready to merge. Disposes the source geometry.
- */
-function bake (geometry, color, position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1]) {
-  const baked = geometry.index ? geometry.toNonIndexed() : geometry
-  if (baked !== geometry) geometry.dispose()
-  _matrix.compose(_pos.fromArray(position), _quat.setFromEuler(_euler.fromArray(rotation)), _scale.fromArray(scale))
-  baked.applyMatrix4(_matrix)
-  if (color !== null) {
-    // Vertex colors are authored in sRGB (like CSS hex); convert to linear for lighting math.
-    _color.setHex(color)
-    const count = baked.attributes.position.count
-    const colors = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) _color.toArray(colors, i * 3)
-    baked.setAttribute('color', new BufferAttribute(colors, 3))
+/** Barrel twists: thick rope strands from the crown, arcing out over the bandana and falling to the neck. */
+function barrelTwists (color) {
+  const parts = []
+  const strands = [
+    // [angle° around the head (0 = back), root tilt, length of the hanging part, start height]
+    [0, 0.5, 0.26, 0.02], [25, 0.55, 0.25, 0.02], [-25, 0.55, 0.25, 0.02], [50, 0.65, 0.23, 0.015], [-50, 0.65, 0.23, 0.015],
+    [78, 0.75, 0.2, 0.01], [-78, 0.75, 0.2, 0.01], [105, 0.85, 0.16, 0.005], [-105, 0.85, 0.16, 0.005],
+    [125, 0.95, 0.09, 0.0], [-125, 0.95, 0.09, 0.0], [12, 0.25, 0.22, 0.04], [-12, 0.25, 0.22, 0.04],
+    [62, 0.35, 0.2, 0.035], [-62, 0.35, 0.2, 0.035] // forehead left clear so the bandana shows
+  ]
+  const e = new Euler()
+  const v = new Vector3()
+  for (const [deg, tilt, hang, y0] of strands) {
+    const a = (deg * Math.PI) / 180
+    const dir = [Math.sin(a), Math.cos(a)] // outward direction (x, z): 0° = back (+Z)
+    const root = [dir[0] * 0.045, y0, dir[1] * 0.045 - 0.01]
+    // Segment 1 bows outward from the crown; segment 2 hangs down from its end.
+    const rot1 = [-(tilt + 0.9) * dir[1], 0, (tilt + 0.9) * dir[0]]
+    const len1 = 0.085
+    parts.push([twistStrand(len1, 0.021, 0.02, 1.2, 6, 5), color, root, rot1])
+    v.set(0, -len1, 0).applyEuler(e.set(...rot1))
+    const mid = [root[0] + v.x, root[1] + v.y, root[2] + v.z]
+    const rot2 = [-0.22 * dir[1], 0, 0.22 * dir[0]]
+    parts.push([twistStrand(hang, 0.02, 0.016, 2.6, 6, 7), color, mid, rot2])
   }
-  return baked
+  return parts
+}
+
+/** Thick gold Cuban link chain lying around the neck base and down to the sternum (torso bone space). */
+function cubanChain () {
+  const curve = new CatmullRomCurve3([
+    new Vector3(0, 0.555, 0.07), new Vector3(0.075, 0.55, 0.035), new Vector3(0.098, 0.52, -0.045),
+    new Vector3(0.07, 0.465, -0.118), new Vector3(0, 0.418, -0.142),
+    new Vector3(-0.07, 0.465, -0.118), new Vector3(-0.098, 0.52, -0.045), new Vector3(-0.075, 0.55, 0.035)
+  ], true, 'centripetal')
+  const links = 30
+  const parts = []
+  const tangent = new Vector3()
+  const outward = new Vector3()
+  const side = new Vector3()
+  const basis = new Matrix4()
+  const e = new Euler()
+  for (let i = 0; i < links; i++) {
+    const t = i / links
+    const point = curve.getPointAt(t)
+    curve.getTangentAt(t, tangent)
+    outward.set(point.x, 0, point.z + 0.02).normalize() // away from the neck/chest
+    outward.addScaledVector(tangent, -outward.dot(tangent)).normalize()
+    side.crossVectors(outward, tangent)
+    basis.makeBasis(tangent, side, outward) // link ring lies flat on the body, long axis along the chain
+    e.setFromRotationMatrix(basis)
+    const twist = (i % 2 === 0 ? 1 : -1) * 0.55 // alternating twist: the Cuban interlock look
+    const link = new TorusGeometry(0.0128, 0.0058, 4, 8)
+    link.scale(1, 0.72, 0.62)
+    link.rotateX(twist)
+    parts.push([link, null, point.toArray(), [e.x, e.y, e.z]])
+  }
+  return parts
+}
+
+/** Gold Cuban bracelet around the right wrist (elbow bone space). */
+function braceletLinks (y) {
+  const parts = []
+  const n = 12
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2
+    const link = new TorusGeometry(0.009, 0.004, 3, 6)
+    link.scale(1, 0.7, 0.6)
+    link.rotateX((i % 2 ? 1 : -1) * 0.55)
+    parts.push([link, null, [Math.cos(a) * 0.036, y, Math.sin(a) * 0.036], [0, -a + Math.PI / 2, Math.PI / 2]])
+  }
+  return parts
+}
+
+/* ---------------- helpers ---------------- */
+
+/** Smooth piecewise interpolation through [t, value] keys (smoothstep between keys). */
+function lerpK (t, keys) {
+  if (t <= keys[0][0]) return keys[0][1]
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, v1] = keys[i]
+    const [t0, v0] = keys[i - 1]
+    if (t <= t1) return v0 + (v1 - v0) * smoothstep((t - t0) / (t1 - t0))
+  }
+  return keys[keys.length - 1][1]
+}
+
+function triangles (geometry) {
+  return geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3
 }

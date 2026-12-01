@@ -120,6 +120,16 @@ A task is done only when **all** of these hold:
 - Low-poly look: `flatShading` and simple materials. Share and reuse geometries and materials.
   Use `InstancedMesh` for repeated objects (packets, server racks, props).
 
+### Character art rules (details in GAME_DESIGN.md §8.1–8.3)
+- The player is an athletic, dark-skinned adult streetwear cloud engineer (shirtless, tattooed,
+  barrel twists + red bandana, black cargo pants, black/red sneakers, gold Cuban chain with the
+  cloud-shield-keyhole pendant); the companion is the muscular dog Byte with a vintage chain.
+  Keep representation respectful and natural, and the content school-appropriate; no real brands.
+- Build characters with `utils/lowpoly.js` (`sculpt` smooth surfaces, merged per bone). Budgets:
+  player ≤ 18,000 triangles, dog ≤ 7,000. Keep bone names stable (animators depend on them).
+- Keep rendering (`*Model`), animation (`*Animator`), behavior/movement (`*Controller`) and input separate.
+- Simulations drive the pendant ONLY via the `security:indicator` event (ARCHITECTURE §5.3c).
+
 ### Educational content rules
 - Keep all teaching text in `src/content/`, never hard-coded in systems.
 - Keep it vendor-neutral and factually correct: generic terms ("object storage", "load balancer"),

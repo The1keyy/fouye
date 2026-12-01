@@ -148,3 +148,35 @@ test('manual rotation during a reset cancels it', () => {
   frame()
   assert.equal(rig.resetting, false)
 })
+
+test('camera collision: a wall behind the player pulls the camera in front of it', async () => {
+  const { CollisionWorld } = await import('../src/physics/CollisionWorld.js')
+  const { Box3 } = await import('three')
+  const collision = new CollisionWorld()
+  collision.addBox(new Box3(new Vector3(-5, 0, 2), new Vector3(5, 4, 3))) // wall 2 m behind the player
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500)
+  const target = new Object3D()
+  const input = { mouseDelta: { x: 0, y: 0 }, wheelDelta: 0, isActionDown: () => false, wasActionPressed: () => false }
+  const rig = new ThirdPersonCamera({ camera, input, target, config: { ...config.thirdPerson }, inputConfig: { ...config.input }, collision })
+  for (let i = 0; i < 10; i++) rig.update(1 / 60)
+  assert.ok(camera.position.z < 2, `camera z ${camera.position.z.toFixed(3)} must be in front of the wall face (z = 2)`)
+  assert.ok(rig.collisionDistance < config.thirdPerson.distance)
+  // Remove the wall: the camera eases back out (not instantly) to the full distance.
+  collision.removeByTag('solid')
+  rig.update(1 / 60)
+  assert.ok(rig.collisionDistance < config.thirdPerson.distance - 0.1, 'eases out')
+  for (let i = 0; i < 180; i++) rig.update(1 / 60)
+  assert.ok(Math.abs(rig.collisionDistance - config.thirdPerson.distance) < 1e-6)
+})
+
+test('camera collision ignores invisible walls (blocksCamera: false)', async () => {
+  const { CollisionWorld } = await import('../src/physics/CollisionWorld.js')
+  const { Box3 } = await import('three')
+  const collision = new CollisionWorld()
+  collision.addBox(new Box3(new Vector3(-5, 0, 2), new Vector3(5, 4, 3)), { blocksCamera: false })
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500)
+  const input = { mouseDelta: { x: 0, y: 0 }, wheelDelta: 0, isActionDown: () => false, wasActionPressed: () => false }
+  const rig = new ThirdPersonCamera({ camera, input, target: new Object3D(), config: { ...config.thirdPerson }, inputConfig: { ...config.input }, collision })
+  rig.update(1 / 60)
+  assert.equal(rig.collisionDistance, config.thirdPerson.distance)
+})
