@@ -17,36 +17,36 @@ Effort estimates are in **sessions** (about 2–3 hours of focused work each).
 ## Phase 0 — Project inspection and planning ✅
 - [x] 0.1 Inspect the existing Vite + Three.js project
 - [x] 0.2 Create `CLAUDE.md`, `GAME_DESIGN.md`, `ARCHITECTURE.md`, `TASKS.md`, `PROGRESS.md`
-- [ ] 0.3 User reviews and approves the plan → **gate for Phase 1**
+- [x] 0.3 User reviews and approves the plan → **gate for Phase 1** (approved 2026-12-01)
 
 ---
 
-## Phase 1 — Core engine foundation (≈2 sessions)
+## Phase 1 — Core engine foundation (≈2 sessions) ✅ (awaiting approval)
 Goal: a clean, full-screen Three.js app with a robust loop, resizing, debug tooling, and tests.
 
-- [ ] **1.1 Remove the template boilerplate**
+- [x] **1.1 Remove the template boilerplate**
   - Delete `counter.js`, `assets/hero.png`, `javascript.svg`, `vite.svg`, and the template CSS
   - Set `index.html` `<title>FOUYE</title>`, add `#app` (canvas host) and `#ui-root`
   - Write a minimal `style.css` reset (full-viewport, no scrollbars, dark background)
   - **AC:** page shows a dark full-window background; no template content remains; build passes
-- [ ] **1.2 `config.js` + `core/Renderer.js`**
+- [x] **1.2 `config.js` + `core/Renderer.js`**
   - WebGLRenderer with sRGB output, ACES tone mapping, shadows enabled, pixel ratio ≤ 2
   - PerspectiveCamera (FOV 60, near 0.1, far 500); window resize handling
   - **AC:** resizing the window never stretches or distorts; no WebGL warnings in the console
-- [ ] **1.3 `core/Loop.js`**
+- [x] **1.3 `core/Loop.js`**
   - `renderer.setAnimationLoop`, `Clock`, clamped `dt`, ordered updatable registry (add/remove)
   - **AC:** a test cube rotates at the same angular speed at 30 Hz and 144 Hz (frame-rate independent)
-- [ ] **1.4 `core/EventBus.js` + unit test setup**
-  - `on/off/once/emit`; add `"test": "node --test tests/"` to `package.json`
-  - `tests/EventBus.test.js`
+- [x] **1.4 `core/EventBus.js` + unit test setup**
+  - `on/off/once/emit`; add `"test": "node --test \"tests/**/*.test.js\""` to `package.json`
+  - `tests/EventBus.test.js` (+ `tests/Loop.test.js`, added for the 1.3 frame-rate criterion)
   - **AC:** `npm test` runs and passes; unsubscribing works; a handler that throws doesn't break other handlers
-- [ ] **1.5 `core/Debug.js`** (only with `?debug`)
+- [x] **1.5 `core/Debug.js`** (only with `?debug`)
   - Stats panel, lil-gui folder hook, `AxesHelper`, `GridHelper`, `window.FOUYE = ctx`
   - **AC:** without `?debug`, no debug UI and no debug code runs; with it, the FPS panel and GUI show
-- [ ] **1.6 `Game.js` + `main.js` composition root**
+- [x] **1.6 `Game.js` + `main.js` composition root**
   - Build `ctx`, create the systems, start the loop; test scene with ground plane + cube + basic light
   - **AC:** the scene renders with a visible shadow from the cube; `ctx` holds every shared service
-- [ ] **1.7 Phase 1 review:** explain the render pipeline (scene → camera → renderer), color
+- [x] **1.7 Phase 1 review:** explain the render pipeline (scene → camera → renderer), color
   spaces, and tone mapping; update the CG concept map
   - **AC:** all definition-of-done checks pass → request approval
 

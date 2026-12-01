@@ -54,9 +54,10 @@ fouye/
     │   ├── Input.js           # keyboard state, mouse delta, pointer lock
     │   ├── StateMachine.js    # generic finite state machine (enter/exit/update)
     │   ├── Assets.js          # loaders + cache (textures, glTF, audio buffers)
-    │   └── Debug.js           # ?debug: Stats, lil-gui, helpers, window.FOUYE
+    │   └── Debug.js           # ?debug: Stats, lil-gui, helpers, window.FOUYE (dynamic import → own chunk)
     │
     ├── world/
+    │   ├── DevTestScene.js    # TEMPORARY (Phase 1): ground + cube + lights; deleted in Phase 4
     │   ├── World.js           # builds the campus; owns zones; registers colliders
     │   ├── Environment.js     # sky dome, fog, ground platform, data dust particles
     │   ├── Lighting.js        # hemisphere + directional (shadow follows player) + accents
@@ -141,8 +142,9 @@ main.js
 ```
 
 ### 4.1 Game loop (per frame)
-1. `dt = min(clock.getDelta(), 0.1)` clamps the delta so that a tab switch doesn't make the
-   player jump through walls.
+1. `dt = clamp((timestamp − lastTimestamp) / 1000, 0, 0.1)` uses the high-resolution timestamp
+   that `setAnimationLoop` passes in. The clamp stops a tab switch from making the player jump
+   through walls. (`THREE.Clock` is deprecated in r0.187, so it isn't used.)
 2. `input.update()` latches pressed keys and the mouse delta for this frame.
 3. `state.update(dt)`: the active mode decides which systems tick (e.g. PAUSED skips gameplay).
 4. Gameplay systems in order: PlayerController → CollisionWorld resolve → ThirdPersonCamera →
@@ -174,7 +176,11 @@ The player's input is disabled and the simulation keeps running so the effect of
 ### 5.1 Rendering
 - `WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })`
 - `outputColorSpace = SRGBColorSpace`, `toneMapping = ACESFilmicToneMapping`, exposure about 1.0
-- `shadowMap.enabled = true`, `type = PCFSoftShadowMap`, one 2048² map (1024² on Low quality)
+- `shadowMap.enabled = true`, `type = PCFShadowMap`, softness via `light.shadow.radius`; one 2048²
+  map (1024² on Low quality). Note: `PCFSoftShadowMap` was **removed** in three r0.187; it now
+  prints a warning and falls back to `PCFShadowMap`, which does the soft (Vogel-disk) filtering itself.
+- WebGL context loss: `preventDefault()` on `webglcontextlost` and skip rendering until
+  `webglcontextrestored` (three re-uploads resources automatically). Verified in Phase 1.
 - Resizing updates `camera.aspect`, `updateProjectionMatrix()`, and `renderer.setSize`
 - Quality presets change pixel ratio, shadow map size, bloom on/off, and particle counts.
 
@@ -268,7 +274,7 @@ tight shadow camera frustum that follows the player.
 
 | Kind | Scope | How |
 |---|---|---|
-| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/StateMachine.js`, `utils/math.js`, `scoring.js` | `npm test` → `node --test tests/` |
+| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/StateMachine.js`, `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
 | Build | Whole app bundles | `npm run build` |
 | Manual | Visual/interactive modules | Acceptance-criteria checklist in `TASKS.md`, run in the browser with `?debug` |
 | Smoke | Regressions | Load → menu → Free Roam → move/look/collide → interact → pause → each level start |
@@ -281,18 +287,20 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 
 | Concept | Where it appears | Implemented in |
 |---|---|---|
-| Scene graph and hierarchical transforms | Character model, props | — |
-| Model / view / projection matrices, perspective camera | Renderer, camera | — |
-| Render loop, delta time, frame-rate independence | Loop, controller | — |
+| Scene graph and hierarchical transforms | Character model, props | `Game.js` (scene root, explained); full use in Phase 2 character |
+| Model / view / projection matrices, perspective camera | Renderer, camera | `Game.js` (frustum, near/far), `core/Renderer.js` (aspect → projection matrix) |
+| Render loop, delta time, frame-rate independence | Loop, controller | `core/Loop.js`, `world/DevTestScene.js` (`speed * dt`), proven in `tests/Loop.test.js` |
+| Drawing buffer vs CSS size, device pixel ratio | Renderer | `core/Renderer.js` (`resize`, pixel-ratio cap and watcher) |
+| Depth buffer precision, z-fighting | Helpers, decals | `core/Debug.js` (helper offsets), `Game.js` (near/far note) |
 | Coordinate spaces (local ↔ world ↔ camera) | Camera-relative movement | — |
 | Spherical coordinates | Third-person orbit camera | — |
 | Interpolation: lerp, exponential damping, quaternion slerp | Camera, character turning | — |
 | Bounding volumes (AABB, capsule), collision response (MTV) | Collision | — |
 | Ray casting | Camera collision, interaction | — |
-| Lighting models (ambient/hemisphere, directional, point; PBR `MeshStandardMaterial`) | Lighting | — |
-| Shadow mapping (depth map from light, PCF filtering, shadow acne/bias) | Lighting | — |
-| Flat vs smooth shading, normals | Low-poly materials | — |
-| Emissive materials, tone mapping, sRGB color space | Materials, renderer | — |
+| Lighting models (ambient/hemisphere, directional, point; PBR `MeshStandardMaterial`) | Lighting | `world/DevTestScene.js` (hemisphere, directional, PBR); point lights in Phase 4 |
+| Shadow mapping (depth map from light, PCF filtering, shadow acne/bias) | Lighting | `core/Renderer.js` (two-pass, PCF), `world/DevTestScene.js` (ortho frustum, bias, normalBias) |
+| Flat vs smooth shading, normals | Low-poly materials | `world/DevTestScene.js` (`flatShading`) |
+| Emissive materials, tone mapping, sRGB color space | Materials, renderer | `core/Renderer.js` (sRGB, ACES, exposure); emissive used lightly in `DevTestScene.js` |
 | Fog and atmospheric depth | Environment | — |
 | Parametric curves (Catmull-Rom splines) | Network cables, packet paths | — |
 | GPU instancing | Packets, server racks | — |

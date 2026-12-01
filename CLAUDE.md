@@ -96,6 +96,8 @@ A task is done only when **all** of these hold:
 ### Rendering defaults
 - `WebGLRenderer` (not WebGPU) with `antialias: true`, `outputColorSpace = SRGBColorSpace`,
   `ACESFilmicToneMapping`, and pixel ratio capped at `Math.min(devicePixelRatio, 2)`.
+- Shadows: `PCFShadowMap` with `light.shadow.radius` for softness (`PCFSoftShadowMap` was removed
+  in r0.187). Use the `setAnimationLoop` timestamp, not `THREE.Clock` (deprecated in r0.187).
 - One shadow-casting directional light, whose shadow camera follows the player. Other lights
   don't cast shadows.
 - Low-poly look: `flatShading` and simple materials. Share and reuse geometries and materials.
@@ -115,7 +117,7 @@ npm run dev       # dev server (http://localhost:5173)
 npm run dev -- --open
 npm run build     # production build to dist/
 npm run preview   # serve the production build
-npm test          # unit tests (node --test), added in Phase 1
+npm test          # unit tests (node --test "tests/**/*.test.js")
 ```
 
 Debug mode: open `http://localhost:5173/?debug` for the FPS stats panel, the lil-gui tweak panel,

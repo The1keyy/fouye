@@ -1,0 +1,95 @@
+/*
+ * FOUYE base styles: a minimal reset plus the full-viewport layout.
+ * The canvas fills the window; #ui-root is a transparent overlay for HTML UI.
+ */
+
+:root {
+  --bg: #05070d;
+  --text: #d7e3f4;
+  --text-dim: #7d8ba1;
+  --accent: #3ee6ff;
+  --danger: #ff5d6c;
+  --panel-bg: rgba(10, 16, 28, 0.82);
+  --panel-border: rgba(62, 230, 255, 0.25);
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+
+  color-scheme: dark;
+  font: 16px/1.5 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden; /* a game viewport never scrolls */
+  overscroll-behavior: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+/* The renderer sizes the drawing buffer; CSS sizes the element. */
+#app canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+#ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* clicks pass through to the canvas… */
+  z-index: 10;
+}
+
+#ui-root > * {
+  pointer-events: auto; /* …except on actual UI elements */
+}
+
+/* Fatal error screen (e.g. WebGL 2 unavailable). */
+.fatal-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 32rem;
+  padding: 1.5rem 2rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.fatal-error h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: var(--danger);
+}
+
+.fatal-error p {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.fatal-error code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  color: var(--text);
+}
