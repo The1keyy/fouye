@@ -55,6 +55,7 @@ export class PlayerController {
     /** True only on the frame the jump started / the feet touched down. */
     this.justJumped = false
     this.justLanded = false
+    this.respawned = false
     /** Downward speed at the moment of landing (m/s), for landing animation/sound. */
     this.landingSpeed = 0
 
@@ -78,6 +79,7 @@ export class PlayerController {
     const { input, config } = this
     this.justJumped = false
     this.justLanded = false
+    this.respawned = false
 
     // ---- Horizontal intent (camera-relative) ----
     const forward = (input.isActionDown('moveForward') ? 1 : 0) - (input.isActionDown('moveBack') ? 1 : 0)
@@ -175,6 +177,12 @@ export class PlayerController {
     }
 
     this.speed = Math.hypot(this.velocity.x, this.velocity.z)
+
+    // Safety net: if anything ever lets the player fall out of the world, return them to the spawn.
+    if (this.position.y < config.fallResetY) {
+      this.teleport(config.spawn.x, config.spawn.z)
+      this.respawned = true
+    }
 
     // Face the input direction (more responsive than facing the still-accelerating velocity).
     if (hasInput) {

@@ -46,6 +46,10 @@ export class DogController {
     this.lookYaw = 0
     /** Which side of the player the dog walks on: −1 left, +1 right. */
     this.side = 1
+    /** Seconds the dog has been failing to make progress toward its slot. */
+    this.stuckTime = 0
+    /** How many times the stuck-recovery fired (debug / tests). */
+    this.recoveries = 0
     this._body = { radius: config.radius, height: config.height, stepHeight: config.stepHeight }
 
     this.teleportToSlot()
@@ -139,6 +143,21 @@ export class DogController {
     }
     _forward.set(0, 0, -1).applyQuaternion(this.orientation)
     this.lookYaw = Math.max(-1, Math.min(1, angleDelta(Math.atan2(-_forward.x, -_forward.z), toPlayerYaw)))
+
+    // ---- Stuck recovery ----
+    // Steering has no path-finding, so a wall between the dog and its slot can pin it. If it is far
+    // from the slot yet barely moving for a while, it "catches up" by reappearing in the slot
+    // (pushed out of any collider). Cheap and robust; the dog is never lost.
+    if (distToSlot > c.stuckDistance && this.speed < c.stuckSpeed) {
+      this.stuckTime += dt
+      if (this.stuckTime > c.stuckTimeout) {
+        this.teleportToSlot()
+        this.recoveries++
+        this.stuckTime = 0
+      }
+    } else {
+      this.stuckTime = Math.max(0, this.stuckTime - dt * 2)
+    }
 
     // ---- Sit when everyone is still for a while ----
     const still = this.speed < 0.15 && this.target.speed < 0.15

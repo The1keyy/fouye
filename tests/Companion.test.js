@@ -99,14 +99,26 @@ test('catches up instantly when left far behind (e.g. after a teleport)', () => 
   assert.ok(gap < 2.5, `gap ${gap.toFixed(2)}`)
 })
 
-test('walls block the dog (it slides instead of walking through)', () => {
+test('walls block the dog; if it stays stuck it recovers by reappearing near the player', () => {
   const collision = new CollisionWorld()
   collision.addBox(new Box3(new Vector3(-10, 0, -3), new Vector3(10, 2, -2))) // wall across the path
   const player = makePlayer(0, 0)
   const dog = new DogController({ target: player, config: cfg, collision })
   player.position.set(0, 0, -6) // player is beyond the wall
+  run(dog, player, cfg.stuckTimeout * 0.9)
+  assert.ok(dog.position.z > -2 + cfg.radius - 1e-6, `walked through the wall: z ${dog.position.z}`)
+  assert.equal(dog.recoveries, 0)
+  run(dog, player, 1.5)
+  assert.ok(dog.recoveries >= 1, 'stuck recovery fired')
+  assert.ok(dog.position.z < -3, `ended up on the player's side (z ${dog.position.z.toFixed(2)})`)
+})
+
+test('no false recoveries while following normally', () => {
+  const player = makePlayer()
+  const dog = new DogController({ target: player, config: cfg })
+  run(dog, player, 4, 60, new Vector3(0, 0, -6.2))
   run(dog, player, 3)
-  assert.ok(dog.position.z > -2 + cfg.radius - 1e-6, `went through the wall: z ${dog.position.z}`)
+  assert.equal(dog.recoveries, 0)
 })
 
 test('animator: trot moves diagonal legs together, tail wags, sitting lowers the hips', () => {

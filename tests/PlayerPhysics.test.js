@@ -187,3 +187,15 @@ test('head bump: a low ceiling stops the jump early', () => {
   assert.ok(apex <= 2.3 - cfg.height + 1e-9, `feet reached ${apex}`)
   assert.equal(c.position.y, 0)
 })
+
+test('fall safety: below fallResetY the player returns to the spawn point', () => {
+  const collision = new CollisionWorld({ floorY: null }) // no floor at all
+  const input = makeInput()
+  const c = new PlayerController({ input, getCameraYaw: () => 0, config: { ...cfg, spawn: { x: 3, z: 4 } }, collision })
+  c.teleport(20, 20, 5)
+  c.grounded = false
+  let respawned = false
+  for (let i = 0; i < 300 && !respawned; i++) { c.update(1 / 60); respawned = c.respawned }
+  assert.ok(respawned, 'respawned')
+  assert.deepEqual([c.position.x, c.position.z], [3, 4])
+})

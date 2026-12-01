@@ -1,4 +1,8 @@
-import { ACESFilmicToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from 'three'
+import { ACESFilmicToneMapping, PCFShadowMap, SRGBColorSpace, Vector2, WebGLRenderer } from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 /**
  * Owns the WebGLRenderer and its canvas. Responsibilities:
@@ -60,6 +64,9 @@ export class Renderer {
     this.webgl.shadowMap.type = PCFShadowMap
 
     this.webgl.setClearColor(config.clearColor, 1)
+    // With post-processing a frame is several render() calls; reset the stats once per frame instead
+    // so renderer.info reports the whole frame (scene + shadow + bloom passes).
+    this.webgl.info.autoReset = false
 
     this.canvas = this.webgl.domElement
     this.canvas.setAttribute('aria-label', 'FOUYE 3D view')
@@ -118,7 +125,45 @@ export class Renderer {
 
     this.width = width
     this.height = height
+    if (this.composer) {
+      this.composer.setPixelRatio(this.pixelRatio)
+      this.composer.setSize(width, height)
+    }
     this.events?.emit('renderer:resize', { width, height, pixelRatio: this.pixelRatio })
+  }
+
+  /**
+   * Enables bloom post-processing.
+   *
+   * CG CONCEPT: Post-processing with render targets (bloom).
+   * Instead of drawing straight to the screen, the scene is rendered into an off-screen HDR texture
+   * (RenderPass). UnrealBloomPass extracts pixels brighter than `threshold`, blurs them at several
+   * downsampled resolutions (a cheap wide blur), and adds the result back, so the >1.0 neon glows
+   * like light scattering in a lens. OutputPass then applies tone mapping and sRGB conversion
+   * (which the renderer would otherwise do when drawing directly to the screen).
+   *
+   * @param {import('three').Scene} scene
+   * @param {{ enabled: boolean, strength: number, radius: number, threshold: number }} config
+   */
+  enableBloom (scene, config) {
+    this.bloomConfig = config
+    this.composer = new EffectComposer(this.webgl)
+    this.composer.addPass(new RenderPass(scene, this.camera))
+    this.bloomPass = new UnrealBloomPass(new Vector2(this.width, this.height), config.strength, config.radius, config.threshold)
+    this.composer.addPass(this.bloomPass)
+    this.composer.addPass(new OutputPass())
+    this.resize()
+  }
+
+  /** @param {import('./Debug.js').Debug} debug */
+  addBloomDebugControls (debug) {
+    if (!this.bloomPass) return
+    const f = debug.addFolder('Bloom')
+    f.add(this.bloomConfig, 'enabled')
+    f.add(this.bloomPass, 'strength', 0, 2, 0.01)
+    f.add(this.bloomPass, 'radius', 0, 1, 0.01)
+    f.add(this.bloomPass, 'threshold', 0, 1.5, 0.01)
+    f.close()
   }
 
   /**
@@ -127,12 +172,15 @@ export class Renderer {
    */
   render (scene) {
     if (this.contextLost) return
-    this.webgl.render(scene, this.camera)
+    this.webgl.info.reset()
+    if (this.composer && this.bloomConfig.enabled) this.composer.render()
+    else this.webgl.render(scene, this.camera)
   }
 
   /** Releases GPU resources, listeners, and removes the canvas from the page. */
   dispose () {
     this._resizeObserver.disconnect()
+    this.composer?.dispose()
     this._unwatchPixelRatio?.()
     this.canvas.removeEventListener('webglcontextlost', this._onContextLost)
     this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored)

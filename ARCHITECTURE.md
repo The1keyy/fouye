@@ -57,14 +57,16 @@ fouye/
     │   └── Debug.js           # ?debug: Stats, lil-gui, helpers, window.FOUYE (dynamic import → own chunk)
     │
     ├── world/
-    │   ├── reflectionMap.js   # PMREM studio environment for metal reflections (gold, chain)
-    │   ├── DevTestScene.js    # TEMPORARY (Phase 1): ground + cube + lights; deleted in Phase 4
-    │   ├── World.js           # builds the campus; owns zones; registers colliders
-    │   ├── Environment.js     # sky dome, fog, ground platform, data dust particles
-    │   ├── Lighting.js        # hemisphere + directional (shadow follows player) + accents
-    │   ├── materials.js       # shared material palette (flat-shaded, emissive)
-    │   ├── props/             # reusable low-poly factories: ServerRack, Cable, Terminal, Door…
-    │   └── zones/             # HubZone, ComputeZone, SecurityZone, IdentityZone
+    │   ├── reflectionMap.js   # PMREM studio environment: metal reflections + scene-wide IBL ambient
+    │   ├── World.js           # builds the campus: lighting, environment, zones, bounds; anchors; animation
+    │   ├── StaticBatch.js     # merges all static scenery into one mesh per material
+    │   ├── Environment.js     # sky shader (gradient + stars), fog, platform (tiled floor, edge, underside), GPU dust
+    │   ├── Lighting.js        # hemisphere + moon key (texel-snapped following shadows) + fill + IBL + point lights
+    │   ├── materials.js       # shared palette: structure, metal, rack, HDR glow per zone color
+    │   ├── props/             # WorldKit.js (block, cylinder, railing, strip, cable, terminal, stairs, sign, planter,
+    │   │                      #   instanced racks; colliders + anchors) · infrastructure.js (cloud core, load
+    │   │                      #   balancer, DB silos, storage, firewall gate shader, towers, vault doors, gateway arch)
+    │   └── zones/             # HubZone (+ gateway), ComputeZone, SecurityZone, IdentityZone
     │
     ├── player/
     │   ├── Player.js          # composes controller + model + animator; emits player:jumped/landed
@@ -202,6 +204,9 @@ The player's input is disabled and the simulation keeps running so the effect of
 - WebGL context loss: `preventDefault()` on `webglcontextlost` and skip rendering until
   `webglcontextrestored` (three re-uploads resources automatically). Verified in Phase 1.
 - Resizing updates `camera.aspect`, `updateProjectionMatrix()`, and `renderer.setSize`
+- **Bloom (4.7):** `Renderer.enableBloom(scene, cfg)` → EffectComposer: RenderPass → UnrealBloomPass
+  (threshold 0.92, strength 0.32) → OutputPass (tone mapping + sRGB). `renderer.info.autoReset = false`
+  and one reset per frame, so the counters cover all passes. Toggle in the debug panel / config.
 - Quality presets change pixel ratio, shadow map size, bloom on/off, and particle counts.
 
 ### 5.2 Player and camera
@@ -431,18 +436,24 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Steering behaviors (arrive, separation) | Dog companion | `companion/DogController.js` |
 | Quadruped gaits as phase-offset oscillators (trot ↔ gallop blend) | Dog companion | `companion/DogAnimator.js` |
 | Ray casting (slab method) | Camera collision, interaction | `physics/collide.js` (`rayVsAABB`), `ThirdPersonCamera.js` (camera collision); interaction in Phase 6 |
-| Lighting models (ambient/hemisphere, directional, point; PBR `MeshStandardMaterial`) | Lighting | `world/DevTestScene.js` (hemisphere, directional, PBR); point lights in Phase 4 |
-| Shadow mapping (depth map from light, PCF filtering, shadow acne/bias) | Lighting | `core/Renderer.js` (two-pass, PCF), `world/DevTestScene.js` (ortho frustum, bias, normalBias) |
-| Flat vs smooth shading, normals | Low-poly materials | `world/DevTestScene.js` (`flatShading`) |
+| Lighting models (ambient/hemisphere, directional, point; PBR `MeshStandardMaterial`) | Lighting | `world/Lighting.js` (since Phase 4) |
+| Shadow mapping (depth map from light, PCF filtering, shadow acne/bias) | Lighting | `core/Renderer.js` (two-pass, PCF), `world/Lighting.js` (ortho frustum, bias, normalBias 0.045) |
+| Flat vs smooth shading, normals | Low-poly materials | `world/materials.js` (flat world), `utils/lowpoly.js` (smooth characters) |
 | Emissive materials, tone mapping, sRGB color space | Materials, renderer | `core/Renderer.js` (sRGB, ACES, exposure); emissive used lightly in `DevTestScene.js` |
-| Fog and atmospheric depth | Environment | — |
+| Fog and atmospheric depth | Environment | `world/Environment.js` |
 | Parametric curves (Catmull-Rom splines) | Network cables, packet paths | — |
-| GPU instancing | Packets, server racks | First use: `world/DevTestScene.js` pillars (1 draw call for 10). Main use in Phases 4/7 |
+| GPU instancing | Packets, server racks | `world/props/WorldKit.js` (32 racks + 96 light strips = 2 draw calls); packets in Phase 7 |
 | Particle systems (`Points`) | Data dust | — |
-| Post-processing (render targets, bloom) | Bloom (Should tier) | — |
+| Post-processing (render targets, bloom) | Bloom (Should tier) | `core/Renderer.js` (4.7) |
 | Procedural animation (distance-driven gait, planted feet, idle, jump, landing) | Character walk, pulsing lights | `player/CharacterAnimator.js` |
 | Frustum culling, draw-call batching, geometry merging, vertex colors | Optimization | `player/CharacterModel.js` (~50 parts → 19 meshes via `mergeGeometries`), `CollisionWorld` debug lines (1 call); more in Phase 12 |
-| Following shadow frustum | Lighting | `world/DevTestScene.js` (sun follows player); texel snapping in Phase 4 |
+| Following shadow frustum + texel snapping | Lighting | `world/Lighting.js` (`snapToTexelGrid`, unit tested) |
+| Custom GLSL shaders (sky gradient + procedural stars, GPU-animated particles, energy field) | Environment, firewall gate | `world/Environment.js`, `world/props/infrastructure.js` |
+| Exponential fog | Environment | `world/Environment.js` (FogExp2 matched to the horizon color) |
+| Static batching (merge per material) | World | `world/StaticBatch.js` (525 parts → 8 meshes) |
+| Key / fill / ambient + image-based lighting, point-light falloff | Lighting | `world/Lighting.js`, `world/reflectionMap.js` |
+| Mipmaps + anisotropic filtering, repeating textures | Floor | `world/Environment.js` (`createFloor`) |
+| Post-processing: render targets + bloom | Renderer | `core/Renderer.js` (`enableBloom`) |
 | Spatial (3D) audio | Positional audio | — |
 
 ## 9. Conventions recap

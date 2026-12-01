@@ -179,35 +179,32 @@ Challenges can't be permanently lost. When a threshold isn't met, the level ends
 screen that says what went wrong in one or two sentences and offers **Retry** and
 **Back to Campus**.
 
-## 6. World design — "Cloud Campus"
+## 6. World design — "Cloud Campus" (built in Phase 4)
 
-One compact outdoor map, about 120 × 120 m, on a floating platform above a dark data void, with
-three themed zones around a central hub.
+One floating 120 × 120 m platform above a dark data void (rocky underside, floating debris),
+under a starry night sky with horizon fog. North is −Z.
 
 ```
-                 ┌─────────────────────────┐
-                 │   IDENTITY VAULT (IAM)  │   vault doors, NPC paths
-                 │      purple accents     │
-                 └───────────┬─────────────┘
-                             │
-┌──────────────────┐   ┌─────┴─────┐   ┌──────────────────────┐
-│  COMPUTE ZONE    │───│   HUB     │───│ SECURITY PERIMETER   │
-│ servers, LB, DB  │   │ spawn,    │   │ firewall gate,       │
-│ blue/cyan accents│   │ welcome   │   │ red/orange accents   │
-└──────────────────┘   │ terminal  │   └──────────────────────┘
-                       └─────┬─────┘
-                             │
-                     Internet Gateway
-                   (traffic enters here)
+                         IDENTITY VAULT (z ≈ −40, purple)
+                 vault building · 3 vault doors · badge readers · IAM console
+                                     │
+ COMPUTE ZONE (x ≈ −40, cyan) ─── HUB (0, 0, green) ─── SECURITY PERIMETER (x ≈ +40, red)
+ load balancer tower              cloud core landmark       perimeter wall + firewall
+ 4 rows of web-server racks       (rotating rings,          energy gate, protected app,
+ private subnet: 2 DB silos       floating cloud)           watch towers, barriers,
+ object storage (jumpable)        plaza ring, planters,     quarantine cage
+ mezzanine with stairs            signs, spawn (0, 18)
+                                     │
+                          INTERNET GATEWAY arch (z ≈ 46, amber)
 ```
 
-- **Hub:** spawn point, welcome terminal, mode portals, central "cloud core" landmark
-  (an animated, rotating emissive structure).
-- **Compute Zone:** server racks (instanced), load balancer tower, database cylinder in a fenced
-  private zone, glowing cables.
-- **Security Perimeter:** the firewall gate, an energy wall that packets cross, plus the console.
-- **Identity Vault:** three vault doors, a badge reader, and the IAM console.
-- **Boundaries:** invisible colliders at the platform edge and low railings for visual clarity.
+- **Paths:** glowing floor strips in each destination's color lead from the plaza to every zone;
+  glowing cables trace the request path (gateway → hub, load balancer → servers → databases).
+- **Terminals:** 4 per area (16), placed with a clear standing spot in front (Phase 6 makes them interactive).
+- **Movement play:** stairs up to the compute mezzanine (1 m), a jumpable storage stack (0.6 m → 1.6 m).
+- **Boundaries:** a glowing railing around the edge plus invisible walls; the camera may look past them.
+- **Lighting mood:** cool moonlight with soft shadows that follow the player, soft image-based ambient,
+  colored landmark lights, neon that "breathes", gentle bloom.
 
 ## 7. Educational content
 

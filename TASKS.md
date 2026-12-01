@@ -97,7 +97,7 @@ the camera rotates with Q/R/C, and optionally with the mouse.
 
 ---
 
-## Phase 3 — Collision detection (≈2 sessions) ✅ (awaiting approval)
+## Phase 3 — Collision detection (≈2 sessions) ✅
 Goal: the player can't walk through solid objects and slides along walls.
 
 - [x] **3.1 `physics/collide.js`** (pure math)
@@ -152,29 +152,34 @@ Goal: the player can't walk through solid objects and slides along walls.
 
 ---
 
-## Phase 4 — World building, lighting, and shadows (≈4 sessions) 🟢 M1
+## Phase 4 — World building, lighting, and shadows (≈4 sessions) 🟢 M1 ✅ (awaiting approval)
 Goal: the Cloud Campus looks futuristic and low-poly, with dynamic lighting.
 
-- [ ] **4.1 `world/materials.js`** — shared flat-shaded palette plus zone accent emissives
+- [x] **4.1 `world/materials.js`** — shared flat-shaded palette plus zone accent emissives
   - **AC:** every mesh uses palette materials; no duplicate materials in `renderer.info`
-- [ ] **4.2 `world/Environment.js`** — floating platform, gradient sky dome (shader or vertex colors),
+- [x] **4.2 `world/Environment.js`** — floating platform, gradient sky dome (shader or vertex colors),
   exponential fog, `Points` data-dust particles
   - **AC:** the horizon fades smoothly into fog; particles drift; ≤ 3 draw calls for the environment
-- [ ] **4.3 `world/Lighting.js`** — hemisphere fill, directional key light with a tight shadow
+- [x] **4.3 `world/Lighting.js`** — hemisphere fill, directional key light with a tight shadow
   frustum following the player, tuned shadow bias, landmark point lights, pulsing emissives
   - **AC:** no shadow acne or peter-panning; shadows stay sharp around the player anywhere on the map
-- [ ] **4.4 `world/props/`** — factories: ServerRack (instanced), Cable (tube along a curve),
+- [x] **4.4 `world/props/`** (`WorldKit.js` + `infrastructure.js`) — factories: ServerRack (instanced), Cable (tube along a curve),
   Terminal, VaultDoor, Gate, Tower, Railing; each registers its own colliders
   - **AC:** each prop can be placed with one call and appears in the debug collider view
-- [ ] **4.5 `world/zones/`** — Hub, Compute, Security, Identity per the GAME_DESIGN layout
+- [x] **4.5 `world/zones/`** — Hub, Compute, Security, Identity per the GAME_DESIGN layout
   - **AC:** walking hub → each zone takes ≤ 20 s; each zone is recognizable by color and landmark
-- [ ] **4.6 `world/World.js`** — builds the zones and exposes anchors (node positions for traffic,
+- [x] **4.6 `world/World.js`** — builds the zones and exposes anchors (node positions for traffic,
   interactable spots)
   - **AC:** ≤ 150 draw calls and 60 FPS on the target machine with `?debug`
-- [ ] **4.7 Bloom post-processing (Should tier)** — `EffectComposer` + `UnrealBloomPass` + `OutputPass`,
+- [x] **4.7 Bloom post-processing (Should tier)** — `EffectComposer` + `UnrealBloomPass` + `OutputPass`,
   disabled on Low quality
   - **AC:** neon accents glow without washing out the scene; FPS drop ≤ 10%
-- [ ] **4.8 Phase 4 review:** explain lighting models, shadow mapping, emissive + tone mapping,
+- [x] **4.9 Phase 4 request extras (user)**
+  - Dog stuck recovery (far from its slot + barely moving for 1.5 s → reappears in its slot, pushed out of colliders)
+  - Player fall-safety respawn (below −15 m → spawn point)
+  - Camera / collision / jump / dog / controls requirements verified in the real world (they were built in Phases 2–3)
+  - **AC:** recovery fires behind the security wall and never during normal following; fall respawn tested ✅
+- [x] **4.8 Phase 4 review:** explain lighting models, shadow mapping, emissive + tone mapping,
   fog, instancing, and bloom → request approval
 
 ---

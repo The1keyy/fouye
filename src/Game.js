@@ -9,7 +9,7 @@ import { Player } from './player/Player.js'
 import { Companion } from './companion/Companion.js'
 import { ThirdPersonCamera } from './player/ThirdPersonCamera.js'
 import { ControlsHint } from './ui/ControlsHint.js'
-import { DevTestScene } from './world/DevTestScene.js'
+import { World } from './world/World.js'
 
 /**
  * Update order (Loop `order` values; lower runs first). Input first so every system sees the same
@@ -91,6 +91,18 @@ export class Game {
 
     this._register(input, ORDER.input)
 
+    // The Cloud Campus: lighting, backdrop, zones, colliders. Built first so the spawn point and
+    // colliders exist before the player and camera are placed. The same prefiltered environment
+    // that makes gold reflect also lights every PBR surface softly (image-based ambient).
+    const world = new World({ scene, collision, config, environment: reflections.texture })
+    ctx.world = world
+    const spawn = world.anchors.spots.spawn
+    config.player.spawn.x = spawn.x
+    config.player.spawn.z = spawn.z
+
+    // Bloom post-processing: HDR glow around the neon (>1.0 emissive colors).
+    renderer.enableBloom(scene, config.renderer.bloom)
+
     // The player needs the camera's yaw (camera-relative movement) and the camera needs the player
     // (follow target). A closure breaks the cycle: the yaw is read at update time, after both exist.
     let cameraRig = null
@@ -107,9 +119,8 @@ export class Game {
       ctx.companion = this._register(new Companion({ scene, collision, envMap: reflections.texture, config: config.companion, target: player.controller }), ORDER.companion)
     }
 
-    this._register(new DevTestScene({
-      scene, collision, config: config.testScene, debug: ctx.debug, followTarget: player.object3D
-    }), ORDER.world)
+    world.followTarget = player.object3D // shadow area follows the player
+    this._register(world, ORDER.world)
     this._register(collision, ORDER.world) // per-frame: only keeps debug wireframes in sync
 
     this._register(new ControlsHint({ root: this.uiRoot, events, input }), ORDER.world)
@@ -173,6 +184,7 @@ function isDebugEnabled (flag) {
  * @property {Player} [player]
  * @property {ThirdPersonCamera} [cameraRig]
  * @property {Companion} [companion]
+ * @property {World} [world]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

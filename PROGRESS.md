@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 3 — Collision detection, gravity and jumping (complete, awaiting approval) |
-| **Next task** | 4.1 `world/materials.js` (after approval of Phase 4) |
-| **Branch** | `phase-3/collision` (Phase 2 committed as `66510f2` on `phase-2/player-camera`) |
-| **Last milestone reached** | — (M1 is at the end of Phase 4) |
+| **Current phase** | Phase 4 — World building, lighting and shadows (complete, awaiting approval) |
+| **Next task** | 5.1 `core/StateMachine.js` (after approval of Phase 5) |
+| **Branch** | `phase-4/world` (Phase 3 committed as `2f312a6`, pushed to GitHub `The1keyy/fouye`) |
+| **Last milestone reached** | 🟢 M1 — Walkable world |
 | **Last updated** | 2026-12-01 |
 
 ### Phase overview
@@ -16,8 +16,8 @@
 | 0 | Inspection and planning | ✅ Done (approved 2026-12-01) |
 | 1 | Core engine foundation | ✅ Done (approved, committed `c982102`) |
 | 2 | Input, character, third-person camera | ✅ Done (approved, committed `66510f2`) |
-| 3 | Collision detection | ✅ Done (awaiting approval) |
-| 4 | World, lighting, shadows (M1) | ⏳ |
+| 3 | Collision detection | ✅ Done (approved, committed `2f312a6`) |
+| 4 | World, lighting, shadows (M1) | ✅ Done (awaiting approval) |
 | 5 | Game states, menu, HUD shell | ⏳ |
 | 6 | Interaction and cloud infrastructure | ⏳ |
 | 7 | Network traffic and Free Roam (M2 / MVP) | ⏳ |
@@ -354,6 +354,46 @@ production with 0 warnings/errors.
 **Phase 3 test totals (incl. 3.8–3.11):** 162/162 unit tests · build passes · browser checks in dev and
 production with 0 warnings/errors.
 
+### Phase 4 — World building, lighting and shadows (M1)
+*Resumed after a usage-limit interruption:* re-checked every new module (all loaded), confirmed
+4.1–4.5 were written but untested/unintegrated, and resumed at the missing 4.6 (`World.js`).
+- **4.1 `world/materials.js`:** structure / metal (flat, vertex colors), rack, and one HDR glow material
+  per zone color (unlit, color × 1.35 → bloom without washing out).
+- **4.2 `world/Environment.js`:** sky dome ShaderMaterial (gradient + hashed procedural stars), FogExp2
+  matched to the horizon, 120 m floor with a generated tile texture (mipmaps, anisotropy 8), glowing
+  edge trim, rocky underside + floating debris, 700 GPU-animated dust particles (1 draw call).
+- **4.3 `world/Lighting.js`:** hemisphere + moon key (2048² PCF shadow, 36 m area following the player,
+  **texel snapping** in the light's own frame) + fill + scene-wide image-based ambient
+  (`scene.environment`, intensity 0.3) + 7 landmark point lights.
+- **4.4 props:** `WorldKit` (block, cylinder, railing, floor strip, cable, terminal, stairs, sign,
+  planter, instanced racks; every solid prop registers a collider; anchors recorded) and
+  `infrastructure.js` (cloud core with rotating rings, load balancer tower, DB silos, storage stack,
+  firewall gate with an animated additive shader field, watch towers, vault doors, gateway arch).
+- **4.5 zones:** Hub (+ gateway), Compute, Security, Identity per GAME_DESIGN §6; 16 terminals.
+- **4.6 `world/World.js`:** assembles everything, perimeter railings + invisible walls, glow
+  "breathing", debug folder, full dispose; replaces the deleted `DevTestScene`. 525 static parts →
+  8 merged meshes; 78 colliders; 26 world meshes in total (merged the vault spokes and cloud puffs).
+- **4.7 bloom:** EffectComposer (RenderPass → UnrealBloomPass → OutputPass), debug toggles;
+  `renderer.info` now reset once per frame so it counts every pass.
+- **4.9 extras (user request):** dog stuck recovery; player fall-safety respawn.
+- *Iterations from screenshots:* first render was washed out in green haze → glow 2.2 → 1.35, bloom
+  0.55/0.82 → 0.32/0.92, landmark lights 14 → 5 cd, ambient/IBL lowered, thinner strips/cables, dust
+  faded near the camera; stars drew as grey "confetti" cells → round dots at cell centers; shadow
+  acne on vault frames → normalBias 0.045; draw-call counter read "1" with bloom → per-frame reset;
+  a jersey barrier blocked the firewall console's standing spot (found by test) → moved.
+- *Tested:* 9 world tests (budget, anchors, free spawn and terminal spots, colliders inside the
+  platform, **integration walk from spawn to every zone with the real controller and colliders**,
+  boundaries on all sides, mezzanine stairs, texel snapping, clean unload) + 3 new companion/physics
+  tests (stuck recovery, no false recoveries, fall respawn). Browser (dev + production): rack-row stop
+  at z 3.55, camera pulled to 1.17 m in front of the vault building, jumps onto the 0.6 m and 1.6 m
+  crate tiers, mezzanine y 1.00, west edge held at x −58.93, dog follows a sprint and recovers from
+  behind the security wall, mid-air while sprinting + turning, no scrolling, screenshots of every zone.
+  Performance: **60 FPS in every zone, 104–120 draw calls (incl. shadow + bloom passes), ~68k
+  triangles, 14.8 MB heap at 1080p**; 0 console warnings/errors.
+
+**Phase 4 test totals:** 173/173 unit tests · build passes · browser checks in dev and production with 0
+warnings/errors.
+
 ---
 
 ## Known issues and limitations
@@ -384,7 +424,7 @@ production with 0 warnings/errors.
 | K22 | Camera collision uses a single ray (no sphere cast): when the camera passes a thin edge diagonally, a corner can briefly clip the near plane | Low | Possible upgrade: 3–4 rays or a short sphere cast (Phase 12 polish) |
 | K23 | Step-up onto ≤ 0.3 m ledges is instant (a 1-frame height snap) | Cosmetic | Could smooth the model's visual height in Phase 12 |
 | K24 | No slopes/ramps: ground is flat boxes only | By design for the low-poly world | Add ramp support only if Phase 4 layout needs it |
-| K25 | The face is readable in close-ups but dim at gameplay distance in the *temporary* test lighting (night palette + deep skin tone) | Medium (visual) | Phase 4 lighting: key/fill/rim tuned with the character in view (maybe `scene.environment`) |
+| K25 | Face dim at gameplay distance | ✅ Fixed in Phase 4 (lighting rig + scene-wide IBL) | |
 | K26 | Gold had no metallic sheen | ✅ Fixed in 3.10 (metalness 1 + PMREM reflections) | |
 | K27 | Dog uses steering, not path-finding: it can get stuck behind large obstacles until the catch-up teleport (> 16 m) | Low | Could add a simple "stuck for 2 s → teleport" rule or waypoint graph later |
 | K28 | Dog can't jump: if the player jumps onto a platform, Byte waits below (or teleports when > 16 m) | By design (v1) | Could add a hop for ≤ 1 m ledges |
@@ -393,7 +433,11 @@ production with 0 warnings/errors.
 | K32 | Tattoo ink is near-black on deep skin: realistic, but subtle at a distance | By design | Could add a faint lighter outline or raise contrast if playtesters can't see them |
 | K33 | Twists and bandana tails sway as one group (single hair bone) | Cosmetic | Per-strand bones would cost draw calls; acceptable for now |
 | K34 | Some collar links sit inside the dog's neck on the underside | Cosmetic | Hidden in normal views |
-| K30 | Test scene has a temporary fill light (added for character readability) | — | Removed with the test scene in Phase 4 |
+| K30 | Temporary test scene | ✅ Removed in Phase 4 | |
+| K35 | Draw calls peak at ~120 of 150 (characters ~45 + shadows + bloom passes + world) | Watch | Phase 12: merge character meshes per bone group or drop dog shadow casting if needed |
+| K36 | Colliders are boxes: the hexagonal pedestals/silos and round terminals use inscribed squares (small corner gaps) | Low | Acceptable at walking scale |
+| K37 | Stars are procedural (hashed) and don't twinkle over time | Cosmetic | Could animate in the shader |
+| K38 | Gateway path strip + cable read as strong yellow lines near the spawn | Cosmetic | Tune with the HUD in Phase 5 |
 
 ---
 
@@ -453,6 +497,11 @@ production with 0 warnings/errors.
 | 2026-12-01 | Pendant states driven only by the `security:indicator` event | Decouples simulations from the character; the event contract is documented before the emitters exist |
 | 2026-12-01 | Player budget raised to ≤ 18k triangles, dog ≤ 7k | Smooth anatomy, real chain links and an extruded pendant; still ~16% of the per-frame triangle budget incl. shadows; 60 FPS measured |
 | 2026-12-01 | Dog gait blend trot → gallop by per-leg phase offsets | One oscillator system covers both gaits with a smooth transition |
+| 2026-12-01 | Static batching of all scenery (merge per material) | 525 parts → 8 draw calls; the main reason the world fits the draw-call budget |
+| 2026-12-01 | Texel-snapped following shadow map (36 m area, 2048²) | Sharp, shimmer-free shadows around the player instead of a blurry map over 120 m |
+| 2026-12-01 | Scene-wide IBL (`scene.environment` at 0.3) from the same PMREM map as the metals | Soft ambient + highlights on every PBR surface; fixed the dark faces (K25) at no extra cost |
+| 2026-12-01 | Glow materials are unlit HDR colors (×1.35) + bloom threshold 0.92 | Neon reads as glowing without washing out the night scene |
+| 2026-12-01 | Dog stuck recovery = reappear in slot after 1.5 s of no progress | Simple and robust with steering-only movement; never fires during normal following (tested) |
 
 ---
 
@@ -484,4 +533,7 @@ production with 0 warnings/errors.
 - Premium character direction (user request): Task 3.10 (sculpted redesign, tattoos, signature
   security pendant) and Task 3.11 (dog refinement: idle/walk/run, path clearing). Pendant emitters
   scheduled in 7.3, 8.3, 9.4, 10.1.
-- **Next:** wait for user approval → Phase 4, Task 4.1.
+### 2026-12-01 — Sessions 5–6 (Phase 4)
+- Phase 3 committed and pushed to GitHub (private). Phase 4 started on `phase-4/world`; interrupted by
+  the usage limit after 4.5; resumed after verifying each file, completed 4.6–4.9.
+- **Next:** wait for user approval → Phase 5, Task 5.1.

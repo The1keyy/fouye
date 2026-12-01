@@ -115,8 +115,10 @@ A task is done only when **all** of these hold:
   `ACESFilmicToneMapping`, and pixel ratio capped at `Math.min(devicePixelRatio, 2)`.
 - Shadows: `PCFShadowMap` with `light.shadow.radius` for softness (`PCFSoftShadowMap` was removed
   in r0.187). Use the `setAnimationLoop` timestamp, not `THREE.Clock` (deprecated in r0.187).
-- One shadow-casting directional light, whose shadow camera follows the player. Other lights
-  don't cast shadows.
+- One shadow-casting directional light, whose shadow camera follows the player (texel-snapped).
+  Other lights don't cast shadows.
+- World scenery goes through `WorldKit`/`StaticBatch` (merged per material; every solid prop registers a
+  collider). Draw calls are measured per frame including shadow and bloom passes; keep ≤ 150.
 - Low-poly look: `flatShading` and simple materials. Share and reuse geometries and materials.
   Use `InstancedMesh` for repeated objects (packets, server racks, props).
 

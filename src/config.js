@@ -14,7 +14,9 @@ export const config = {
     clearColor: 0x05070d,
     /** Brightness multiplier applied before tone mapping. */
     toneMappingExposure: 1.0,
-    shadows: true
+    shadows: true,
+    /** Bloom post-processing (Phase 4.7, Should tier). Off on Low quality (Phase 5 presets). */
+    bloom: { enabled: true, strength: 0.32, radius: 0.35, threshold: 0.92 }
   },
 
   camera: {
@@ -88,7 +90,7 @@ export const config = {
   },
 
   player: {
-    spawn: { x: 0, z: 6 },
+    spawn: { x: 0, z: 18 }, // overwritten by the world's spawn anchor
     walkSpeed: 3.2, // m/s
     sprintSpeed: 6.2, // m/s (hold Shift)
     acceleration: 10, // damping λ toward the target velocity while a key is held
@@ -104,7 +106,8 @@ export const config = {
     maxFallSpeed: 30, // m/s terminal velocity
     airControl: 0.3, // fraction of ground acceleration available while airborne
     coyoteTime: 0.1, // s after walking off a ledge during which a jump still works
-    jumpBufferTime: 0.12 // s a jump press is remembered before landing
+    jumpBufferTime: 0.12, // s a jump press is remembered before landing
+    fallResetY: -15 // safety net: below this height the player is returned to the spawn point
   },
 
   character: {
@@ -224,6 +227,9 @@ export const config = {
     pathClearGain: 6,
     pathClearMinSpeed: 2, // m/s minimum sidestep while in the path
     sitAfter: 3, // s of stillness before sitting
+    stuckDistance: 2.5, // m from its slot…
+    stuckSpeed: 0.4, // …while moving slower than this (m/s)…
+    stuckTimeout: 1.5, // …for this long (s) → recover by reappearing in its slot
     teleportDistance: 16, // m: farther than this, it catches up instantly
     anim: {
       walkSwing: 0.42, // trot leg swing amplitude (rad)
@@ -249,35 +255,40 @@ export const config = {
     maxDelta: 0.1
   },
 
-  /** Temporary test scene (Phases 1–3). Replaced by the real world in Phase 4. */
-  testScene: {
-    groundSize: 60,
-    gridColor: 0x4a5b7a,
-    pillars: { count: 10, ringRadius: 14, color: 0x5a6784 },
-    // Jump-test blocks (Phase 3): x/z = center, w/d = footprint, h = height (m)
-    blockColor: 0x6b7a99,
-    blocks: [
-      { x: 4, z: 3, w: 1.6, d: 1.6, h: 0.25 }, // step: walk onto it (≤ stepHeight 0.3)
-      { x: 6, z: 3, w: 1.4, d: 1.4, h: 0.6 }, // crate: needs a jump
-      { x: 8.4, z: 3, w: 2.2, d: 2.2, h: 1.0 } // platform: running jump (jump height 1.2 m)
-    ],
-    groundColor: 0x34425e,
-    cubeSize: 1.5,
-    cubeColor: 0x3ee6ff,
-    cubeSpinSpeed: 0.8, // radians per second (frame-rate independent)
-    hemisphere: { skyColor: 0x9fc4ff, groundColor: 0x2a2238, intensity: 1.2 },
-    sun: {
-      color: 0xdfe9ff,
-      intensity: 2.2,
-      position: { x: 6, y: 12, z: 5 },
+  /** The Cloud Campus (Phase 4): backdrop and platform. */
+  world: {
+    platformSize: 120, // m (square, centered on the origin)
+    tileSize: 4, // m per floor tile
+    fogColor: 0x0b1424, // horizon color = fog color, so distant geometry dissolves into the sky
+    fogDensity: 0.0105,
+    skyTop: 0x03050c,
+    skyBottom: 0x07060e,
+    skyRadius: 400,
+    starDensity: 0.03, // fraction of sky grid cells holding a star
+    dustCount: 700,
+    dustColor: 0x5fd6ff,
+    dustSize: 0.45,
+    glowPulse: 0.12 // ± fraction of glow brightness ("breathing" lights)
+  },
+
+  /** Lighting rig (Phase 4). Night campus: cool moon key, neon accents. */
+  lighting: {
+    hemisphere: { sky: 0x5b6fa6, ground: 0x15101f, intensity: 0.55 },
+    key: {
+      color: 0xc6d6ff,
+      intensity: 1.7,
+      direction: [16, 30, 11], // from the target toward the light
+      distance: 40, // m from the focus point
       shadowMapSize: 2048,
-      shadowRadius: 3, // PCF filter radius in shadow-map texels (soft edge width)
+      shadowRadius: 3,
       shadowBias: -0.0005,
-      shadowNormalBias: 0.02,
-      shadowExtent: 12, // half-size of the orthographic shadow frustum, meters
-      fillColor: 0xb8c8ff, // cool, shadowless fill from the opposite side
-      fillIntensity: 0.9
-    }
+      shadowNormalBias: 0.045, // offset along the surface normal: removes acne on grazing faces
+      shadowExtent: 18 // half-size of the shadow area around the player (m) → texel ≈ 1.8 cm
+    },
+    fill: { color: 0x9fb4ff, intensity: 0.45 },
+    environmentIntensity: 0.3, // image-based ambient + reflections on every PBR surface
+    landmarkIntensity: 5, // point lights at landmarks (candela, decay 2)
+    landmarkDistance: 18
   },
 
   debug: {
