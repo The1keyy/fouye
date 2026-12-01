@@ -51,7 +51,7 @@ fouye/
     │   ├── Renderer.js        # WebGLRenderer setup, resize, pixel ratio, tone mapping
     │   ├── Loop.js            # requestAnimationFrame loop, dt clamp, updatable registry
     │   ├── EventBus.js        # on/off/emit
-    │   ├── Input.js           # keyboard state, mouse delta, pointer lock
+    │   ├── InputManager.js    # action bindings (keyboard-first), held vs pressed, optional mouse look
     │   ├── StateMachine.js    # generic finite state machine (enter/exit/update)
     │   ├── Assets.js          # loaders + cache (textures, glTF, audio buffers)
     │   └── Debug.js           # ?debug: Stats, lil-gui, helpers, window.FOUYE (dynamic import → own chunk)
@@ -67,9 +67,9 @@ fouye/
     │
     ├── player/
     │   ├── Player.js          # composes model + controller; exposes position
-    │   ├── CharacterModel.js  # primitive-built hierarchical model + procedural animation
-    │   ├── PlayerController.js# camera-relative movement, accel/friction, gravity, jump
-    │   └── ThirdPersonCamera.js # spherical orbit, damping, zoom, camera collision
+    │   ├── CharacterModel.js  # bone hierarchy of merged primitives + IK procedural gait
+    │   ├── PlayerController.js# camera-relative movement, accel/friction (gravity/jump: Phase 3)
+    │   └── ThirdPersonCamera.js # spherical orbit, damping, zoom (camera collision: Phase 3)
     │
     ├── physics/
     │   ├── CollisionWorld.js  # static collider registry, queries
@@ -105,6 +105,7 @@ fouye/
     │   └── sfx.js             # synthesized sound recipes
     │
     ├── ui/
+    │   ├── ControlsHint.js    # TEMPORARY (Phase 2) controls card; replaced by HUD in Phase 5
     │   ├── UIManager.js       # shows/hides panels, manages pointer-lock handoff
     │   ├── HUD.js
     │   ├── panels/            # MainMenu, Pause, Settings, InfoTerminal, FirewallConsole,
@@ -112,11 +113,12 @@ fouye/
     │   └── styles/            # base.css, hud.css, panels.css
     │
     ├── content/               # educational text and definitions (data only)
+    │   ├── controls.js        # controls guide data + key labels + HUD prompt helper
     │   ├── terminals.js
     │   └── glossary.js
     │
     └── utils/
-        ├── math.js            # damp(), clamp(), lerpAngle()
+        ├── math.js            # clamp, lerp, smoothstep, dampFactor/damp, wrap/lerp/dampAngle
         ├── dispose.js         # deep dispose of Object3D trees
         └── storage.js         # localStorage wrapper (settings, progress)
 ```
@@ -145,20 +147,23 @@ main.js
 1. `dt = clamp((timestamp − lastTimestamp) / 1000, 0, 0.1)` uses the high-resolution timestamp
    that `setAnimationLoop` passes in. The clamp stops a tab switch from making the player jump
    through walls. (`THREE.Clock` is deprecated in r0.187, so it isn't used.)
-2. `input.update()` latches pressed keys and the mouse delta for this frame.
-3. `state.update(dt)`: the active mode decides which systems tick (e.g. PAUSED skips gameplay).
-4. Gameplay systems in order: PlayerController → CollisionWorld resolve → ThirdPersonCamera →
-   InteractionSystem → Simulations → Visuals → Lighting (shadow follow).
-5. `renderer.render(scene, camera)`, or `composer.render()` when bloom is on.
-6. `input.endFrame()` clears per-frame deltas.
+2. Systems update in ascending `order` (constants in `Game.js` → `ORDER`):
+   `input (-100)` → `player (0)` → `camera (10)` → `world (20)` → `debug (1000)`.
+   - `Input.update()` turns the events collected since the last frame into this frame's values
+     (held keys, pressed/released this frame, mouse and wheel deltas) and resets the accumulators,
+     so no separate end-of-frame step is needed.
+   - The camera runs **after** the player, so it frames this frame's position (no one-frame lag/jitter).
+   - Planned slots: CollisionWorld resolve right after the player (Phase 3); state machine,
+     InteractionSystem, simulations, visuals (later phases).
+3. `renderer.render(scene, camera)`, or `composer.render()` when bloom is on.
 
 ### 4.2 Game states
 | State | Ticks | Pointer lock | UI |
 |---|---|---|---|
 | BOOT | asset loading | no | loading screen |
 | MENU | attract camera, ambient visuals | no | main menu |
-| FREE_ROAM | everything | yes (except when a panel is open) | HUD |
-| CHALLENGE | everything + objectives/timer | yes (except when a panel is open) | HUD + objectives |
+| FREE_ROAM | everything | optional, mouse look only (released when a panel is open) | HUD |
+| CHALLENGE | everything + objectives/timer | optional, mouse look only (released when a panel is open) | HUD + objectives |
 | PAUSED | rendering only (frozen world) | no | pause menu |
 | RESULTS | ambient visuals | no | results screen |
 
@@ -185,15 +190,60 @@ The player's input is disabled and the simulation keeps running so the effect of
 - Quality presets change pixel ratio, shadow map size, bloom on/off, and particle counts.
 
 ### 5.2 Player and camera
-- **Model:** an `Object3D` hierarchy (root → hips → torso → head/arms; hips → legs). The walk cycle
-  rotates the limbs with `sin(phase)`, and the phase advances with ground speed.
+- **Model (`CharacterModel`):** a bone hierarchy of Groups: root → body → hips → leg → knee →
+  ankle; body → torso → arm → elbow; torso → head. All primitive parts on the same bone are
+  merged into one mesh per material (body material with vertex colors + one emissive "glow"
+  material), so the figure has 19 meshes and 660 triangles. Faces −Z, feet at y = 0, helmet top about 1.81 m.
+- **Gait:** the animation chooses ankle *targets*, then solves the hip/knee angles with analytic
+  two-bone IK (law of cosines). In stance, the ankle target moves backward at exactly the ground
+  speed, so the foot is planted; the body height follows the straight stance leg (inverted
+  pendulum bob). In swing, the ankle eases forward on a `sin` arc. The phase advances by distance
+  (`speed·dt / (4·halfStep)`). An ankle joint keeps the sole flat. Idle ↔ gait blending scales the
+  targets by a damped weight. Unit tests verify the planted foot slides < 0.1 mm/frame at walk and
+  sprint, at 30/60/144 Hz.
 - **Movement:** input vector → rotate by camera yaw → target velocity. Velocity approaches the
   target with exponential damping (`damp(current, target, λ, dt)`), which is frame-rate
   independent. The character mesh faces the move direction using `Quaternion.slerp`.
-- **Camera:** spherical coordinates (yaw, pitch, distance) around a pivot about 1.5 m above the
-  player. Pitch is clamped to about −30°…+60°. The position is damped. A ray from the pivot to
-  the camera, tested against colliders, shortens the distance so the camera doesn't clip into
-  walls (Should tier).
+- **Camera:** spherical coordinates (yaw, pitch, distance) around a pivot 1.45 m above the
+  player. Pitch is clamped to −30°…+60°, and the camera is kept ≥ 0.3 m above the floor. Primary
+  control is the keyboard: `Q`/`R` rotate with a turn *rate* damped toward ±2.2 rad/s (ease-in and
+  ease-out), and `C` swings back behind the player's facing direction (damped yaw/pitch/distance;
+  manual rotation cancels it). Optional mouse rotation is applied directly (responsive); the
+  pivot follow and zoom are damped. Planned (Phase 3, Should
+  tier): a ray from the pivot to the camera, tested against colliders, shortens the distance so
+  the camera doesn't clip into walls.
+- **Input (`core/InputManager.js`):** gameplay code queries **actions**, never keys:
+  `isActionDown(action)` for held controls, `wasActionPressed(action)` for single-press controls
+  (one frame per physical press; key-repeat ignored), `actionAxis(neg, pos)`. The action → key
+  map is `config.input.bindings` (the only place key codes appear) and can be swapped at runtime
+  with `setBindings()`. `KeyboardEvent.code` keeps the layout physical (AZERTY-safe). Per-frame
+  latching in `update()` (Loop order −100). Safety: browser defaults are blocked for bound keys
+  (except Esc) **only while gameplay input is enabled**; text fields are ignored and focusing one
+  releases held keys; blur/hidden tab releases keys; `setEnabled(false)` for panels and pause.
+  Mouse look (pointer lock) is optional (`config.input.mouseLook`, `setMouseLook()`). Event
+  targets are injected for Node unit tests.
+- **Controls guide (`content/controls.js`):** groups of controls with labels, hold/press type, and
+  an `available` flag. `resolveControls(bindings)` turns bindings into readable keys (`↑`, `Shift`,
+  `E`), so every guide follows rebinding. `promptFor(bindings, action, text)` → `"[E] Open console"`
+  for HUD prompts. Flip `available` to `true` in the task that implements an action.
+- **Action → implementation map** (bound now; behavior lands in the listed task):
+
+  | Action (default key) | Type | Implemented in | Consumer |
+  |---|---|---|---|
+  | moveForward/Back/Left/Right (`↑↓←→`), sprint (`Shift`) | hold | ✅ 2.5 / 2.9 | `PlayerController` |
+  | cameraLeft / cameraRight (`Q` / `R`) | hold | ✅ 2.9 | `ThirdPersonCamera` (eased turn rate) |
+  | cameraReset (`C`) | press | ✅ 2.9 | `ThirdPersonCamera.resetBehindTarget()` |
+  | jump (`Space`) | press | 3.4 | `PlayerController` (gravity + ground) |
+  | pause (`Esc`) | press | 5.4 | state machine / `UIManager` (close panel first, else pause/resume); losing pointer lock during play also pauses |
+  | inspect (`W`), interact (`E`), resourceInfo (`D`) | press | 6.1 / 6.3 / 6.4 | `InteractionSystem` + HUD prompts |
+  | toggleNetworkView (`A`) | press | 7.4 | `PacketRenderer` overlay |
+  | execute (`F`) | press | 7.3 (send request), 8.5, 10.x | active mode / level |
+  | openSecurity (`S`) | press | 8.2 (Firewall tab), 9.2 (IAM tab) | `UIManager` → Security Console |
+  | objectives (`Tab`) | hold | 10.1 | HUD objectives panel |
+  | mute (`M`) | press | 11.1 | `AudioManager` |
+
+- **Debug hook convention:** a system may implement `addDebugControls(debug)`. `Game._register`
+  calls it only in `?debug` mode, so systems build their own lil-gui folders and `Game` stays thin.
 
 ### 5.3 Collision (custom, no physics engine)
 - Static world colliders are **axis-aligned bounding boxes** (`Box3`), registered by props/zones.
@@ -274,7 +324,7 @@ tight shadow camera frustum that follows the player.
 
 | Kind | Scope | How |
 |---|---|---|
-| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/StateMachine.js`, `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
+| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/InputManager.js` (fake EventTargets), `content/controls.js`, `player/*` (fake input; three.js math runs in Node), `core/StateMachine.js`, `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
 | Build | Whole app bundles | `npm run build` |
 | Manual | Visual/interactive modules | Acceptance-criteria checklist in `TASKS.md`, run in the browser with `?debug` |
 | Smoke | Regressions | Load → menu → Free Roam → move/look/collide → interact → pause → each level start |
@@ -287,14 +337,15 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 
 | Concept | Where it appears | Implemented in |
 |---|---|---|
-| Scene graph and hierarchical transforms | Character model, props | `Game.js` (scene root, explained); full use in Phase 2 character |
+| Scene graph and hierarchical transforms, forward kinematics | Character model, props | `player/CharacterModel.js` (bone hierarchy), `Game.js` (scene root) |
 | Model / view / projection matrices, perspective camera | Renderer, camera | `Game.js` (frustum, near/far), `core/Renderer.js` (aspect → projection matrix) |
 | Render loop, delta time, frame-rate independence | Loop, controller | `core/Loop.js`, `world/DevTestScene.js` (`speed * dt`), proven in `tests/Loop.test.js` |
 | Drawing buffer vs CSS size, device pixel ratio | Renderer | `core/Renderer.js` (`resize`, pixel-ratio cap and watcher) |
 | Depth buffer precision, z-fighting | Helpers, decals | `core/Debug.js` (helper offsets), `Game.js` (near/far note) |
-| Coordinate spaces (local ↔ world ↔ camera) | Camera-relative movement | — |
-| Spherical coordinates | Third-person orbit camera | — |
-| Interpolation: lerp, exponential damping, quaternion slerp | Camera, character turning | — |
+| Coordinate spaces (local ↔ world ↔ camera) | Camera-relative movement | `player/PlayerController.js` (input rotated by camera yaw) |
+| Spherical coordinates; view matrix via `lookAt` | Third-person orbit camera | `player/ThirdPersonCamera.js` |
+| Interpolation: lerp, exponential damping, quaternion slerp, smoothstep | Camera, character turning | `utils/math.js` (proved frame-rate independent in tests), `PlayerController.js` (slerp), `ThirdPersonCamera.js` |
+| Inverse kinematics (analytic two-bone, law of cosines) | Character legs | `player/CharacterModel.js` (`solveLeg`) |
 | Bounding volumes (AABB, capsule), collision response (MTV) | Collision | — |
 | Ray casting | Camera collision, interaction | — |
 | Lighting models (ambient/hemisphere, directional, point; PBR `MeshStandardMaterial`) | Lighting | `world/DevTestScene.js` (hemisphere, directional, PBR); point lights in Phase 4 |
@@ -303,11 +354,12 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Emissive materials, tone mapping, sRGB color space | Materials, renderer | `core/Renderer.js` (sRGB, ACES, exposure); emissive used lightly in `DevTestScene.js` |
 | Fog and atmospheric depth | Environment | — |
 | Parametric curves (Catmull-Rom splines) | Network cables, packet paths | — |
-| GPU instancing | Packets, server racks | — |
+| GPU instancing | Packets, server racks | First use: `world/DevTestScene.js` pillars (1 draw call for 10). Main use in Phases 4/7 |
 | Particle systems (`Points`) | Data dust | — |
 | Post-processing (render targets, bloom) | Bloom (Should tier) | — |
-| Procedural animation | Character walk, pulsing lights | — |
-| Frustum culling, draw-call batching, geometry merging | Optimization | — |
+| Procedural animation (distance-driven gait, planted feet, idle blending) | Character walk, pulsing lights | `player/CharacterModel.js` (`animate`) |
+| Frustum culling, draw-call batching, geometry merging, vertex colors | Optimization | `player/CharacterModel.js` (32 parts → 19 meshes via `mergeGeometries`); more in Phase 12 |
+| Following shadow frustum | Lighting | `world/DevTestScene.js` (sun follows player); texel snapping in Phase 4 |
 | Spatial (3D) audio | Positional audio | — |
 
 ## 9. Conventions recap

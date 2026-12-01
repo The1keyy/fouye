@@ -1,11 +1,13 @@
 import {
-  BoxGeometry, CameraHelper, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PlaneGeometry
+  BoxGeometry, CameraHelper, CylinderGeometry, DirectionalLight, GridHelper, HemisphereLight, InstancedMesh,
+  Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3
 } from 'three'
 
 /**
- * TEMPORARY Phase 1 test scene: a ground plane, a spinning cube, and two lights.
- * It verifies the renderer, loop, lighting, and shadows. Phase 4 replaces it with the real world
- * (`World.js`, `Environment.js`, `Lighting.js`), so it's self-contained and fully disposable.
+ * TEMPORARY test scene (Phases 1–3): ground, grid, a spinning cube, a ring of pillars, and two lights.
+ * It verifies the renderer, loop, lighting, shadows and (Phase 2) gives the player landmarks to
+ * judge movement against. Phase 4 replaces it with the real world (`World.js`, `Environment.js`,
+ * `Lighting.js`), so it's self-contained and fully disposable.
  */
 export class DevTestScene {
   /**
@@ -13,21 +15,35 @@ export class DevTestScene {
    * @param {import('three').Scene} opts.scene
    * @param {typeof import('../config.js').config.testScene} opts.config
    * @param {import('../core/Debug.js').Debug | null} [opts.debug]
+   * @param {import('three').Object3D} [opts.followTarget] the sun's shadow area follows this object
    */
-  constructor ({ scene, config, debug = null }) {
+  constructor ({ scene, config, debug = null, followTarget = null }) {
     this.scene = scene
     this.config = config
+    this.followTarget = followTarget
     this.objects = []
 
     this._createGround()
     this._createCube()
+    this._createPillars()
     this._createLights()
     if (debug) this._createDebugControls(debug)
   }
 
-  /** Spins the cube. `dt` scaling makes the speed the same at any frame rate. */
+  /** Spins the cube; keeps the shadow-casting area centered on the player. */
   update (dt) {
     this.cube.rotation.y += this.config.cubeSpinSpeed * dt
+
+    // CG CONCEPT: Following shadow frustum.
+    // A shadow map covers a fixed area (here 24 × 24 m). Rather than stretching it over the whole
+    // level (blurry), the light and its target move with the player, so the area near the camera
+    // always gets the full resolution. Phase 4 adds texel snapping to stop the slight edge
+    // "shimmer" this can cause while moving.
+    if (this.followTarget) {
+      const p = this.followTarget.position
+      this.sun.target.position.set(p.x, 0, p.z)
+      this.sun.position.copy(this.sun.target.position).add(this._sunOffset)
+    }
   }
 
   /** Removes everything from the scene and frees GPU memory. */
@@ -60,6 +76,40 @@ export class DevTestScene {
     ground.receiveShadow = true
     ground.name = 'dev-ground'
     this._add(ground)
+
+    // 1 m floor grid so movement speed is easy to judge.
+    const grid = new GridHelper(groundSize, groundSize, this.config.gridColor, this.config.gridColor)
+    grid.material.transparent = true
+    grid.material.opacity = 0.35
+    grid.position.y = 0.003 // just above the floor to avoid z-fighting
+    this._add(grid)
+  }
+
+  /**
+   * A ring of hexagonal pillars as landmarks.
+   * CG CONCEPT: GPU instancing. One InstancedMesh draws all pillars in a single draw call: the
+   * geometry is uploaded once, and each instance only adds a 4×4 transform matrix.
+   * @private
+   */
+  _createPillars () {
+    const { count, ringRadius, color } = this.config.pillars
+    const geometry = new CylinderGeometry(0.55, 0.65, 1, 6)
+    geometry.translate(0, 0.5, 0) // base at y = 0, so scale.y = height
+    const material = new MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.1, flatShading: true })
+    const pillars = new InstancedMesh(geometry, material, count)
+    const dummy = new Object3D()
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2
+      dummy.position.set(Math.cos(angle) * ringRadius, 0, Math.sin(angle) * ringRadius)
+      dummy.scale.set(1, 1.5 + 2.5 * Math.abs(Math.sin(i * 1.7)), 1) // deterministic varied heights
+      dummy.rotation.y = angle
+      dummy.updateMatrix()
+      pillars.setMatrixAt(i, dummy.matrix)
+    }
+    pillars.castShadow = true
+    pillars.receiveShadow = true
+    pillars.name = 'dev-pillars'
+    this._add(pillars)
   }
 
   /** @private */
@@ -103,6 +153,7 @@ export class DevTestScene {
     const sun = new DirectionalLight(s.color, s.intensity)
     sun.position.set(s.position.x, s.position.y, s.position.z)
     sun.target.position.set(0, 0, 0)
+    this._sunOffset = new Vector3(s.position.x, s.position.y, s.position.z) // light direction, kept while following
     this._add(sun.target) // the target must be in the scene for its world matrix to update
 
     // CG CONCEPT: Shadow map camera, resolution, and bias.

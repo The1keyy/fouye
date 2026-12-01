@@ -21,7 +21,7 @@ Effort estimates are in **sessions** (about 2–3 hours of focused work each).
 
 ---
 
-## Phase 1 — Core engine foundation (≈2 sessions) ✅ (awaiting approval)
+## Phase 1 — Core engine foundation (≈2 sessions) ✅
 Goal: a clean, full-screen Three.js app with a robust loop, resizing, debug tooling, and tests.
 
 - [x] **1.1 Remove the template boilerplate**
@@ -52,31 +52,47 @@ Goal: a clean, full-screen Three.js app with a robust loop, resizing, debug tool
 
 ---
 
-## Phase 2 — Input, character, and third-person camera (≈3 sessions)
-Goal: a low-poly character moves with WASD while the mouse orbits the camera.
+## Phase 2 — Input, character, and third-person camera (≈3 sessions) ✅ (awaiting approval)
+Goal: a low-poly character moves with the arrow keys (keyboard-first layout, see GAME_DESIGN §4);
+the camera rotates with Q/R/C, and optionally with the mouse.
 
-- [ ] **2.1 `core/Input.js`**
+- [x] **2.1 `core/Input.js`** (renamed `core/InputManager.js` in 2.9)
   - Key state (`isDown`, `wasPressed`), mouse delta, wheel, pointer-lock request/exit and events
   - Ignores input while a text field is focused (needed later for consoles)
   - **AC:** clicking the canvas locks the pointer; `Esc` releases it; mouse deltas are logged in debug mode
-- [ ] **2.2 `utils/math.js`** — `clamp`, `damp`, `dampAngle`, `lerpAngle` + unit tests
+    (shown live in the `Input` lil-gui folder rather than spamming the console)
+- [x] **2.2 `utils/math.js`** — `clamp`, `damp`, `dampAngle`, `lerpAngle` + unit tests
   - **AC:** tests cover angle wrap-around (e.g. 350° → 10° turns the short way)
-- [ ] **2.3 `player/CharacterModel.js`**
+- [x] **2.3 `player/CharacterModel.js`**
   - Hierarchical primitive model (hips, torso, head, emissive visor, arms, legs), shared materials,
     casts shadows; `dispose()`
   - **AC:** the character reads clearly as a figure, is ~1.8 m tall, and faces −Z; triangle count < 2k
-- [ ] **2.4 `player/ThirdPersonCamera.js`**
+- [x] **2.4 `player/ThirdPersonCamera.js`**
   - Spherical orbit (yaw/pitch/distance) around a pivot, pitch clamp, wheel zoom clamp, damping,
     sensitivity from config
   - **AC:** camera orbits smoothly; can't flip over the top; zoom stays within limits
-- [ ] **2.5 `player/PlayerController.js`**
-  - Camera-relative WASD, acceleration and friction via damping, sprint (Shift), facing via slerp
+- [x] **2.5 `player/PlayerController.js`**
+  - Camera-relative movement (WASD at first, arrow keys since 2.9), acceleration and friction via damping, sprint (Shift), facing via slerp
   - **AC:** W always moves away from the camera; diagonal movement isn't faster; turning is smooth
-- [ ] **2.6 Procedural animation** — idle bob, and a walk cycle whose phase follows speed
+- [x] **2.6 Procedural animation** — idle bob, and a walk cycle whose phase follows speed
+  (implemented with planted-foot targets + analytic two-bone IK; see ARCHITECTURE §5.2)
   - **AC:** legs don't slide visibly at walk and sprint speeds; the character settles to idle on stop
-- [ ] **2.7 `player/Player.js`** composes the above; register it in `Game`
+- [x] **2.7 `player/Player.js`** composes the above; register it in `Game`
   - **AC:** the full loop works; with `?debug`, lil-gui tweaks speed and camera distance live
-- [ ] **2.8 Phase 2 review:** explain the scene graph, spherical coordinates, damping vs lerp, and
+- [x] **2.9 Control layout revision (user request): keyboard-first, two-handed**
+  - `InputManager` with a configurable action → keys map (`config.input.bindings`), `isActionDown` /
+    `wasActionPressed` / `wasActionReleased` / `actionAxis`, runtime `setBindings`
+  - Movement on `↑ ↓ ← →` (camera-relative, normalized diagonals), `Shift` sprint; WASD removed from movement
+  - `Q`/`R` smooth keyboard camera rotation (eased turn rate), `C` smooth reset behind the player
+  - Mouse look optional (`config.input.mouseLook`); browser defaults blocked for bound keys only while gameplay
+    input is enabled; focusing a text field releases keys; blur releases keys
+  - All other actions bound now (jump, inspect, interact, network view, security, info, execute,
+    objectives, pause, mute) and scheduled in their phases (see ARCHITECTURE §5.2 action map)
+  - `content/controls.js` (guide data, key labels, `promptFor`); temporary hint rebuilt from it
+  - **AC:** arrows move and WASD don't; held movement + single-press actions work together; Q/R ease
+    in/out; C returns behind the player; arrows/Space don't scroll; typing in a field doesn't move the
+    player; blur stops movement; docs updated ✅
+- [x] **2.8 Phase 2 review:** explain the scene graph, spherical coordinates, damping vs lerp, and
   quaternion slerp; update the concept map → request approval
 
 ---
@@ -95,8 +111,9 @@ Goal: the player can't walk through solid objects and slides along walls.
     dt = 0.1
 - [ ] **3.3 Debug collider visualization** (`Box3Helper` wireframes under `?debug`)
   - **AC:** wireframes match the visible geometry
-- [ ] **3.4 Gravity, ground, and jump (Should tier)**
-  - **AC:** jumping lands back on y = 0; no double-jump unless designed; can land on top of low boxes
+- [ ] **3.4 Gravity, ground, and jump on `Space` (`jump` action; Should tier)**
+  - **AC:** jumping lands back on y = 0; no double-jump unless designed; can land on top of low boxes;
+    one jump per `Space` press (`wasActionPressed`); set `available: true` for jump in `content/controls.js`
 - [ ] **3.5 Camera collision (Should tier)** — ray from the pivot to the camera shortens the distance
   - **AC:** backing into a wall never puts the camera inside it
 - [ ] **3.6 World bounds** — invisible walls at the platform edge
@@ -137,16 +154,22 @@ Goal: the Cloud Campus looks futuristic and low-poly, with dynamic lighting.
 Goal: a proper game flow from the menu into play, with pausing.
 
 - [ ] **5.1 `core/StateMachine.js`** + unit tests (enter/exit order, invalid transitions)
-- [ ] **5.2 `ui/UIManager.js`** — panel stack, pointer-lock handoff, input gating
-  - **AC:** opening any panel frees the cursor and freezes movement; closing it restores both
-- [ ] **5.3 Main menu + `MenuMode`** — title, Free Roam, Challenges (locked placeholder), Settings,
-  Credits; slow orbiting camera behind it
+- [ ] **5.2 `ui/UIManager.js`** — panel stack, pointer-lock handoff, input gating (`input.setEnabled`)
+  - **AC:** opening any panel frees the cursor and freezes movement; closing it restores both;
+    panels are fully keyboard-navigable (Tab/Enter/Space work inside menus)
+- [ ] **5.3 Main menu + `MenuMode`** — title, Free Roam, Challenges (locked placeholder),
+  **Controls guide** (built from `content/controls.js` via `resolveControls`, grouped by hand, shows
+  upcoming controls as "coming soon"), Settings, Credits; slow orbiting camera behind it
   - **AC:** the menu is keyboard- and mouse-navigable and looks professional at 1366×768 and at 1920×1080
-- [ ] **5.4 Pause menu** — Resume, Settings, Glossary (placeholder), Quit to Menu
-  - **AC:** `Esc` pauses; the world freezes; Quit returns to the menu with no duplicated objects
-    (check `renderer.info`)
-- [ ] **5.5 HUD shell** — interaction prompt slot, toast system, crosshair, objectives slot
-- [ ] **5.6 Settings + `utils/storage.js`** — mouse sensitivity, invert Y, quality preset; persisted
+- [ ] **5.4 Pause menu** — Resume, Controls guide, Settings, Glossary (placeholder), Quit to Menu
+  - **AC:** `Esc` (`pause` action) closes the top panel if one is open, otherwise pauses/resumes;
+    losing pointer lock during play also pauses (browsers may swallow the Esc keydown that exits
+    pointer lock); the world freezes; Quit returns to the menu with no duplicated objects (check
+    `renderer.info`)
+- [ ] **5.5 HUD shell** — key-prompt slot (text from `promptFor`), toast system, crosshair, objectives slot;
+  replaces the temporary `ControlsHint`
+- [ ] **5.6 Settings + `utils/storage.js`** — mouse look on/off, mouse sensitivity, invert Y, keyboard
+  camera speed, quality preset; persisted
   - **AC:** settings survive a page reload
 - [ ] **5.7 Loading screen** (BOOT state) — shown until the world is built
 - [ ] **5.8 Phase 5 review** → request approval
@@ -157,14 +180,19 @@ Goal: a proper game flow from the menu into play, with pausing.
 Goal: the player can walk up to things and learn from them.
 
 - [ ] **6.1 `interaction/Interactable.js` + `InteractionSystem.js`** — nearest-in-range plus facing
-  check, emissive highlight, HUD prompt, `E` to use
-  - **AC:** exactly one object is highlighted at a time; the prompt disappears when out of range
+  check, emissive highlight, context key prompts (`[E] Interact  [W] Inspect  [D] Info`, only the
+  verbs the object supports), `E` (`interact`) uses, `W` (`inspect`) focuses the camera and shows an
+  inspect card
+  - **AC:** exactly one object is highlighted at a time; prompts show the bound keys and disappear
+    when out of range; each press triggers once; set `available: true` for interact/inspect
 - [ ] **6.2 `content/terminals.js`** — ~12 terminal entries (see GAME_DESIGN §7), reviewed for accuracy
 - [ ] **6.3 Info Terminal panel** — title, explanation, "see it in the world" hint; marks the terminal discovered
   - **AC:** the discovery counter in the HUD increments once per terminal and persists
 - [ ] **6.4 Interactive infrastructure** — Internet Gateway, Load Balancer, Web Servers, Database,
-  Object Storage as interactable props with states (offline/online/failed) and visual feedback
-  - **AC:** toggling a component visibly changes its lights and emits an event
+  Object Storage as interactable props with states (offline/online/failed) and visual feedback;
+  `D` (`resourceInfo`) toggles a live resource info card (type, status, load, connections)
+  - **AC:** toggling a component visibly changes its lights and emits an event; the info card follows
+    the nearest resource and updates live; set `available: true` for resourceInfo
 - [ ] **6.5 Phase 6 review** (explain ray casting/picking alternatives and the dot-product facing
   test) → request approval
 
@@ -178,9 +206,12 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
   per-instance color by type, pooled (no allocation per packet)
   - **AC:** 300 packets at 60 FPS in 1–2 draw calls; packets follow cables exactly
 - [ ] **7.3 `simulation/network/trafficGen.js`** — ambient traffic schedules; reacts to component state
-  (offline server → no packets routed to it)
-  - **AC:** turning off a web server reroutes traffic to the others within 1 s
-- [ ] **7.4 `modes/FreeRoamMode.js`** — wires world, terminals, ambient traffic, sandbox consoles (placeholder)
+  (offline server → no packets routed to it); `F` (`execute`) sends a visible test request along
+  the current path
+  - **AC:** turning off a web server reroutes traffic to the others within 1 s; `F` launches exactly
+    one highlighted request per press
+- [ ] **7.4 `modes/FreeRoamMode.js`** — wires world, terminals, ambient traffic, sandbox consoles (placeholder);
+  `A` (`toggleNetworkView`) shows/hides the traffic overlay (packet flows, link labels, legend)
   - **AC:** Menu → Free Roam → explore every zone → Pause → Menu works repeatedly without leaks
 - [ ] **7.5 MVP checkpoint:** full smoke test, performance check, update the concept map → request approval
 
@@ -190,8 +221,10 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 - [ ] **8.1 `simulation/firewall/FirewallEngine.js`** + unit tests (first match, default deny,
   ANY wildcards, rule reorder)
   - **AC:** ≥ 10 test cases pass, including edge cases
-- [ ] **8.2 Firewall Console panel** — add/remove/reorder rules, dropdown fields, live "rule hit" counters
-  - **AC:** usable with the mouse only; invalid rules can't be created; keyboard input doesn't move the player
+- [ ] **8.2 Firewall Console panel** — add/remove/reorder rules, dropdown fields, live "rule hit" counters;
+  opened with `S` (`openSecurity`) or `E` at the security gate; first tab of the Security Console
+  - **AC:** usable with the mouse **or** keyboard only; invalid rules can't be created; typing in fields
+    doesn't move the player
 - [ ] **8.3 `visuals/FirewallGateFX.js`** — allowed packets pass through with a flash; denied packets
   shatter (small particle burst) at the gate
   - **AC:** the effect clearly reads as allowed vs. denied from 15 m away
@@ -203,7 +236,8 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 ## Phase 9 — IAM simulation (≈3 sessions)
 - [ ] **9.1 `simulation/iam/IAMEngine.js`** + unit tests (explicit deny wins, wildcard actions,
   no policy = implicit deny, multiple policies merge)
-- [ ] **9.2 IAM Console panel** — principals list, attach/detach policies, effective-permissions view
+- [ ] **9.2 IAM Console panel** — principals list, attach/detach policies, effective-permissions view;
+  second tab of the Security Console (`S`); `F` runs an access test
 - [ ] **9.3 NPC avatars** — simple primitive characters reusing `CharacterModel` (recolored), walking
   waypoint paths to the vault doors
 - [ ] **9.4 `visuals/VaultDoorFX.js`** — door opens (allowed) or flashes red with a lock icon (denied)
@@ -213,7 +247,8 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 ---
 
 ## Phase 10 — Challenge Mode, 3 levels (≈4 sessions) 🟠 M3
-- [ ] **10.1 `modes/ChallengeMode.js`** — level loading/unloading, objectives, timer, metrics, results
+- [ ] **10.1 `modes/ChallengeMode.js`** — level loading/unloading, objectives (full list while `Tab`
+  is held, `objectives` action), timer, metrics, results
   screen, Retry / Back to Campus
 - [ ] **10.2 `simulation/scoring.js`** + unit tests (star thresholds per level)
 - [ ] **10.3 Level 1 — Bring It Online** (infrastructure path + server-failure twist)
@@ -226,7 +261,8 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 ---
 
 ## Phase 11 — Audio (≈2 sessions)
-- [ ] **11.1 `audio/AudioManager.js`** — lazy AudioContext, unlock on gesture, master/music/sfx buses, mute (M)
+- [ ] **11.1 `audio/AudioManager.js`** — lazy AudioContext, unlock on gesture, master/music/sfx buses, mute
+  (`M`, `mute` action; shows a toast)
 - [ ] **11.2 `audio/sfx.js`** — synthesized recipes for every event in GAME_DESIGN §9
 - [ ] **11.3 Ambience** — hum + pad loop; positional server hum
 - [ ] **11.4 Event wiring** — AudioManager subscribes to the EventBus (no audio calls inside systems)

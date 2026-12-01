@@ -2,16 +2,23 @@ import { PerspectiveCamera, Scene } from 'three'
 import { EventBus } from './core/EventBus.js'
 import { Loop } from './core/Loop.js'
 import { Renderer } from './core/Renderer.js'
+import { InputManager } from './core/InputManager.js'
+import { Player } from './player/Player.js'
+import { ThirdPersonCamera } from './player/ThirdPersonCamera.js'
+import { ControlsHint } from './ui/ControlsHint.js'
 import { DevTestScene } from './world/DevTestScene.js'
+
+/**
+ * Update order (Loop `order` values; lower runs first). Input first so every system sees the same
+ * frame of input; the camera after the player so it frames the player's *new* position (otherwise
+ * the camera lags one frame and the character appears to jitter).
+ */
+const ORDER = { input: -100, player: 0, camera: 10, world: 20, debug: 1000 }
 
 /**
  * Composition root: creates every shared service, wires them into the `ctx` object, registers
  * systems with the loop, and owns teardown. Systems receive what they need from `ctx` instead
  * of importing singletons (see ARCHITECTURE.md §2).
- *
- * Update order (Loop `order` values; lower runs first):
- *   0     world / gameplay systems
- *   1000  debug (observes the finished frame)
  */
 export class Game {
   /**
@@ -43,9 +50,8 @@ export class Game {
     // maps this volume into a cube (clip space) and divides by depth, so distant objects appear smaller.
     // near/far should be as tight as possible: depth-buffer precision is spread across that range.
     const c = config.camera
-    const camera = new PerspectiveCamera(c.fov, 1, c.near, c.far) // aspect is set by Renderer.resize()
-    camera.position.set(c.position.x, c.position.y, c.position.z)
-    camera.lookAt(c.target.x, c.target.y, c.target.z)
+    // Aspect is set by Renderer.resize(); position/orientation by ThirdPersonCamera.
+    const camera = new PerspectiveCamera(c.fov, 1, c.near, c.far)
 
     const renderer = new Renderer({ container: this.container, camera, config: config.renderer, events })
 
@@ -61,17 +67,37 @@ export class Game {
       maxDelta: config.loop.maxDelta
     })
 
+    const input = new InputManager({ element: renderer.canvas, config: config.input, events })
+
     /** @type {GameContext} */
-    const ctx = { config, events, camera, renderer, scene, loop, uiRoot: this.uiRoot, debug: null }
+    const ctx = { config, events, camera, renderer, scene, loop, input, uiRoot: this.uiRoot, debug: null }
     this.ctx = ctx
 
     if (isDebugEnabled(config.debug.queryFlag)) {
       const { Debug } = await import('./core/Debug.js') // separate chunk; never loaded otherwise
       ctx.debug = new Debug({ ctx, config: config.debug })
-      this._register(ctx.debug, 1000)
+      this._register(ctx.debug, ORDER.debug)
     }
 
-    this._register(new DevTestScene({ scene, config: config.testScene, debug: ctx.debug }), 0)
+    this._register(input, ORDER.input)
+
+    // The player needs the camera's yaw (camera-relative movement) and the camera needs the player
+    // (follow target). A closure breaks the cycle: the yaw is read at update time, after both exist.
+    let cameraRig = null
+    const player = new Player({ scene, input, config, getCameraYaw: () => cameraRig.yaw })
+    cameraRig = new ThirdPersonCamera({
+      camera, input, target: player.object3D, config: config.thirdPerson, inputConfig: config.input
+    })
+    ctx.player = player
+    ctx.cameraRig = cameraRig
+    this._register(player, ORDER.player)
+    this._register(cameraRig, ORDER.camera)
+
+    this._register(new DevTestScene({
+      scene, config: config.testScene, debug: ctx.debug, followTarget: player.object3D
+    }), ORDER.world)
+
+    this._register(new ControlsHint({ root: this.uiRoot, events, input }), ORDER.world)
   }
 
   /** Starts the frame loop. */
@@ -92,11 +118,25 @@ export class Game {
     this.ctx = null
   }
 
-  /** @private */
+  /**
+   * Adds a system to the loop and to teardown. In debug mode, systems that implement
+   * `addDebugControls(debug)` get to build their own lil-gui folder.
+   * @private
+   */
   _register (system, order) {
     this.systems.push(system)
     this.ctx.loop.add(system, order)
+    if (this.ctx.debug && system !== this.ctx.debug) system.addDebugControls?.(this.ctx.debug)
     return system
+  }
+
+  /**
+   * Tracks an object that needs `dispose()` at teardown but has no per-frame update (e.g. UI).
+   * @private
+   */
+  _own (disposable) {
+    this.systems.push(disposable)
+    return disposable
   }
 }
 
@@ -113,6 +153,9 @@ function isDebugEnabled (flag) {
  * @property {Renderer} renderer
  * @property {Scene} scene
  * @property {Loop} loop
+ * @property {InputManager} input
+ * @property {Player} [player]
+ * @property {ThirdPersonCamera} [cameraRig]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

@@ -1,0 +1,150 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Object3D, PerspectiveCamera, Vector3 } from 'three'
+import { ThirdPersonCamera } from '../src/player/ThirdPersonCamera.js'
+import { config } from '../src/config.js'
+
+function setup (overrides = {}) {
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500)
+  const target = new Object3D()
+  // Fake InputManager: `held` and `pressed` are sets of action names.
+  const held = new Set()
+  const pressed = new Set()
+  const input = {
+    mouseDelta: { x: 0, y: 0 },
+    wheelDelta: 0,
+    isActionDown: (a) => held.has(a),
+    wasActionPressed: (a) => pressed.has(a)
+  }
+  const rig = new ThirdPersonCamera({
+    camera, input, target,
+    config: { ...config.thirdPerson, ...overrides },
+    inputConfig: { ...config.input }
+  })
+  const frame = (dx = 0, dy = 0, wheel = 0, dt = 1 / 60) => {
+    input.mouseDelta.x = dx
+    input.mouseDelta.y = dy
+    input.wheelDelta = wheel
+    rig.update(dt)
+    pressed.clear() // presses last one frame
+  }
+  return { camera, target, rig, frame, held, pressed }
+}
+
+test('starts behind the player (+Z side) and looks at the pivot', () => {
+  const { camera, rig } = setup()
+  assert.ok(camera.position.z > 0)
+  const toPivot = rig.pivot.clone().sub(camera.position).normalize()
+  const looking = camera.getWorldDirection(new Vector3())
+  assert.ok(looking.dot(toPivot) > 0.99999)
+  assert.ok(Math.abs(camera.position.distanceTo(rig.pivot) - config.thirdPerson.distance) < 1e-9)
+})
+
+test('mouse right turns the view right (camera forward rotates toward +X at yaw 0)', () => {
+  const { camera, frame } = setup()
+  frame(200, 0)
+  const looking = camera.getWorldDirection(new Vector3())
+  assert.ok(looking.x > 0.3, `looking ${looking.toArray()}`)
+})
+
+test('pitch is clamped: the camera cannot flip over the top or go under', () => {
+  const { rig, frame } = setup()
+  for (let i = 0; i < 100; i++) frame(0, 250) // drag down a lot (look down)
+  assert.equal(rig.pitch, config.thirdPerson.maxPitch)
+  for (let i = 0; i < 100; i++) frame(0, -250) // drag up a lot (look up)
+  assert.equal(rig.pitch, config.thirdPerson.minPitch)
+})
+
+test('the camera never goes below the minimum height, even when looking up', () => {
+  const { camera, frame } = setup({ distance: 9 })
+  for (let i = 0; i < 100; i++) frame(0, -250)
+  assert.ok(camera.position.y >= config.thirdPerson.minHeight - 1e-9, `y = ${camera.position.y}`)
+})
+
+test('zoom is clamped and eased', () => {
+  const { rig, frame } = setup()
+  frame(0, 0, 100000)
+  assert.equal(rig.targetDistance, config.thirdPerson.maxDistance)
+  assert.ok(rig.distance < config.thirdPerson.maxDistance, 'distance eases instead of jumping')
+  for (let i = 0; i < 300; i++) frame()
+  assert.ok(Math.abs(rig.distance - config.thirdPerson.maxDistance) < 1e-3)
+  frame(0, 0, -100000)
+  assert.equal(rig.targetDistance, config.thirdPerson.minDistance)
+})
+
+test('the pivot follows a moving target smoothly and catches up', () => {
+  const { rig, target, frame } = setup()
+  target.position.set(10, 0, 0)
+  frame()
+  assert.ok(rig.pivot.x > 0 && rig.pivot.x < 10, 'first frame: partway')
+  for (let i = 0; i < 120; i++) frame()
+  assert.ok(Math.abs(rig.pivot.x - 10) < 1e-3, `pivot.x ${rig.pivot.x}`)
+  assert.ok(Math.abs(rig.pivot.y - config.thirdPerson.pivotHeight) < 1e-9)
+})
+
+test('snap() jumps straight to the target', () => {
+  const { rig, target } = setup()
+  target.position.set(-5, 0, 3)
+  rig.snap()
+  assert.ok(rig.pivot.distanceTo(new Vector3(-5, config.thirdPerson.pivotHeight, 3)) < 1e-9)
+})
+
+test('Q rotates the view left and R right, with eased (not instant) turn speed', () => {
+  const { rig, held, frame } = setup()
+  held.add('cameraLeft')
+  frame()
+  const firstFrameTurn = rig.yaw
+  assert.ok(firstFrameTurn > 0, 'Q increases yaw (view turns left)')
+  assert.ok(firstFrameTurn < config.thirdPerson.keyTurnSpeed / 60 * 0.5, 'starts slowly (ease-in)')
+  for (let i = 0; i < 60; i++) frame()
+  assert.ok(Math.abs(rig.keyTurnVelocity - config.thirdPerson.keyTurnSpeed) < 0.01, 'reaches full speed')
+  held.clear()
+  frame()
+  assert.ok(rig.keyTurnVelocity > 0, 'eases out instead of stopping dead')
+  for (let i = 0; i < 90; i++) frame()
+  assert.equal(rig.keyTurnVelocity, 0, 'comes to a full stop')
+  const yawAfterQ = rig.yaw
+  held.add('cameraRight')
+  for (let i = 0; i < 30; i++) frame()
+  assert.ok(rig.yaw < yawAfterQ, 'R turns the other way')
+})
+
+test('keyboard turning is frame-rate independent (30 Hz vs 144 Hz)', () => {
+  const turned = (hz) => {
+    const { rig, held, frame } = setup()
+    held.add('cameraLeft')
+    for (let i = 0; i < hz; i++) frame(0, 0, 0, 1 / hz)
+    return rig.yaw
+  }
+  const slow = turned(30)
+  const fast = turned(144)
+  assert.ok(Math.abs(slow - fast) < 0.03, `30 Hz ${slow.toFixed(3)} vs 144 Hz ${fast.toFixed(3)}`)
+})
+
+test('C smoothly resets the camera behind the player at default pitch and distance', () => {
+  const { rig, target, pressed, frame } = setup()
+  target.rotation.y = 1.2 // player faces a different direction
+  target.updateMatrixWorld()
+  rig.yaw = -2
+  rig.pitch = 0.9
+  rig.targetDistance = 8
+  pressed.add('cameraReset')
+  frame()
+  assert.equal(rig.resetting, true)
+  assert.ok(Math.abs(rig.yaw - -2) > 0 && Math.abs(rig.yaw - 1.2) > 0.5, 'moves gradually, no snap')
+  for (let i = 0; i < 120; i++) frame()
+  assert.ok(Math.abs(rig.yaw - 1.2) < 0.01, `yaw ${rig.yaw}`)
+  assert.ok(Math.abs(rig.pitch - config.thirdPerson.startPitch) < 0.01)
+  assert.equal(rig.targetDistance, config.thirdPerson.distance)
+  assert.equal(rig.resetting, false)
+})
+
+test('manual rotation during a reset cancels it', () => {
+  const { rig, held, pressed, frame } = setup()
+  rig.yaw = 2
+  pressed.add('cameraReset')
+  frame()
+  held.add('cameraRight')
+  frame()
+  assert.equal(rig.resetting, false)
+})

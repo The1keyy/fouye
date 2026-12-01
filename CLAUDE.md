@@ -92,6 +92,23 @@ A task is done only when **all** of these hold:
 - Don't allocate objects in hot loops (`update`). Reuse scratch `Vector3`/`Quaternion`s declared
   at module scope.
 - Clamp the frame delta: `dt = Math.min(dt, 0.1)`.
+- Debug tooling: a system exposes tweakables by implementing `addDebugControls(debug)`. Never
+  import `core/Debug.js` statically; it must stay in its own lazily loaded chunk.
+- Smoothing: use `damp`/`dampFactor` from `utils/math.js` (frame-rate independent), never a fixed
+  per-frame `lerp(a, b, 0.1)`.
+
+### Controls (keyboard-first, two-handed; full table in GAME_DESIGN.md §4)
+- Right hand moves: `↑ ↓ ← →` (camera-relative), `Shift` sprint, `Space` jump.
+  Left hand acts: `Q`/`R` rotate camera, `W` inspect, `E` interact, `A` network view, `S` security
+  config, `D` resource info, `F` execute. Also `Tab` objectives (hold), `Esc` pause/close, `M` mute,
+  `C` camera reset. **WASD never moves the character.** The mouse is optional.
+- Key codes appear **only** in `config.input.bindings`. Gameplay code uses action names through
+  `InputManager`: `isActionDown()` for held controls, `wasActionPressed()` for single-press ones.
+  Never hard-code a key or listen to `keydown` directly in a system.
+- Any on-screen key text comes from `content/controls.js` (`resolveControls`, `promptFor`), so
+  rebinding updates every guide. When a task implements an action, set its `available: true` there.
+- New UI panels must call `input.setEnabled(false)` while open (restores browser keyboard
+  behavior and stops movement) and must be fully keyboard-navigable.
 
 ### Rendering defaults
 - `WebGLRenderer` (not WebGPU) with `antialias: true`, `outputColorSpace = SRGBColorSpace`,

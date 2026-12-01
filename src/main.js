@@ -1,4 +1,5 @@
 import './ui/styles/base.css'
+import './ui/styles/hud.css'
 import { config } from './config.js'
 import { Game } from './Game.js'
 

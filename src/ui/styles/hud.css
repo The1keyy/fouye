@@ -1,0 +1,105 @@
+/* HUD-layer styles. Phase 2: temporary controls hint (replaced by the Phase 5 menu guide + HUD). */
+
+.controls-hint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none !important; /* never block clicks on the 3D view */
+  font-size: 0.85rem;
+}
+
+.controls-hint__card {
+  position: absolute;
+  left: 50%;
+  top: 4vh; /* top of the screen: the character's feet stay visible below */
+  transform: translateX(-50%);
+  max-width: min(94vw, 58rem);
+  padding: 0.8rem 1.3rem 0.9rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.controls-hint__title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--accent);
+}
+
+.controls-hint__groups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem 2rem;
+}
+
+.controls-hint__group-title {
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.controls-hint__keys {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+}
+
+.controls-hint kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  margin-right: 0.2em;
+  padding: 0.05em 0.4em;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  color: var(--text);
+  text-align: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+/* Compact strip shown after the player starts moving. */
+.controls-hint__mini {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem 1rem;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.controls-hint__lock {
+  display: none;
+}
+
+.controls-hint.is-collapsed .controls-hint__card {
+  opacity: 0;
+  transform: translate(-50%, -0.5rem);
+}
+
+.controls-hint.is-collapsed .controls-hint__mini,
+.controls-hint.is-locked .controls-hint__mini {
+  opacity: 0.75;
+}
+
+.controls-hint.is-locked .controls-hint__lock {
+  display: inline;
+}

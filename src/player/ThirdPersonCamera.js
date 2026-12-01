@@ -1,0 +1,165 @@
+import { Spherical, Vector3 } from 'three'
+import { angleDelta, clamp, damp, dampAngle, dampFactor, wrapAngle } from '../utils/math.js'
+
+const _forward = new Vector3()
+
+/**
+ * Third-person orbit camera that follows a target (the player).
+ *
+ * CG CONCEPT: Spherical coordinates.
+ * The camera's position around the pivot is described by (radius, polar angle φ, azimuth θ),
+ * not by x/y/z. Mouse X changes θ (yaw, orbit around the vertical axis), mouse Y changes the
+ * elevation (pitch, here φ = 90° − pitch), the wheel changes the radius. Converting back:
+ *   x = r·sinφ·sinθ,   y = r·cosφ,   z = r·sinφ·cosθ
+ * (three's Vector3.setFromSpherical). Clamping pitch is trivial in this form and prevents
+ * flipping over the top, where the "up" direction would become undefined.
+ *
+ * CG CONCEPT: The view matrix via lookAt.
+ * `camera.lookAt(pivot)` builds the camera's orientation so its −Z axis points at the pivot. The
+ * inverse of the camera's world matrix is the *view matrix*, which moves the whole world into
+ * camera space before projection.
+ *
+ * Controls (keyboard-first; see config.input.bindings):
+ *  - cameraLeft / cameraRight (Q / R, held): rotate around the player. The turn *rate* is
+ *    damped toward ±keyTurnSpeed, so rotation eases in and eases out instead of snapping.
+ *  - cameraReset (C, press): swing back behind the player's facing direction at the default
+ *    pitch and distance (damped). Any manual rotation cancels the reset.
+ *  - optional mouse look (pointer lock) and wheel zoom.
+ * Mouse rotation is applied immediately (smoothing mouse-look feels laggy); keyboard rotation, follow
+ * position and zoom are exponentially damped.
+ */
+export class ThirdPersonCamera {
+  /**
+   * @param {object} opts
+   * @param {import('three').PerspectiveCamera} opts.camera
+   * @param {{ mouseDelta: {x:number,y:number}, wheelDelta: number, isActionDown(a: string): boolean,
+   *   wasActionPressed(a: string): boolean }} opts.input the InputManager (or a test fake)
+   * @param {import('three').Object3D} opts.target object to follow (its `position` is used)
+   * @param {typeof import('../config.js').config.thirdPerson} opts.config
+   * @param {typeof import('../config.js').config.input} opts.inputConfig sensitivity / invertY
+   */
+  constructor ({ camera, input, target, config, inputConfig }) {
+    this.camera = camera
+    this.input = input
+    this.target = target
+    this.config = config
+    this.inputConfig = inputConfig
+
+    /** Orbit angle around the vertical axis. 0 = camera behind a player facing −Z. */
+    this.yaw = config.startYaw
+    /** Elevation angle; positive = camera above the pivot looking down. */
+    this.pitch = config.startPitch
+    this.distance = config.distance
+    this.targetDistance = config.distance
+    this.pivot = new Vector3()
+    /** Current keyboard turn rate (rad/s), eased toward ±keyTurnSpeed. */
+    this.keyTurnVelocity = 0
+    /** True while the C-reset swing is in progress. */
+    this.resetting = false
+
+    this._goal = new Vector3()
+    this._spherical = new Spherical()
+    this.snap()
+  }
+
+  /** Jumps to the target immediately (spawn, respawn, level load), skipping damping. */
+  snap () {
+    this._pivotGoal(this.pivot)
+    this.distance = this.targetDistance
+    this._place()
+  }
+
+  /** @param {number} dt seconds */
+  update (dt) {
+    const c = this.config
+    const sensitivity = this.inputConfig.mouseSensitivity
+    const { x, y } = this.input.mouseDelta
+
+    // Mouse right → view turns right (yaw decreases); mouse up (negative y) → look up (pitch decreases).
+    this.yaw = wrapAngle(this.yaw - x * sensitivity)
+    this.pitch = clamp(this.pitch + (this.inputConfig.invertY ? -y : y) * sensitivity, c.minPitch, c.maxPitch)
+
+    // Keyboard rotation: Q turns the view left (yaw increases), R right. The rate eases in/out.
+    const turn = (this.input.isActionDown('cameraLeft') ? 1 : 0) - (this.input.isActionDown('cameraRight') ? 1 : 0)
+    this.keyTurnVelocity = damp(this.keyTurnVelocity, turn * c.keyTurnSpeed, c.keyTurnSharpness, dt)
+    if (turn === 0 && Math.abs(this.keyTurnVelocity) < 1e-3) this.keyTurnVelocity = 0
+    this.yaw = wrapAngle(this.yaw + this.keyTurnVelocity * dt)
+
+    if (this.input.wasActionPressed('cameraReset')) this.resetBehindTarget()
+    if (this.resetting) {
+      if (turn !== 0 || x !== 0 || y !== 0) {
+        this.resetting = false // the player took manual control
+      } else {
+        const goalYaw = this._targetFacingYaw()
+        this.yaw = wrapAngle(dampAngle(this.yaw, goalYaw, c.resetSharpness, dt))
+        this.pitch = damp(this.pitch, c.startPitch, c.resetSharpness, dt)
+        if (Math.abs(angleDelta(this.yaw, goalYaw)) < 1e-3 && Math.abs(this.pitch - c.startPitch) < 1e-3) this.resetting = false
+      }
+    }
+
+    if (this.input.wheelDelta) {
+      this.targetDistance = clamp(this.targetDistance + this.input.wheelDelta * c.zoomPerPixel, c.minDistance, c.maxDistance)
+    }
+    this.distance = damp(this.distance, this.targetDistance, c.zoomSharpness, dt)
+
+    this._pivotGoal(this._goal)
+    this.pivot.lerp(this._goal, dampFactor(c.followSharpness, dt))
+    this._place()
+  }
+
+  /**
+   * Starts a smooth swing back behind the target at the default pitch and distance (key C).
+   */
+  resetBehindTarget () {
+    this.resetting = true
+    this.targetDistance = this.config.distance
+  }
+
+  /**
+   * Debug panel: live tuning of feel parameters.
+   * @param {import('../core/Debug.js').Debug} debug
+   */
+  addDebugControls (debug) {
+    const folder = debug.addFolder('Camera')
+    folder.add(this.inputConfig, 'mouseSensitivity', 0.0005, 0.006, 0.0001).name('sensitivity')
+    folder.add(this.inputConfig, 'invertY').name('invert Y')
+    folder.add(this, 'targetDistance', this.config.minDistance, this.config.maxDistance, 0.1).name('distance').listen()
+    folder.add(this.config, 'pivotHeight', 0.5, 2.5, 0.05).name('pivot height')
+    folder.add(this.config, 'followSharpness', 1, 40, 0.5).name('follow sharpness')
+    folder.add(this.config, 'keyTurnSpeed', 0.5, 5, 0.1).name('Q/R turn speed (rad/s)')
+    folder.add(this.config, 'keyTurnSharpness', 1, 30, 0.5).name('Q/R ease sharpness')
+    folder.add(this.camera, 'fov', 40, 90, 1).name('field of view').onChange(() => this.camera.updateProjectionMatrix())
+    const view = { yawDeg: 0, pitchDeg: 0 }
+    folder.add(view, 'yawDeg').name('yaw°').listen().disable()
+    folder.add(view, 'pitchDeg').name('pitch°').listen().disable()
+    this._debugView = view
+  }
+
+  /**
+   * Camera yaw that places the camera directly behind the target's facing direction.
+   * The target faces −Z rotated by its quaternion; camera yaw θ looks along (−sinθ, −cosθ).
+   * @private
+   */
+  _targetFacingYaw () {
+    _forward.set(0, 0, -1).applyQuaternion(this.target.quaternion)
+    return Math.atan2(-_forward.x, -_forward.z)
+  }
+
+  /** @private */
+  _pivotGoal (out) {
+    return out.copy(this.target.position).setY(this.target.position.y + this.config.pivotHeight)
+  }
+
+  /** @private Converts (distance, pitch, yaw) around the pivot to a camera position + orientation. */
+  _place () {
+    this._spherical.set(this.distance, Math.PI / 2 - this.pitch, this.yaw)
+    const position = this.camera.position.setFromSpherical(this._spherical).add(this.pivot)
+    // Keep the camera above the floor when pitched upward (proper camera collision comes in Phase 3).
+    if (position.y < this.config.minHeight) position.y = this.config.minHeight
+    this.camera.lookAt(this.pivot)
+    if (this._debugView) {
+      this._debugView.yawDeg = Math.round((this.yaw * 180) / Math.PI)
+      this._debugView.pitchDeg = Math.round((this.pitch * 180) / Math.PI)
+    }
+  }
+}
