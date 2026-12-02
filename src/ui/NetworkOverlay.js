@@ -2,24 +2,34 @@ import { Vector3 } from 'three'
 import { keyLabel } from '../content/controls.js'
 import { PACKET_LOOK } from '../visuals/PacketRenderer.js'
 import { el } from './panels/Panel.js'
+import { keyCap } from './components.js'
+import { layoutLabels } from './labelLayout.js'
 
 const _v = new Vector3()
 const nf = new Intl.NumberFormat('en-US')
 
-/** Legend rows: packet look key → meaning. */
+/**
+ * Legend groups (≤ 6 rows each, audit L3). Each row = shape + color + words; shapes match the world:
+ * ◆ normal packet, ▲ attack (drawn larger), ✕ blocked burst.
+ */
 const LEGEND = [
-  ['request', 'Request from a user'],
-  ['response', 'Successful response'],
-  ['data', 'Server ↔ database / storage'],
-  ['error', 'Error response (a backend is down)'],
-  ['dropped', 'Blocked / lost (red burst)'],
-  ['probe', 'Your test request (F)'],
-  ['https', 'Firewall: legitimate HTTPS'],
-  ['ssh', 'Firewall: admin SSH'],
-  ['scan', 'Attack: port scan'],
-  ['brute', 'Attack: SSH brute force'],
-  ['dbprobe', 'Attack: database probe']
+  ['Web traffic', [
+    ['request', '◆', 'Request from a user'],
+    ['response', '◆', 'Successful response'],
+    ['data', '◆', 'Server ↔ database / storage'],
+    ['error', '◆', 'Error response'],
+    ['probe', '◆', 'Your test request (F)'],
+    ['dropped', '✕', 'Blocked or lost']
+  ]],
+  ['Firewall traffic', [
+    ['https', '◆', 'Legitimate HTTPS'],
+    ['ssh', '◆', 'Admin SSH'],
+    ['scan', '▲', 'Attack: port scan'],
+    ['brute', '▲', 'Attack: SSH brute force'],
+    ['dbprobe', '▲', 'Attack: database probe']
+  ]]
 ]
+const MIN_SCALE = 0.85 // labels never shrink below ~12 px (audit R3)
 
 /**
  * The network view (A): HTML labels pinned over every network node (name, live state, requests/s)
@@ -65,17 +75,27 @@ export class NetworkOverlay {
     this.legend = el('aside', 'net-legend')
     this.legend.setAttribute('aria-label', 'Network view legend')
     this.legend.append(el('h2', 'net-legend__title', 'Network view'))
-    const ul = el('ul')
-    for (const [key, text] of LEGEND) {
-      const li = el('li')
-      const dot = el('span', 'net-legend__dot')
-      dot.style.background = `#${PACKET_LOOK[key].color.toString(16).padStart(6, '0')}`
-      li.append(dot, document.createTextNode(text))
-      ul.append(li)
+    const groups = el('div', 'net-legend__groups')
+    for (const [title, rows] of LEGEND) {
+      const group = el('section', 'net-legend__group')
+      group.append(el('h3', 'net-legend__group-title', title))
+      const ul = el('ul')
+      for (const [key, shape, text] of rows) {
+        const li = el('li')
+        const mark = el('span', 'net-legend__mark', shape)
+        mark.style.color = `#${PACKET_LOOK[key].color.toString(16).padStart(6, '0')}`
+        mark.setAttribute('aria-hidden', 'true')
+        li.append(mark, document.createTextNode(text))
+        ul.append(li)
+      }
+      group.append(ul)
+      groups.append(group)
     }
-    this.legend.append(ul, el('p', 'net-legend__note', 'Each dot stands for about 150 requests. Attacks are drawn slightly larger.'))
-    const keys = (bindings.toggleNetworkView ?? []).map(keyLabel).join('/')
-    this.legend.append(el('p', 'net-legend__hint', `[${keys}] hide`))
+    this.legend.append(groups, el('p', 'net-legend__note', 'Each packet stands for about 150 requests.'))
+    const hint = el('p', 'net-legend__hint')
+    for (const k of (bindings.toggleNetworkView ?? []).map(keyLabel)) hint.append(keyCap(k))
+    hint.append(document.createTextNode(' hide'))
+    this.legend.append(hint)
     this.el.append(this.legend)
     parent.append(this.el)
   }
@@ -101,23 +121,33 @@ export class NetworkOverlay {
     const refresh = this._timer <= 0
     if (refresh) this._timer = 1 / this.config.refreshHz
     const cam = this.camera.position
+    const items = []
     for (const l of this.labels) {
       const dist = cam.distanceTo(l.position)
       _v.copy(l.position).project(this.camera)
       const onScreen = _v.z < 1 && _v.x > -1.1 && _v.x < 1.1 && _v.y > -1.1 && _v.y < 1.1 && dist < this.config.maxDistance
-      l.node.hidden = !onScreen
-      if (!onScreen) continue
-      const x = ((_v.x + 1) / 2) * w
-      const y = ((1 - _v.y) / 2) * h
-      // Nearer labels are larger and more opaque, so the closest component reads first.
-      const k = Math.max(0.55, Math.min(1, 18 / dist))
-      l.node.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k.toFixed(2)})`
-      l.node.style.opacity = (0.45 + 0.55 * k).toFixed(2)
+      l.onScreen = onScreen
+      if (!onScreen) { l.node.hidden = true; continue }
       if (refresh) {
         const d = this.describe(l.id)
         l.state.textContent = d ? d.text : ''
         l.node.dataset.look = d ? d.look : 'neutral'
       }
+      // Nearer labels are a little larger and more opaque, so the closest component reads first.
+      l.k = Math.max(MIN_SCALE, Math.min(1, 18 / dist))
+      if (refresh || !l.w) { l.node.hidden = false; l.w = l.node.offsetWidth; l.h = l.node.offsetHeight }
+      items.push({ id: l.id, x: ((_v.x + 1) / 2) * w, y: ((1 - _v.y) / 2) * h, w: l.w * l.k, h: l.h * l.k, priority: -dist })
+    }
+    // No overlaps (audit R3): nearer labels win; others stack upward or hide.
+    if (refresh || !this._obstacles) this._obstacles = hudObstacles(this.el)
+    const placed = layoutLabels(items, { obstacles: this._obstacles })
+    for (const l of this.labels) {
+      if (!l.onScreen) continue
+      const p = placed.get(l.id)
+      l.node.hidden = !p.visible
+      if (!p.visible) continue
+      l.node.style.transform = `translate(-50%, -100%) translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${l.k.toFixed(2)})`
+      l.node.style.opacity = (0.7 + 0.3 * l.k).toFixed(2)
     }
   }
 
@@ -129,4 +159,13 @@ export class NetworkOverlay {
 /** Formats requests/s for labels. */
 export function formatRps (rps) {
   return `${nf.format(Math.round(rps))} req/s`
+}
+
+/** Screen rects of the HUD panels that are showing (labels must not hide under them). */
+export function hudObstacles (overlayEl) {
+  const hud = overlayEl.closest('.hud')
+  if (!hud) return []
+  return [...hud.querySelectorAll('.hud-objectives, .hud-discovery, .resource-card, .net-legend, .hud-actionbar, .hud-toasts, .hud-strip')]
+    .filter((n) => !n.hidden && !n.closest('[hidden]') && n.offsetWidth)
+    .map((n) => n.getBoundingClientRect())
 }

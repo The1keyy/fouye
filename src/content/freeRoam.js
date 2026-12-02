@@ -12,4 +12,4 @@ export const FIRST_STEPS = [
   { id: 'reroute', action: 'interact', text: 'Switch a web server off and watch traffic reroute' }
 ]
 
-export const FIRST_STEPS_DONE = 'First steps complete. The campus is yours: experiment freely.'
+export const FIRST_STEPS_DONE = { title: 'First steps complete', text: 'The campus is yours. Experiment freely.' }

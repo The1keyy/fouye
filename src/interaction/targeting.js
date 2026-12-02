@@ -61,3 +61,33 @@ export function targetScore (it, player, forward, { range, minFacingDot, centerW
   }
   return edge - facing * centerWeight
 }
+
+/**
+ * Why nothing is targeted although something is close (DESIGN_SYSTEM ActionBar "near-miss" hint, audit X1).
+ * Considers objects within `range + slack` of their edge and reports the most useful fix:
+ *  - 'front'  : close enough and facing it, but standing behind/beside a screen
+ *  - 'face'   : close enough, but it isn't in front of the player
+ *  - 'closer' : facing it, but a little too far
+ * @returns {{ target: object, reason: 'front'|'face'|'closer' } | null}
+ */
+export function nearMiss (candidates, player, forward, { range, minFacingDot }, slack = 1.5) {
+  let best = null
+  let bestEdge = Infinity
+  for (const it of candidates) {
+    const dx = it.x - player.x
+    const dz = it.z - player.z
+    const dist = Math.hypot(dx, dz)
+    const edge = dist - it.footprint
+    const reach = it.range ?? range
+    if (edge > reach + slack || edge >= bestEdge || dist < 1e-6) continue
+    const facing = (dx * forward.x + dz * forward.z) / dist
+    const front = it.front ? (-dx * it.front.x - dz * it.front.z) / dist >= (it.front.minDot ?? 0) : true
+    let reason = null
+    if (edge <= reach) reason = facing < minFacingDot ? 'face' : !front ? 'front' : null
+    else if (facing >= minFacingDot && front) reason = 'closer'
+    if (!reason) continue
+    best = { target: it, reason }
+    bestEdge = edge
+  }
+  return best
+}

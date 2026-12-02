@@ -2,6 +2,7 @@ import { DOORS, explainDecision, POLICIES, PRINCIPALS, START_ATTACHMENTS, overPr
 import { AccessRoutine } from '../simulation/iam/accessRoutine.js'
 import { evaluate, IAMEngine } from '../simulation/iam/IAMEngine.js'
 import { NameTags } from '../ui/NameTags.js'
+import { Interactable } from './Interactable.js'
 
 const SAVE_SECTION = 'sandbox'
 const HINT_FLAG = 'hint:iam'
@@ -35,8 +36,11 @@ export class IAMController {
    * @param {() => number} opts.random
    * @param {{ feedbackRange: number, tags: { maxDistance: number, statusTime: number } }} opts.config
    * @param {{ parent: HTMLElement, camera: import('three').Camera, viewport: HTMLElement }} [opts.tagView] name tags (HUD)
+   * @param {import('./InteractionSystem.js').InteractionSystem} [opts.interaction] badge readers become interactables
+   * @param {(doorId: string) => void} [opts.openIdentity] opens the Identity tab preset to a door
    */
-  constructor ({ events, storage, progress = null, crowd, doors, player, isPlaying, isConsoleOpen, random, config, tagView = null }) {
+  constructor ({ events, storage, progress = null, crowd, doors, player, isPlaying, isConsoleOpen, random, config, tagView = null, interaction = null, openIdentity = null }) {
+    this.openIdentity = openIdentity
     this.events = events
     this.storage = storage
     this.progress = progress
@@ -60,6 +64,22 @@ export class IAMController {
       principals: PRINCIPALS, doors: doorX, homes: HOMES, random,
       onAttempt: (principalId, action, doorId) => this.attempt(principalId, action, doorId)
     })
+    // Badge readers (beside each vault door, x + 2.4): E opens the Identity tab for that door (audit I3).
+    this._offs = []
+    if (interaction) {
+      for (const [id, door] of Object.entries(DOORS)) {
+        const d = doors._door(id)
+        if (!d) continue
+        interaction.add(new Interactable({
+          id: `badge-${id}`, kind: 'badge', name: `${door.name} badge reader`, zone: 'identity',
+          x: d.x + 2.4, z: -48.2, footprint: 0.3, range: 1.4, markerHeight: 2.1,
+          focus: { x: d.x + 1.2, y: 1.6, z: -48.6 }, front: { x: 0, z: 1, minDot: -0.2 },
+          verbs: { interact: 'Check access', inspect: true },
+          inspectInfo: { title: `${door.name} badge reader`, subtitle: 'Identity check · Identity vault', text: `Checks who may open the ${door.name} (${door.resource}). Each attempt is decided by the attached policies: an explicit deny wins, otherwise an allow is needed.` }
+        }))
+      }
+      this._offs.push(events.on('interact:use', ({ kind, id }) => { if (kind === 'badge') this.openIdentity?.(id.slice('badge-'.length)) }))
+    }
     /** Optional listener (the console's Identity tab) refreshed after attempts/changes. */
     this.view = null
     this.tags = tagView ? new NameTags({ ...tagView, items: PRINCIPALS.map((p) => ({ id: p.id, label: p.name, color: p.color })), config: config.tags }) : null
@@ -88,7 +108,7 @@ export class IAMController {
     if (!this.routine.request(principalId, action, doorId)) return false
     const p = PRINCIPALS.find((x) => x.id === principalId)
     this.events.emit('iam:test', { principalId, action, doorId })
-    this.events.emit('hud:toast', { text: `Access test: the ${p.name} walks to the ${DOORS[doorId].name} to try ${action}.`, kind: 'info', duration: 3 })
+    this.events.emit('hud:toast', { title: 'Access test', text: `${p.name} walks to the ${DOORS[doorId].name} (${action}).`, kind: 'info', duration: 3 })
     return true
   }
 
@@ -120,6 +140,7 @@ export class IAMController {
   }
 
   dispose () {
+    this._offs.forEach((off) => off())
     this.tags?.dispose()
     this.crowd.dispose()
     this.doorFX.dispose()
@@ -139,7 +160,7 @@ export class IAMController {
     if (!risky.length) return
     this.progress.setFlag(HINT_FLAG)
     const names = risky.map((id) => PRINCIPALS.find((p) => p.id === id).name).join(' and ')
-    this.events.emit('hud:toast', { text: `${names} can open doors their job doesn't need. Press S → Identity & access to apply least privilege.`, kind: 'warning', duration: 7 })
+    this.events.emit('hud:toast', { title: 'Too much access', text: `${names} can open doors they don't need. Press S.`, kind: 'warning', duration: 8 })
   }
 
   /** @private */

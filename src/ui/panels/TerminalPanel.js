@@ -1,5 +1,6 @@
 import { keyLabel } from '../../content/controls.js'
 import { el, Panel } from './Panel.js'
+import { setBadge, statusBadge } from '../components.js'
 
 /**
  * Info Terminal panel (E on a terminal): the concept in 2–4 sentences, where to see it in the world,
@@ -21,6 +22,9 @@ export class TerminalPanel extends Panel {
 
     this.status = el('p', 'terminal-status')
     this.status.setAttribute('role', 'status')
+    this.badge = statusBadge('success', 'New concept')
+    this.statusText = el('span', 'terminal-status__text')
+    this.status.append(this.badge, this.statusText)
     this.text = el('p', 'panel-text terminal-text')
     this.seeItText = el('p', 'panel-text')
     this.seeIt = section('See it in the world', this.seeItText)
@@ -41,7 +45,8 @@ export class TerminalPanel extends Panel {
     this.titleEl.textContent = entry.title
     this.subtitleEl.textContent = `Info terminal · ${zoneName}`
     this.card.dataset.zone = zone
-    this.status.textContent = isNew ? `✓ New concept discovered · ${count}/${total}` : `Already discovered · ${count}/${total}`
+    setBadge(this.badge, isNew ? 'success' : 'neutral', isNew ? 'New concept' : 'Already read')
+    this.statusText.textContent = `${count} of ${total} concepts discovered`
     this.status.classList.toggle('is-new', isNew)
     this.text.textContent = entry.body
     this.seeItText.textContent = entry.seeIt

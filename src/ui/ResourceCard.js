@@ -1,6 +1,7 @@
 import { keyLabel } from '../content/controls.js'
 import { STATUS_LABELS } from '../content/infrastructure.js'
 import { el } from './panels/Panel.js'
+import { setBadge, statusBadge } from './components.js'
 
 const nf = new Intl.NumberFormat('en-US')
 
@@ -22,7 +23,7 @@ export class ResourceCard {
     this.el.setAttribute('aria-live', 'polite')
     this.el.setAttribute('aria-label', 'Resource information')
     this.name = el('h2', 'resource-card__name')
-    this.pill = el('span', 'resource-card__status')
+    this.pill = statusBadge('neutral', 'Offline')
     const head = el('header', 'resource-card__head')
     head.append(this.name, this.pill)
     this.type = el('p', 'resource-card__type')
@@ -66,8 +67,7 @@ export class ResourceCard {
     this.el.dataset.zone = def.zone
     this.el.dataset.look = look
     this.name.textContent = def.name
-    this.pill.textContent = look === 'idle' ? 'Online · idle' : STATUS_LABELS[info.status]
-    this.pill.dataset.look = look
+    setBadge(this.pill, look, look === 'idle' ? 'Idle' : look === 'serving' ? 'Online' : STATUS_LABELS[info.status])
     this.type.textContent = def.type
     const pct = Math.round(info.load * 100)
     this.fill.style.width = `${pct}%`

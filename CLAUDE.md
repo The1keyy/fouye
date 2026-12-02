@@ -104,6 +104,8 @@ A task is done only when **all** of these hold:
   Left hand acts: `Q`/`R` rotate camera, `W` inspect, `E` interact, `A` network view, `S` security
   config, `D` resource info, `F` execute. Also `Tab` objectives (hold), `Esc` pause/close, `M` mute,
   `C` camera reset. **WASD never moves the character.** The mouse is optional.
+- Approved additions (2026-12-02, built in 11D/11F): `Z`/`X` zoom, `T`/`G` tilt, `V` overview camera,
+  `N` full campus map.
 - Key codes appear **only** in `config.input.bindings`. Gameplay code uses action names through
   `InputManager`: `isActionDown()` for held controls, `wasActionPressed()` for single-press ones.
   Never hard-code a key or listen to `keydown` directly in a system.
@@ -128,7 +130,8 @@ A task is done only when **all** of these hold:
 - The player is an athletic, dark-skinned adult streetwear cloud engineer (shirtless, tattooed,
   barrel twists + red bandana, black cargo pants, black/red sneakers, gold Cuban chain with the
   cloud-shield-keyhole pendant); the companion is the muscular dog Byte with a vintage chain.
-  Keep representation respectful and natural, and the content school-appropriate; no real brands.
+  Keep representation respectful and natural, and the content school-appropriate; no real brands
+  (user-approved exception: "UMass Boston" lettering on the hub monument, Phase 11E).
 - Build characters with `utils/lowpoly.js` (`sculpt` smooth surfaces, merged per bone). Budgets:
   player ≤ 18,000 triangles, dog ≤ 7,000. Keep bone names stable (animators depend on them).
 - Keep rendering (`*Model`), animation (`*Animator`), behavior/movement (`*Controller`) and input separate.

@@ -214,6 +214,8 @@ export class Game {
       events, storage, progress: ctx.progress, player: player.controller, isPlaying: gameplay,
       isConsoleOpen: () => flow.ui.isShowing(ctx.firewall.console.id), random: ctx.traffic.sim.random, config: config.iam,
       tagView: { parent: ctx.hud.el, camera, viewport: renderer.canvas },
+      interaction,
+      openIdentity: (doorId) => { ctx.firewall.openConsole(); ctx.firewall.console.showTab('iam'); ctx.firewall.console.iamTab.setTestDoor(doorId) },
       crowd: new NpcCrowd({ scene, people: PRINCIPALS }),
       doors: new VaultDoorFX({ scene, doors: world.anchors.doors, baseColor: ZONE_COLORS.identity })
     }), ORDER.world, living)

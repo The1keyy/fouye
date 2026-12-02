@@ -70,7 +70,7 @@ export class FreeRoamMode {
     this._renderSteps()
     if (FIRST_STEPS.every((s) => this.progress.hasFlag(STEP_FLAG(s.id)))) {
       this.progress.setFlag(DONE_FLAG)
-      this.events.emit('hud:toast', { text: FIRST_STEPS_DONE, kind: 'success', duration: 6 })
+      this.events.emit('hud:toast', { ...FIRST_STEPS_DONE, kind: 'success', duration: 6 })
       this._hideStepsTimer = 4
     }
   }

@@ -104,7 +104,7 @@ export class FirewallController {
   sendWave () {
     this.scheduler.wave()
     this.events.emit('firewall:wave', {})
-    this.events.emit('hud:toast', { text: 'Test wave incoming: legitimate visitors mixed with attacks.', kind: 'info', duration: 3 })
+    this.events.emit('hud:toast', { title: 'Test wave incoming', text: 'Visitors and attacks are heading for the gate.', kind: 'info', duration: 3 })
   }
 
   /** @param {number} dt */
@@ -186,7 +186,7 @@ export class FirewallController {
       }
       if (near && this.time - this._lastBreachToast > 8) {
         this._lastBreachToast = this.time
-        this.events.emit('hud:toast', { text: `⚠ ${TRAFFIC_TYPES[p.type].label} reached the protected app. Fix the firewall rules (S).`, kind: 'danger', duration: 4 })
+        this.events.emit('hud:toast', { title: 'Attack got through', text: `${TRAFFIC_TYPES[p.type].label} reached the app. Fix the rules (S).`, kind: 'danger', duration: 5 })
       }
     } else if (event === 'delivered' && near && this.isPlaying() && this.time - this._lastThreat > 2.5 && this.time - this._lastSecure > 1.5) {
       this._lastSecure = this.time
@@ -200,7 +200,7 @@ export class FirewallController {
     if (Math.hypot(this.player.position.x - this.gatePoint.x, this.player.position.z - this.gatePoint.z) > HINT_RANGE) return
     if (!this.engine.rules.some((r) => r.action === 'ALLOW' && r.source === 'ANY' && r.port === 'ANY')) return
     this.progress.setFlag(HINT_FLAG)
-    this.events.emit('hud:toast', { text: OPEN_GATE_HINT, kind: 'warning', duration: 7 })
+    this.events.emit('hud:toast', { ...OPEN_GATE_HINT, kind: 'warning', duration: 8 })
   }
 
   /** @private */

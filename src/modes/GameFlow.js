@@ -1,6 +1,6 @@
 import { StateMachine } from '../core/StateMachine.js'
 import { UIManager } from '../ui/UIManager.js'
-import { createChallengesPanel, createControlsGuide, createCreditsPanel, createGlossaryPanel, createMainMenu, createPauseMenu } from '../ui/panels/menus.js'
+import { createActivityPanel, createChallengesPanel, createControlsGuide, createCreditsPanel, createGlossaryPanel, createMainMenu, createPauseMenu } from '../ui/panels/menus.js'
 import { MenuMode } from './MenuMode.js'
 
 /**
@@ -62,12 +62,14 @@ export class GameFlow {
         onControls: () => ui.open(this.panels.controls),
         onSettings: () => this.panels.settings && ui.open(this.panels.settings),
         onGlossary: () => ui.open(this.panels.glossary),
+        onActivity: () => ui.open(this.panels.activity),
         onQuit: () => this.quitToMenu()
       }),
       challenges: createChallengesPanel(ui),
       controls: createControlsGuide(ui, config.input.bindings),
       credits: createCreditsPanel(ui),
       glossary: createGlossaryPanel(ui, () => ctx.progress?.unlockedTerms() ?? []),
+      activity: createActivityPanel(ui, () => ctx.hud?.log ?? []),
       settings: null // added by setSettingsPanel (Task 5.6)
     }
     this._syncSettingsButtons()
@@ -89,7 +91,7 @@ export class GameFlow {
           enter: (from) => {
             if (from === 'MENU') {
               this._placeCameraBehindPlayer()
-              events.emit('hud:toast', { text: 'Welcome to the Cloud Campus. Follow the glowing paths to each zone.', kind: 'success' })
+              events.emit('hud:toast', { title: 'Welcome to the Cloud Campus', text: 'Move with the arrow keys. Colored paths lead to each zone.', kind: 'success', duration: 6 })
             }
             ui.setGameplayActive(true)
           },

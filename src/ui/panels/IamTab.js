@@ -1,6 +1,7 @@
 import { ACTION_LABELS, ACTIONS, DOORS, explainDecision, IAM_HELP, LEAST_PRIVILEGE, overPrivileged, POLICIES, PRINCIPALS, SIMPLIFICATIONS, START_ATTACHMENTS } from '../../content/iam.js'
 import { evaluate } from '../../simulation/iam/IAMEngine.js'
 import { el } from './Panel.js'
+import { button, chip, statusBadge } from '../components.js'
 
 /**
  * The Security Console's second tab: Identity & access (Phase 9).
@@ -22,6 +23,8 @@ export class IamTab {
     this.iam = iam
     this.onTest = onTest
     this.selected = PRINCIPALS[0].id
+    /** Progressive disclosure: the permissions grid is a detail, collapsed for beginners. */
+    this.showGrid = false
     this.el = el('div', 'iam-tab')
     this.el.append(el('p', 'iam-help', IAM_HELP))
     const cols = el('div', 'iam-cols')
@@ -67,7 +70,7 @@ export class IamTab {
       b.setAttribute('role', 'option')
       b.setAttribute('aria-selected', String(p.id === this.selected))
       b.style.setProperty('--who', `#${p.color.toString(16).padStart(6, '0')}`)
-      b.append(el('span', 'iam-who__name', p.name), el('span', `iam-badge is-${s.kind}`, s.text))
+      b.append(el('span', 'iam-who__name', p.name), statusBadge(s.kind === 'good' ? 'success' : s.kind === 'warn' ? 'warning' : 'danger', s.text.replace(' ✓', '')))
       b.addEventListener('click', () => { this.selected = p.id; this.render() })
       this.list.append(b)
     }
@@ -106,20 +109,20 @@ export class IamTab {
     const jobs = el('ul', 'iam-jobs')
     for (const [action, door] of p.jobs) {
       const ok = this.can(p.id, action, DOORS[door].resource)
-      jobs.append(el('li', ok ? 'is-good' : 'is-bad', `${ok ? '✓' : '✗'} Needs to ${ACTION_LABELS[action]} (${action}) in the ${DOORS[door].name}`))
+      const li = el('li', ok ? 'is-good' : 'is-bad')
+      li.append(statusBadge(ok ? 'success' : 'danger', ok ? 'Allowed' : 'Blocked'), el('span', '', ` ${ACTION_LABELS[action]} in the ${DOORS[door].name} (${action})`))
+      jobs.append(li)
     }
     this.detail.append(section('Job needs', jobs))
 
     const chips = el('div', 'iam-chips')
     for (const id of principal.policyIds) {
       const pol = this.iam.policies[id]
-      const chip = el('span', `iam-chip${pol.statements.some((s) => s.effect === 'Deny') ? ' is-deny' : ''}${id === 'FullAccess' ? ' is-danger' : ''}`)
-      chip.title = pol.summary ?? ''
-      chip.append(el('span', '', pol.name))
-      const x = navButton('✕', `Detach ${pol.name} from ${p.name}`, `detach:${p.id}:${id}`, () => { this.iam.detach(p.id, id); this.render() })
-      x.className = 'iam-chip__x'
-      chip.append(x)
-      chips.append(chip)
+      const tone = pol.statements.some((st) => st.effect === 'Deny') ? 'danger' : id === 'FullAccess' ? 'warning' : 'default'
+      chips.append(chip(pol.name, {
+        tone, title: pol.summary ?? '', removeLabel: `Detach ${pol.name} from ${p.name}`, focusKey: `detach:${p.id}:${id}`,
+        onRemove: () => { this.iam.detach(p.id, id); this.render() }
+      }))
     }
     if (!principal.policyIds.length) chips.append(el('span', 'iam-none', 'No policies: every request is denied.'))
     const attachRow = el('div', 'iam-attach')
@@ -134,8 +137,7 @@ export class IamTab {
       select.append(o)
     }
     select.disabled = free.length === 0
-    const attach = navButton('Attach', `Attach the selected policy to ${p.name}`, `attach:${p.id}`, () => { if (select.value) { this.iam.attach(p.id, select.value); this.render() } })
-    attach.className = 'fw-btn'
+    const attach = button('Attach', () => { if (select.value) { this.iam.attach(p.id, select.value); this.render() } }, { size: 'sm', focusKey: `attach:${p.id}`, ariaLabel: `Attach the selected policy to ${p.name}` })
     attach.disabled = free.length === 0
     attachRow.append(select, attach)
     this.detail.append(section('Attached policies', chips, attachRow))
@@ -153,7 +155,12 @@ export class IamTab {
         grid.append(cell)
       }
     }
-    this.detail.append(section('Effective permissions', grid))
+    const toggle = button(this.showGrid ? 'Hide effective permissions' : 'Show effective permissions', () => { this.showGrid = !this.showGrid; this.render() }, { size: 'sm', variant: 'ghost', focusKey: 'iam:grid' })
+    toggle.setAttribute('aria-expanded', String(this.showGrid))
+    toggle.setAttribute('aria-controls', 'iam-grid')
+    grid.id = 'iam-grid'
+    grid.hidden = !this.showGrid
+    this.detail.append(section('Details', toggle, grid))
     // Keep the access test's "who" in sync with the selection.
     if (this.testWho) this.testWho.value = p.id
   }
@@ -164,13 +171,28 @@ export class IamTab {
     this.testWho = options('who', PRINCIPALS.map((p) => [p.id, p.name]))
     this.testAction = options('action', ACTIONS.map((a) => [a, a]))
     this.testDoor = options('door', Object.entries(DOORS).map(([id, d]) => [id, d.name]))
-    const run = navButton('Run test', 'Send this identity to the door to try it', 'iam:run', () => this.runTest())
-    run.className = 'fw-btn fw-btn--primary'
-    const least = navButton('Least privilege', 'Preset: exactly what each job needs', 'iam:least', () => { this.iam.setAttachments(LEAST_PRIVILEGE); this.render() })
-    least.className = 'fw-btn'
-    const reset = navButton('Reset', 'Back to the starting (over-privileged) setup', 'iam:reset', () => { this.iam.setAttachments(START_ATTACHMENTS); this.render() })
-    reset.className = 'fw-btn'
-    this.testRow.append(this.testWho, this.testAction, this.testDoor, run, el('span', 'fw-tools__sep', 'Presets:'), least, reset)
+    const run = button('Run test', () => this.runTest(), { size: 'sm', variant: 'primary', focusKey: 'iam:run', title: 'Send this identity to the door to try it' })
+    const least = button('Least privilege', () => { this.iam.setAttachments(LEAST_PRIVILEGE); this.render() }, { size: 'sm', focusKey: 'iam:least', title: 'Preset: exactly what each job needs' })
+    const reset = button('Reset', () => { this.iam.setAttachments(START_ATTACHMENTS); this.render() }, { size: 'sm', focusKey: 'iam:reset', title: 'Back to the starting (over-privileged) setup' })
+    this.testRow.append(this.testWho, this.testAction, this.testDoor, run)
+    // Presets get their own row, the same "Start from:" pattern as the Firewall tab (consistency, H4).
+    const presets = el('div', 'fw-tools')
+    presets.append(el('span', 'fw-tools__label', 'Start from:'), least, reset)
+    this.testRow.after(presets)
+  }
+
+  /**
+   * Presets the access test to a door (a badge reader was used) and selects the identity whose job needs
+   * that door, if any.
+   * @param {string} doorId
+   */
+  setTestDoor (doorId) {
+    this.testDoor.value = doorId
+    const needs = PRINCIPALS.find((p) => p.jobs.some(([, d]) => d === doorId))
+    if (needs) this.selected = needs.id
+    this.render()
+    const [action] = needs?.jobs.find(([, d]) => d === doorId) ?? []
+    if (action) this.testAction.value = action
   }
 
   /** F / Run test. */
@@ -183,17 +205,6 @@ function section (title, ...content) {
   const s = el('section', 'panel-section iam-section')
   s.append(el('h2', 'panel-section__title', title), ...content)
   return s
-}
-
-function navButton (text, label, key, onClick) {
-  const b = el('button', '', text)
-  b.type = 'button'
-  b.dataset.nav = ''
-  b.dataset.focusKey = key
-  b.setAttribute('aria-label', label)
-  b.title = label
-  b.addEventListener('click', onClick)
-  return b
 }
 
 function options (name, pairs) {

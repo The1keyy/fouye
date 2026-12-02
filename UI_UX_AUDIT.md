@@ -106,3 +106,24 @@ explained feedback in both consoles; explanations in plain language; recognition
 | K63 | Name tags overlap at a shared door | 1 (cosmetic) | Fix in 11B (label stacking, shared with R3) |
 | K64 | Denials appear only after the player changes something or runs a test | 0 (by design) | Keep; 11F guided task shows it |
 | K65 | Level 3 breach / Challenge wiring not built | n/a (deferred) | Phase 10 (deferred) |
+
+## 7. Status after Phase 11B (interface redesign)
+
+| Finding | Status | How |
+|---|---|---|
+| R1 font sizes | ✅ fixed | 21 → 5 sizes (12/14/16/20 + logo); HUD text ≥ 14 px except 12 px uppercase captions (browser-measured) |
+| R2 contrast | ✅ fixed | 57 → 0 text nodes below 4.5 : 1 across 7 screen states (browser-measured) |
+| R3 / K63 overlapping labels | ✅ fixed | `labelLayout.js`: labels stack or hide, never overlap each other or HUD panels |
+| L1 HUD density | ✅ fixed | 5 default areas; card/legend on demand; guide compacts while the network view is open; 0 overlaps at 3 sizes |
+| L2 toasts | ✅ fixed | Notification v2: icon + title + one line (≤ 80 chars), max 2, routine → action-bar confirmation + Activity log |
+| L3 legend | ✅ fixed | two groups ≤ 6 rows, shape + color + words |
+| L4 console density | ✅ fixed | beginner views + Advanced / Details (progressive disclosure), presets first |
+| X1 targeting feedback | ✅ fixed | ActionBar near-miss hints (face / stand in front / get closer) |
+| X2 recall of action keys | ✅ fixed (HUD) | ActionBar verbs for the target + help strip with the global verbs; onboarding in 11F |
+| X4 toggle states | ✅ fixed | help strip lights A while the network view is on |
+| I3 badge readers | ✅ fixed | badge readers open the Identity tab for their door |
+| D1–D4 consistency | ✅ fixed | tokens + shared components (KeyCap, Button, StatusBadge, Chip); one accent rule |
+| A5 live regions | ✅ fixed | action bar announces on change; notifications use role=status/alert only |
+| A6 target size | ✅ fixed | chip ✕ 24 px; buttons ≥ 32 px |
+| A1 color-only meaning | ◐ partly | UI statuses now shape + word; world effects + color-vision-safe mode in 11F |
+| N1–N5, I1, I2, C1–C5, F1–F3, A2–A4 | ⏳ | 11C–11F as planned |

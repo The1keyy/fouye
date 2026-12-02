@@ -1,5 +1,7 @@
 import { Vector3 } from 'three'
 import { el } from './panels/Panel.js'
+import { layoutLabels } from './labelLayout.js'
+import { hudObstacles } from './NetworkOverlay.js'
 
 const _v = new Vector3()
 
@@ -44,6 +46,7 @@ export class NameTags {
     t.status.dataset.kind = kind
     t.status.hidden = false
     t.timer = this.config.statusTime
+    t.w = 0 // size changed: re-measure
   }
 
   /**
@@ -53,19 +56,30 @@ export class NameTags {
   update (dt, positionOf) {
     const w = this.viewport.clientWidth
     const h = this.viewport.clientHeight
+    const items = []
     for (const [id, t] of this.tags) {
       if (t.timer > 0) {
         t.timer -= dt
-        if (t.timer <= 0) t.status.hidden = true
+        if (t.timer <= 0) { t.status.hidden = true; t.w = 0 }
       }
       const p = positionOf(id, _v)
       const dist = p ? this.camera.position.distanceTo(p) : Infinity
       if (p) p.project(this.camera)
-      const visible = p && _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && dist < this.config.maxDistance
-      t.node.hidden = !visible
-      if (!visible) continue
-      const k = Math.max(0.6, Math.min(1, 12 / dist))
-      t.node.style.transform = `translate(-50%, -100%) translate(${(((_v.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - _v.y) / 2) * h).toFixed(1)}px) scale(${k.toFixed(2)})`
+      t.onScreen = !!p && _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && dist < this.config.maxDistance
+      if (!t.onScreen) { t.node.hidden = true; continue }
+      t.k = Math.max(0.85, Math.min(1, 12 / dist))
+      if (!t.w) { t.node.hidden = false; t.w = t.node.offsetWidth; t.h = t.node.offsetHeight }
+      items.push({ id, x: ((_v.x + 1) / 2) * w, y: ((1 - _v.y) / 2) * h, w: t.w * t.k, h: t.h * t.k, priority: -dist })
+    }
+    // Two avatars at the same door: the nearer tag stays, the other stacks above it (K63).
+    this._obsTimer = (this._obsTimer ?? 0) - dt
+    if (this._obsTimer <= 0 || !this._obstacles) { this._obsTimer = 0.25; this._obstacles = hudObstacles(this.el) }
+    const placed = layoutLabels(items, { obstacles: this._obstacles })
+    for (const [id, t] of this.tags) {
+      if (!t.onScreen) continue
+      const pos = placed.get(id)
+      t.node.hidden = !pos.visible
+      if (pos.visible) t.node.style.transform = `translate(-50%, -100%) translate(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px) scale(${t.k.toFixed(2)})`
     }
   }
 

@@ -89,7 +89,7 @@ export const config = {
   },
 
   /** HUD (Phase 5). */
-  hud: { maxToasts: 4, toastDuration: 3.5 },
+  hud: { maxToasts: 2, toastDuration: 3.5 }, // Notification v2: at most 2 on screen (DESIGN_SYSTEM §4)
 
   /** Main-menu attract camera: slow orbit around the hub's cloud core. */
   menuCamera: { radius: 27, height: 11, speed: 0.05, lookHeight: 2.5 },

@@ -148,9 +148,10 @@ target change (not every frame) [A1–A6].
 
 ## 8. Constraints
 
-- **Real-world inspiration, not branding:** the plaza and blue monument are *inspired by* UMass Boston's campus
-  (11E). No university name, seal, logo, wordmark, mascot or official color claims appear in the game
-  (CLAUDE.md: no real brands). Reference photos from the user will guide shapes and proportions.
+- **UMass Boston interpretation (11E, user-approved 2026-12-02):** a futuristic interpretation of the campus,
+  not a reconstruction. Large readable **"UMass Boston"** lettering on the Beacon-inspired monument is an
+  explicit user-approved exception to the no-real-brands rule; no official seal or logo is copied. Check the
+  university's name/logo guidelines before any public release.
 - Dependencies stay `three` + `vite`; icons are inline SVG/Unicode; text textures are generated at runtime.
 - Draw-call budget 150 (hub is at 136): every 11B–11G addition must be batched or instanced; the minimap is
   a 2D canvas drawn from layout data.

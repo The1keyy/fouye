@@ -1,7 +1,8 @@
 import { keyLabel } from '../../content/controls.js'
-import { CONSOLE_HELP, describeRule, FIELD_LABELS, PRESETS, SIMPLIFICATIONS } from '../../content/firewall.js'
+import { CONSOLE_HELP, describeRule, FIELD_LABELS, PRESETS, ruleSentence, SIMPLIFICATIONS } from '../../content/firewall.js'
 import { ACTIONS, MAX_RULES, PORTS, PROTOCOLS, SOURCES } from '../../simulation/firewall/FirewallEngine.js'
 import { el, Panel } from './Panel.js'
+import { button, iconButton, statusBadge } from '../components.js'
 import { IamTab } from './IamTab.js'
 
 const FIELDS = [
@@ -48,15 +49,32 @@ export class SecurityConsole extends Panel {
       b.dataset.nav = ''
       b.dataset.focusKey = `tab:${id}`
       b.setAttribute('role', 'tab')
+      b.id = `console-tab-${id}`
+      b.setAttribute('aria-controls', `console-panel-${id}`)
       b.addEventListener('click', () => this.showTab(id))
       this.tabButtons[id] = b
       tabs.append(b)
     }
+    // ARIA tabs pattern: ←/→ move between tabs (and select them), Home/End jump.
+    tabs.addEventListener('keydown', (e) => {
+      const order = Object.keys(this.tabButtons).filter((id) => !this.tabButtons[id].disabled)
+      const i = order.indexOf(this.activeTab)
+      const next = e.code === 'ArrowRight' ? order[(i + 1) % order.length] : e.code === 'ArrowLeft' ? order[(i - 1 + order.length) % order.length] : null
+      if (!next) return
+      e.preventDefault()
+      e.stopPropagation()
+      this.showTab(next)
+      this.tabButtons[next].focus({ preventScroll: true })
+    })
     this.header.after(tabs)
     this.firewallPanel = el('div', 'console-tab-panel')
     this.firewallPanel.setAttribute('role', 'tabpanel')
+    this.firewallPanel.id = 'console-panel-firewall'
+    this.firewallPanel.setAttribute('aria-labelledby', 'console-tab-firewall')
     this.iamPanel = el('div', 'console-tab-panel')
     this.iamPanel.setAttribute('role', 'tabpanel')
+    this.iamPanel.id = 'console-panel-iam'
+    this.iamPanel.setAttribute('aria-labelledby', 'console-tab-iam')
     this.iamPanel.hidden = true
     this.activeTab = 'firewall'
 
@@ -66,15 +84,23 @@ export class SecurityConsole extends Panel {
     this.table = el('div', 'fw-rules')
     this.table.setAttribute('role', 'table')
     this.table.setAttribute('aria-label', 'Firewall rules, checked top to bottom')
+    // Progressive disclosure: beginners see Action · Port · Source and a plain sentence per rule; the
+    // Advanced toggle reveals the protocol and per-rule hit counts.
+    this.advanced = false
+    const presets = el('div', 'fw-tools')
+    presets.append(el('span', 'fw-tools__label', 'Start from:'))
+    for (const [key, preset] of Object.entries(PRESETS)) this._smallButton(preset.label, () => this._preset(key), presets)
     const tools = el('div', 'fw-tools')
     this.addRuleButton = this._smallButton('+ Add rule', () => this._add(), tools)
-    tools.append(el('span', 'fw-tools__sep', 'Presets:'))
-    for (const [key, preset] of Object.entries(PRESETS)) this._smallButton(preset.label, () => this._preset(key), tools)
+    this.advancedButton = button('Advanced', () => this.setAdvanced(!this.advanced), { size: 'sm', variant: 'ghost', focusKey: 'tool:advanced', title: 'Show protocol and hit counts' })
+    this.advancedButton.classList.add('fw-tools__toggle')
+    this.advancedButton.setAttribute('aria-pressed', 'false')
+    tools.append(this.advancedButton)
     this.feed = el('ul', 'fw-feed')
     this.feed.setAttribute('aria-label', 'Recent decisions')
     const feedSection = el('section', 'panel-section')
     feedSection.append(el('h2', 'panel-section__title', 'Recent decisions at the gate'), this.feed)
-    this.firewallPanel.append(el('p', 'iam-help', firewallHelp), this.score, this.alert, this.table, tools, feedSection, el('p', 'fw-note', SIMPLIFICATIONS))
+    this.firewallPanel.append(el('p', 'iam-help', firewallHelp), this.score, this.alert, presets, this.table, tools, feedSection, el('p', 'fw-note', SIMPLIFICATIONS))
     this.body.append(this.firewallPanel, this.iamPanel)
 
     const fKeys = (bindings.execute ?? []).map(keyLabel).join('/')
@@ -99,6 +125,14 @@ export class SecurityConsole extends Panel {
     return this.iamTab
   }
 
+  /** Beginner ⇄ advanced rule view. @param {boolean} on */
+  setAdvanced (on) {
+    this.advanced = on
+    this.table.classList.toggle('is-advanced', on)
+    this.advancedButton.setAttribute('aria-pressed', String(on))
+    this.advancedButton.querySelector('.fy-btn__label').textContent = on ? 'Advanced: on' : 'Advanced'
+  }
+
   /** @param {'firewall'|'iam'} id */
   showTab (id) {
     if (id === 'iam' && !this.iamTab) return
@@ -119,11 +153,12 @@ export class SecurityConsole extends Panel {
       const active = id === this.activeTab
       b.classList.toggle('is-active', active)
       b.setAttribute('aria-selected', String(active))
+      b.tabIndex = active ? 0 : -1
       b.disabled = id === 'iam' && !this.iamTab
     }
     this.firewallPanel.hidden = this.activeTab !== 'firewall'
     this.iamPanel.hidden = this.activeTab !== 'iam'
-    this.actionButton.querySelector('.menu-btn__label').textContent = this.activeTab === 'iam' ? 'Run access test' : 'Send test wave'
+    this.actionButton.querySelector('.fy-btn__label').textContent = this.activeTab === 'iam' ? 'Run access test' : 'Send test wave'
   }
 
   /** Rebuilds the rule rows (after any edit), keeping keyboard focus on the same control. */
@@ -151,11 +186,16 @@ export class SecurityConsole extends Panel {
       scoreItem('Attacks blocked', pct(s.blockedPct), s.blockedPct === null ? '' : s.blockedPct >= 90 ? 'good' : 'bad')
     )
     const open = this.firewall.rules.some((r) => r.action === 'ALLOW' && r.source === 'ANY' && r.port === 'ANY')
-    this.alert.textContent = s.breaches > 0
-      ? `⚠ ${s.breaches} attack${s.breaches === 1 ? '' : 's'} reached the protected app in the last minute.${open ? ' A rule allows anyone on any port.' : ''}`
-      : open ? '⚠ A rule allows anyone on any port: attackers will get through.' : ''
-    this.alert.hidden = !this.alert.textContent
-    this.feed.replaceChildren(...s.feed.map((f) => el('li', f.good ? 'is-good' : 'is-bad', `${f.good ? '✓' : '✗'} ${f.text}`)))
+    const alertText = s.breaches > 0
+      ? `${s.breaches} attack${s.breaches === 1 ? '' : 's'} reached the protected app in the last minute.${open ? ' A rule allows anyone on any port.' : ''}`
+      : open ? 'A rule allows anyone on any port: attackers will get through.' : ''
+    this.alert.replaceChildren(...(alertText ? [statusBadge('danger', 'Risk'), el('span', '', alertText)] : []))
+    this.alert.hidden = !alertText
+    this.feed.replaceChildren(...s.feed.map((f) => {
+      const li = el('li', f.good ? 'is-good' : 'is-bad')
+      li.append(statusBadge(f.good ? 'success' : 'danger', f.good ? 'Correct' : 'Problem'), el('span', '', f.text))
+      return li
+    }))
     if (!s.feed.length) this.feed.append(el('li', 'is-empty', 'Waiting for traffic… (Send test wave to see attacks right away.)'))
   }
 
@@ -203,33 +243,23 @@ export class SecurityConsole extends Panel {
     hits.dataset.hits = rule.id
     hits.title = 'Packets this rule decided'
     row.append(hits)
+    const sentence = el('span', 'fw-sentence', ruleSentence(rule))
     const n = this.firewall.rules.length
     this._iconButton(row, '↑', `Move rule ${i + 1} up`, `${rule.id}:up`, i === 0, () => this.firewall.move(rule.id, -1))
     this._iconButton(row, '↓', `Move rule ${i + 1} down`, `${rule.id}:down`, i === n - 1, () => this.firewall.move(rule.id, 1))
     this._iconButton(row, '✕', `Remove rule ${i + 1}`, `${rule.id}:remove`, false, () => this.firewall.remove(rule.id))
+    row.append(sentence)
     return row
   }
 
   /** @private */
   _iconButton (row, text, label, key, disabled, onClick) {
-    const b = el('button', 'fw-icon', text)
-    b.type = 'button'
-    b.dataset.nav = ''
-    b.dataset.focusKey = key
-    b.disabled = disabled
-    b.setAttribute('aria-label', label)
-    b.title = label
-    b.addEventListener('click', onClick)
-    row.append(b)
+    row.append(iconButton(text, label, onClick, { focusKey: key, disabled, variant: text === '✕' ? 'danger' : 'secondary' }))
   }
 
   /** @private */
   _smallButton (text, onClick, parent) {
-    const b = el('button', 'fw-btn', text)
-    b.type = 'button'
-    b.dataset.nav = ''
-    b.dataset.focusKey = `tool:${text}`
-    b.addEventListener('click', onClick)
+    const b = button(text, onClick, { size: 'sm', focusKey: `tool:${text}` })
     parent.append(b)
     return b
   }
@@ -266,12 +296,15 @@ export class SecurityConsole extends Panel {
 function rowHead () {
   const head = el('div', 'fw-row fw-row--head')
   head.setAttribute('role', 'row')
-  for (const h of ['#', 'Action', 'Protocol', 'Port', 'Source', 'Hits', '', '', '']) head.append(el('span', '', h))
+  for (const [h, cls] of [['#', ''], ['Action', ''], ['Protocol', 'fw-col-adv'], ['Port', ''], ['Source', ''], ['Hits', 'fw-col-adv'], ['', ''], ['', ''], ['', '']]) head.append(el('span', cls, h))
   return head
 }
 
 function scoreItem (label, value, kind) {
   const item = el('div', `fw-score__item${kind ? ' is-' + kind : ''}`)
-  item.append(el('span', 'fw-score__value', value), el('span', 'fw-score__label', label))
+  const top = el('div', 'fw-score__top')
+  top.append(el('span', 'fw-score__value', value))
+  if (kind) top.append(statusBadge(kind === 'good' ? 'success' : 'danger', kind === 'good' ? 'Good' : 'Needs work'))
+  item.append(top, el('span', 'fw-score__label', label))
   return item
 }

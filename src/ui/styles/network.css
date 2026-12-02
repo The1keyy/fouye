@@ -30,8 +30,8 @@
   border-bottom: inherit;
   transform: translateX(-50%) rotate(45deg);
 }
-.net-label__name { font-size: 0.78rem; font-weight: 650; color: var(--text); }
-.net-label__state { font: 600 0.68rem var(--mono); color: var(--text-dim); }
+.net-label__name { font-size: var(--fy-text-sm); font-weight: 650; color: var(--text); }
+.net-label__state { font: 600 var(--fy-text-sm) var(--fy-font-mono); color: var(--text-dim); }
 .net-label[data-look='serving'] { border-color: rgba(57, 245, 176, 0.6); }
 .net-label[data-look='serving'] .net-label__state { color: #39f5b0; }
 .net-label[data-look='idle'] { border-color: rgba(255, 179, 64, 0.6); }
@@ -44,22 +44,22 @@
 
 .net-legend {
   position: absolute;
-  right: 1.2rem;
-  bottom: 2.6rem; /* above the controls strip; clear of the first-steps box (top left) and the info card (top right) */
+  left: var(--fy-space-4);
+  top: 5.5rem; /* left, under the guide (compact while the network view is open); the right side belongs to the info card */
   width: 15.5rem;
   padding: 0.7rem 0.9rem;
   background: rgba(10, 16, 28, 0.84);
   border: 1px solid var(--panel-border);
   border-radius: 8px;
-  font-size: 0.78rem;
+  font-size: var(--fy-text-sm);
   color: var(--text);
 }
-.net-legend__title { margin: 0 0 0.45rem; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.net-legend__title { margin: 0 0 0.45rem; font-size: var(--fy-text-caption); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .net-legend ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.28rem; }
 .net-legend li { display: flex; align-items: center; gap: 0.5rem; }
 .net-legend__dot { width: 0.7rem; height: 0.7rem; border-radius: 2px; transform: rotate(45deg); box-shadow: 0 0 8px currentColor; flex: none; }
-.net-legend__note { margin: 0.5rem 0 0; color: var(--text-dim); font-size: 0.72rem; }
-.net-legend__hint { margin: 0.35rem 0 0; color: var(--text-dim); font: 0.7rem var(--mono); text-align: right; }
+.net-legend__note { margin: 0.5rem 0 0; color: var(--text-dim); font-size: var(--fy-text-sm); }
+.net-legend__hint { margin: 0.35rem 0 0; color: var(--text-dim); font: var(--fy-text-sm) var(--fy-font-mono); text-align: right; }
 
 /* Free Roam "first steps" checklist reuses the HUD objectives box (top left). */
 .hud-objectives li { margin: 0.12rem 0; }
@@ -67,9 +67,16 @@
   display: inline-block;
   min-width: 1.4em;
   padding: 0 0.3em;
-  font: 600 0.72rem/1.35 var(--mono);
+  font: 600 var(--fy-text-sm)/1.35 var(--fy-font-mono);
   text-align: center;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-bottom-width: 2px;
   border-radius: 4px;
 }
+
+/* 11B: grouped legend (two columns, shape + color + words) */
+.net-legend { width: auto; max-width: 30rem; }
+.net-legend__groups { display: grid; grid-template-columns: 1fr 1fr; gap: var(--fy-space-4); }
+.net-legend__group-title { margin: 0 0 var(--fy-space-1); font: 700 var(--fy-text-caption)/1.3 var(--fy-font-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fy-text-muted); }
+.net-legend__mark { display: inline-block; width: 1.1em; text-align: center; font-size: var(--fy-text-md); text-shadow: 0 0 6px currentColor; }
+.net-legend__hint { display: flex; align-items: center; justify-content: flex-end; gap: var(--fy-space-1); }

@@ -3,17 +3,18 @@
  * The canvas fills the window; #ui-root is a transparent overlay for HTML UI.
  */
 
+/* Legacy names bridged onto the design tokens (tokens.css, DESIGN_SYSTEM.md). New code uses --fy-* directly. */
 :root {
-  --bg: #05070d;
-  --text: #d7e3f4;
-  --text-dim: #7d8ba1;
-  --accent: #3ee6ff;
-  --danger: #ff5d6c;
-  --panel-bg: rgba(10, 16, 28, 0.82);
-  --panel-border: rgba(62, 230, 255, 0.25);
+  --bg: var(--fy-bg);
+  --text: var(--fy-text);
+  --text-dim: var(--fy-text-muted); /* was #7d8ba1 (5.2:1) → #a3b1c6 (≥ 8:1) */
+  --accent: var(--fy-accent);
+  --danger: var(--fy-danger);
+  --panel-bg: var(--fy-surface-1);
+  --panel-border: var(--fy-border);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --sans: var(--fy-font-sans);
+  --mono: var(--fy-font-mono);
 
   color-scheme: dark;
   font: 16px/1.5 var(--sans);
@@ -79,7 +80,7 @@ body {
 
 .fatal-error h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.25rem;
+  font-size: var(--fy-text-lg);
   color: var(--danger);
 }
 

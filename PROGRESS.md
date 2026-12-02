@@ -4,12 +4,12 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 11A — UI/UX audit and design system ✅ complete, **awaiting approval** (Phase 10 deferred) |
-| **Next task** | see the Phase 7 log below (updated after every subtask) |
-| **Next action** | Wait for approval of Phase 11A, the new key bindings (Z/X, T/G, V, N) and the Phase 10 numbering question; then 11B.1 (apply tokens) |
-| **Branch** | `phase-11a/ux-audit` (Phases 5–11A committed, fast-forwarded into `main` and pushed to GitHub `The1keyy/fouye`) |
+| **Current phase** | Phase 11B — Professional interface redesign ✅ complete (uncommitted; awaiting approval) |
+| **Next task** | see the Phase 11B log below (updated after every subtask) |
+| **Next action** | Wait for the user's approval of Phase 11B (and permission to commit/push); then start 11C.1 (world wayfinding: signs, floor chevrons, zone banner, waypoints) |
+| **Branch** | `phase-11b/ui-redesign` (11A committed `1ce74da`, on `main`, pushed) |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
-| **Last updated** | 2026-12-01 |
+| **Last updated** | 2026-12-02 |
 
 ### Phase overview
 | Phase | Name | Status |
@@ -24,12 +24,12 @@
 | 7 | Network traffic and Free Roam (M2 / MVP) | ✅ Done (approved 2026-12-02, committed) |
 | 8 | Firewall simulation | ✅ Done (committed; approval implied by the Phase 9 go-ahead) |
 | 9 | IAM simulation | ✅ Done (committed) |
-| 10 | Challenge mode, 3 levels (M3) | ⏸ Deferred (roadmap revision 2026-12-02; see TASKS.md) |
-| 11 | Audio | ⏸ Deferred (the user's "Phase 10 — Sound and Audio"; numbering to confirm) |
-| 11A | UI/UX audit and design system | ✅ Done (awaiting approval) |
-| 11B–11G | Redesign, signage, camera comfort, UMass Boston-inspired plaza, minimap/onboarding/accessibility, usability polish | ⏳ Planned (TASKS.md); 11B needs approval |
-| 12 | Polish and optimization | ⏳ Folded into 11A–11G by the roadmap revision |
-| 13 | Testing, deployment, submission (M4) | ⏳ Becomes the new Phase 12 |
+| 10 | Challenge mode, 3 levels (M3) | ⏸ Deferred — after 11G (not started) |
+| 11A | UI/UX audit and design system | ✅ Done (approved 2026-12-02) |
+| 11B | Professional interface redesign | 🔄 In progress |
+| 11C–11G | Signage/waypoints, camera Z/X/T/G/V, UMass Boston campus + Beacon monument, minimap (N)/onboarding/accessibility, usability polish | ⏳ Planned (TASKS.md) |
+| 12 | Audio (formerly numbered 11) | ⏸ Deferred — after Phase 10 (not started) |
+| 13 | Final optimization, testing, deployment, submission (M4; absorbs the old polish list) | ⏳ Last |
 
 ---
 
@@ -464,6 +464,14 @@ warnings/errors.
 - **11A.4 ✅ Master plan 11B–11G** in TASKS.md with acceptance criteria; decisions needing approval are marked
   (new keys Z/X zoom, T/G tilt, V overview, N full map; reference photos and the cloud core's fate for 11E).
 
+### Phase 11B — Professional interface redesign
+*(updated after every subtask)*
+- **11B.1 ✅ Design tokens applied** — every stylesheet (base, hud, panels, network, security, iam) now uses the 7-step type scale (73 size declarations migrated by rule: small uppercase labels → 12 px caption, < 15 px → 14 px, ≈ 16 px → 16, ≈ 18–22 → 20, ≈ 25 → 25) and token fonts; legacy variables (`--text`, `--text-dim`, `--accent`, `--panel-*`, `--sans/--mono`) bridged onto `--fy-*` in one place, so dim text went from #7d8ba1 to #a3b1c6; the two audit contrast failures fixed (controls strip at full opacity; IAM 'not allowed' cells use `--fy-text-subtle`); HUD key caps on the scale. *Measured in the browser* (new `t11measure` script: 7 screen states — menu, HUD with card + network view, Firewall tab, Identity tab, terminal, settings, controls guide — 407 text nodes, computed sizes, contrast against the composited real background): **before → after: distinct font sizes 21 → 5 (12, 14, 16, 20 + logo); smallest HUD text 9.7 px → 12 px (the 14 remaining sub-14 px HUD texts are all uppercase captions); text below 4.5 : 1: 57 → 0** (disabled controls and the gradient logo excluded, as WCAG allows); console layout verified at the larger sizes (screenshot). 277 tests, build OK.
+- **11B.2 ✅ Shared components** — `ui/components.js` + `styles/components.css`: **KeyCap** (the only key-hint style; HUD prompts, first steps, controls strip, controls guide, button hints), **Button** (primary/secondary/ghost/danger, 40 / 32 px) and **IconButton** (32 × 32), **StatusBadge** (shape + word + color; one vocabulary `STATUS_OF` mapping serving/idle/offline/failed, allowed/denied, granted/… onto success/warning/danger/neutral/info), **Chip** (✕ target 24 × 24), **caption**. **Notifications v2:** severity icon + short title + one line (all 11 messages rewritten ≤ 80 characters), max 2 visible (info/success make room before warnings), lifetimes by severity, `role=alert` for problems; **routine** confirmations (your own power switches) skip the pop-up and go to the new **Activity log** (pause menu, badges + time ago). Adopted in: Panel footers (hints like "S / Esc" → key caps), Security Console buttons/icon buttons, Identity tab (identity badges, job badges, policy chips with tones, buttons), resource card status, terminal discovery status. Obsolete per-screen styles removed. *Browser (dev):* 2 notifications max with icon/title/line; routine power-off not popped up but logged; screenshots of HUD, terminal, both console tabs, activity log; 0 warnings. 277 tests.
+- **11B.3 ✅ HUD redesign** — **ActionBar** (bottom center, replaces the prompt bar): the target's **name** + its verbs as KeyCap + verb (always = `Interactable.prompts()`), a **near-miss hint** when something is close but not targetable (`targeting.nearMiss`: "Turn toward the …", "Stand in front of the info terminal's screen", "Get closer to the …"), and 2.5 s **confirmations** of routine actions (✓ Done · Load Balancer powered off) instead of pop-ups. **Help strip** (bottom right, 2 rows): move/sprint/jump/camera/reset + the global verbs A network view, S security, F test request, Esc menu (only implemented keys); **toggle state** shown (A lights up while the network view is on). **Default HUD = 5 areas** (guide TL, counter TR, notifications BL, action bar BC, help strip BR); info card (D) and legend (A) on demand; **guide collapses to one line** ("First steps · 1/6") while the network view is open (progressive disclosure). **Legend** grouped into Web traffic / Firewall traffic (≤ 6 rows each, shape + color + words: ◆ normal, ▲ attack, ✕ blocked). **World labels never overlap** each other or HUD panels: `ui/labelLayout.js` (pure, greedy by distance: stack up to 2×, else hide; HUD panels as obstacles), used by the network view and the team name tags (K63); labels no smaller than 85 % (~12 px). *Tested:* 4 new unit tests (stacking/hiding, untouched anchors, near-miss reasons, obstacles) → 281. *Browser (dev), everything on at once (guide, counter, info card, legend, 2 notifications, action bar, strip) at **1280×720, 1366×768, 1920×1080: 0 HUD overlaps, 0 labels under panels, 0 label overlaps, action bar = prompts()**; near-miss hints and the power-off confirmation verified; 0 warnings. *Fixed during testing:* legend × info card / action bar and action bar × strip on short screens (legend moved left under a compact guide; action bar raised); world labels covering the info card (obstacles); a `{ ...DOMRect }` copy that would have produced empty obstacles (DOMRect fields are prototype getters).
+- **11B.4 ✅ Beginner-friendly consoles + progressive disclosure** — **Firewall tab:** "Start from:" presets first; **beginner view** by default shows Action · Port · Source + a **plain sentence per rule** (`ruleSentence`: "Block all traffic from the known-bad range.", "Allow HTTPS (port 443) over TCP from the public internet."); an **Advanced** toggle (`aria-pressed`) reveals the protocol and per-rule hit counts; scores carry Good / Needs work badges; the risk alert and every decision in the feed carry a badge (✓ Correct / ✕ Problem). **Identity tab:** access test on top, presets in their own "Start from:" row (same pattern), jobs and attach/detach first, the effective-permissions grid under **Details** (`aria-expanded`). **Tabs** follow the ARIA tabs pattern (roles, `aria-controls`, roving tabindex, ←/→). **Vault badge readers are interactables** ("Storage Vault badge reader · [E] Check access [W] Inspect"): E opens the console on the Identity tab with the access test preset to that door, the identity whose job needs it, and its action. *Tested:* +1 unit test (rule sentences) → 282. *Browser (dev):* beginner view 0 protocol selects / 0 hit counters + 2 sentences; Advanced 2 protocol selects + 3 counters (aria-pressed true); feed "✓ Correct" badges; → on the tabs selects Identity (focus stays on the tab), ← back; details toggle; badge reader at the Storage Vault → Identity tab, door vault0, Developer, storage:Write; **keyboard + mouse walkthroughs (t8console, t9console) pass** — t8console updated only for the intended changes (tabs now come first in focus order; buttons use the shared component class); 0 warnings.
+- ✅ **11B.5 Feedback, accessibility and review** — consistent success/warning/error feedback (StatusBadge + Notification v2 + Activity log), focus order and ARIA tabs checked; t11measure: 5 font sizes, smallest HUD text 12 px, 0 text below 4.5:1, 0 HUD overlaps at 1280/1366/1920, 0 label overlaps; full Phase 3–9 + 11B production regression passes with 0 console warnings (scripts updated only for intended UI changes); draw calls unchanged (hub 135); 60 FPS; 282 unit tests pass. Docs updated (ARCHITECTURE, DESIGN_SYSTEM, UI_UX_AUDIT §7). **Phase 11B complete, not committed — awaiting approval.**
+
 ---
 
 ## Known issues and limitations
@@ -532,7 +540,7 @@ warnings/errors.
 | K60 | On short screens (≤ 720 px tall) the console body scrolls a few lines (footer always visible) | Cosmetic | — |
 | K61 | Team avatars walk fixed waypoint paths and pass through the player and the dog (no character collision) | Low | Fine for ambient NPCs; revisit if it bothers playtesters (11G) |
 | K62 | IAM is simplified: trailing `*` wildcards only; no conditions, groups, permission boundaries or temporary sessions | By design (stated in the console) | — |
-| K63 | Name tags can overlap when two avatars stand at the same door | Cosmetic (sev 1) | Fix in 11B.3 (world-label overlap avoidance, with R3) |
+| K63 | Name tags can overlap when two avatars stand at the same door | Cosmetic (sev 1) | ✅ Fixed in 11B.3 (`labelLayout.js`: stack or hide; HUD panels as obstacles) |
 | K64 | The team only tries the doors its jobs need, so denials appear only after the player removes a needed policy, adds `NoDatabase`, or runs an access test | By design (sandbox) | The breach phase belongs to Level 3 (deferred Phase 10) |
 | K65 | Level 3 "stolen Intern credentials" breach and the Challenge-mode wiring of the consoles are not built | Deferred | Phase 10 (deferred by the roadmap revision) |
 
@@ -611,6 +619,9 @@ warnings/errors.
 | 2026-12-02 | InteractionSystem only emits events (`interact:use`, …); terminals/resources handle them | The system stays generic; Phase 8–9 consoles plug in the same way |
 | 2026-12-02 | Soft-knee bloom threshold (`smoothWidth` 0.6) | Pulsing glow modulates bloom smoothly instead of switching it on/off |
 | 2026-12-02 | Team avatars are lightweight instanced figures, not recolored `CharacterModel` copies (TASKS 9.3 wording) | Four sculpted player models would add ~150 draw calls with shadows (budget 150) and clone the player's signature look; the instanced rig costs 10 calls for the whole team |
+| 2026-12-02 | **Roadmap confirmed:** 11A–11G → Phase 10 Challenge Mode → Phase 12 Audio (renumbered from 11) → Phase 13 final optimization/testing/deployment (absorbs old 12 polish) | Removes the numbering conflict: "11" now means only the UI/UX milestones |
+| 2026-12-02 | **Approved keys** Z/X zoom, T/G tilt, V overview, N full map (built in 11D/11F) | Keyboard-first camera and map control; arrows/Space/QWER/ASDF unchanged; no WASD movement |
+| 2026-12-02 | **Hub = futuristic UMass Boston interpretation** (11E): Beacon-inspired blue monument with the floating cloud, "UMass Boston" lettering (user-approved exception to no-real-brands), circular plaza, signage | Central navigation landmark; references recorded in TASKS 11E |
 | 2026-12-02 | **Roadmap revised (user decision):** finish 8 → 9, defer "Phase 10", then 11A UI/UX audit + design system, 11B interface redesign, 11C arrows/signage/waypoints, 11D camera zoom/movement/comfort, 11E UMass Boston-inspired plaza + blue monument + landscape, 11F minimap/onboarding/accessibility, 11G usability testing + polish, return to Phase 10 when approved, Phase 12 final testing/deployment/submission | Open question recorded in TASKS.md: the user called Phase 10 "Sound and Audio", but TASKS numbers Challenge Mode as 10 and Audio as 11 — both treated as deferred until confirmed |
 
 ---

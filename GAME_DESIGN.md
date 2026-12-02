@@ -97,6 +97,16 @@ than straight movement. The character turns smoothly to face its direction of tr
 | `M` | Mute / unmute audio | press |
 | `C` | Reset camera behind the player | press |
 
+### 4.3b Camera and map keys (approved 2026-12-02; implemented in 11D / 11F)
+| Key | Action | Type |
+|---|---|---|
+| `Z` / `X` | Zoom camera in / out | hold |
+| `T` / `G` | Tilt camera up / down | hold |
+| `V` | Toggle elevated overview camera | press |
+| `N` | Toggle the full campus map | press |
+Arrows still move, Space jumps, QWER/ASDF keep their actions; WASD never moves. These keys appear in the
+controls guide and HUD hints only once they work (the game never advertises a dead key).
+
 ### 4.4 Optional mouse
 - Clicking the 3D view captures the mouse (pointer lock), and moving it orbits the camera. `Esc`
   releases it. Mouse look can be turned off in Settings.
@@ -332,7 +342,10 @@ footstep sounds (11.6), naming the dog.
 - **Main menu:** title over a slowly orbiting 3D camera of the campus, with Free Roam,
   Challenges (level select with stars and locks), **Controls guide**, Settings, Credits. The pause
   menu also links to the Controls guide.
-- **HUD:** context key prompts near interactables ("[E] Interact  [W] Inspect  [D] Info"), objectives panel (hold `Tab`; always-on summary in Challenge Mode),
+- **HUD (redesigned in 11B, DESIGN_SYSTEM §3):** five default areas — guide (top left), concepts counter (top right),
+  notifications (bottom left, at most 2), the **action bar** (bottom center: what you face, its verbs as key caps, a hint
+  when something is close but not usable, short confirmations of your own actions) and the help strip (bottom right,
+  movement + global verbs, toggles light up). On demand: info card (D), network view legend (A). Objectives panel (hold `Tab`; always-on summary in Challenge Mode),
   timer and metrics (uptime %, blocked %), discovery counter (Free Roam), subtle crosshair, and
   toast notifications.
 - **Panels:** Info Terminal, Inspect card (`W`), Resource info card (`D`), Security Console

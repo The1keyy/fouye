@@ -1,5 +1,6 @@
 import { resolveControls } from '../../content/controls.js'
 import { el, Panel } from './Panel.js'
+import { keyCap, statusBadge } from '../components.js'
 
 /**
  * Main menu (left column over the orbiting campus). Not closable with Esc.
@@ -27,6 +28,7 @@ export function createPauseMenu (actions) {
   panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
   panel.settingsButton = panel.addButton('Settings', actions.onSettings)
   panel.addButton('Glossary', actions.onGlossary, { hint: 'Cloud & security terms' })
+  panel.addButton('Activity log', actions.onActivity, { hint: 'Recent events' })
   panel.addButton('Quit to Menu', actions.onQuit)
   return panel
 }
@@ -58,7 +60,7 @@ export function createControlsGuide (ui, bindings) {
     const list = el('ul', 'controls-list')
     for (const control of group.controls) {
       const item = el('li', control.available ? '' : 'is-soon')
-      for (const key of control.keys) item.append(el('kbd', '', key))
+      for (const key of control.keys) item.append(keyCap(key))
       item.append(document.createTextNode(control.label))
       if (!control.available) item.append(el('span', 'soon', 'coming soon'))
       list.append(item)
@@ -85,6 +87,42 @@ export function createCreditsPanel (ui) {
   }
   backButton(panel, ui)
   return panel
+}
+
+/**
+ * Activity log: every notification of this session, newest first, including routine confirmations that
+ * didn't pop up (DESIGN_SYSTEM §4: routine results go to a log). Rebuilt each time it opens.
+ * @param {import('../UIManager.js').UIManager} ui
+ * @param {() => { kind: string, title: string, text: string, at: number }[]} getLog
+ */
+export function createActivityPanel (ui, getLog) {
+  const panel = new Panel({ id: 'activity', title: 'Activity log', subtitle: 'What happened recently, newest first.' })
+  const list = el('ul', 'activity-list')
+  panel.body.append(list)
+  const show = panel.show.bind(panel)
+  panel.show = () => {
+    const log = getLog()
+    list.replaceChildren()
+    if (!log.length) list.append(el('li', 'activity-list__empty', 'Nothing yet.'))
+    const now = Date.now()
+    for (const e of log) {
+      const li = el('li', `activity-list__item is-${e.kind}`)
+      li.append(statusBadge(e.kind, e.kind === 'danger' ? 'Problem' : e.kind === 'warning' ? 'Warning' : e.kind === 'success' ? 'Done' : 'Info'))
+      const body = el('span', 'activity-list__body')
+      body.append(el('strong', '', e.title || e.text))
+      if (e.title && e.text) body.append(el('span', 'activity-list__text', ' — ' + e.text))
+      li.append(body, el('span', 'activity-list__time', ago(now - e.at)))
+      list.append(li)
+    }
+    show()
+  }
+  backButton(panel, ui)
+  return panel
+}
+
+function ago (ms) {
+  const s = Math.round(ms / 1000)
+  return s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`
 }
 
 /**

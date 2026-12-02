@@ -1,12 +1,21 @@
 import { keyLabel, promptFor } from '../content/controls.js'
+import { keyCap, STATUS, statusBadge } from './components.js'
 import { el } from './panels/Panel.js'
+
+/** Default notification lifetimes by severity (s): problems stay longer than confirmations. */
+const LIFE = { info: 3.5, success: 4, warning: 6, danger: 6.5 }
+const LOG_SIZE = 30
+const CONFIRM_TIME = 2.5 // s a routine confirmation stays in the action bar
 
 /**
  * In-game heads-up display (HTML overlay). Visible only while playing (FREE_ROAM; CHALLENGE later).
  *
  *  - key prompts (bottom center): `showPrompt(id, [{ action, text }])` → "[E] Open console"; key labels
  *    come from the live bindings via content/controls.js, so rebinding updates them. Phase 6 uses this.
- *  - toasts (bottom left): `toast(text, { kind, duration })`, or emit 'hud:toast' { text, kind, duration }
+ *  - notifications (bottom left, max 2): `toast(text, { kind, title, duration, routine })`, or emit
+ *    'hud:toast' { title, text, kind, duration, routine }. Each has a severity icon, a short title and one
+ *    line. `routine` messages (results of the player's own action) skip the pop-up and only go to the
+ *    activity log (`log`, shown from the pause menu); 'hud:activity' lets the action bar confirm them.
  *  - crosshair (center): subtle; brighter while the mouse is captured for mouse look
  *  - objectives (top left): `setObjectives([{ text, done }])`, hidden when empty (Phase 10)
  *  - discovery counter (top right): "Concepts discovered 3/16" (Free Roam; 'terminal:discovered')
@@ -26,30 +35,47 @@ export class HUD {
     this.config = config
     this.toasts = []
     this.prompts = new Map()
+    /** Recent notifications, newest first (the pause menu's Activity log). */
+    this.log = []
 
     this.el = el('div', 'hud')
     this.el.hidden = true
     this.crosshair = el('div', 'hud-crosshair')
     this.objectives = el('section', 'hud-objectives')
     this.objectives.hidden = true
+    // ActionBar (bottom center, DESIGN_SYSTEM §4): what you're facing, the verbs that work on it right
+    // now, a near-miss hint, and brief confirmations of your own routine actions.
+    this.actionBar = el('div', 'hud-actionbar')
+    this.confirm = el('div', 'hud-actionbar__confirm')
+    this.confirm.hidden = true
+    this.targetName = el('div', 'hud-actionbar__target')
+    this.targetName.hidden = true
     this.promptBar = el('div', 'hud-prompts')
-    this.promptBar.setAttribute('aria-live', 'polite')
-    this.toastStack = el('div', 'hud-toasts')
-    this.toastStack.setAttribute('aria-live', 'polite')
+    this.hint = el('div', 'hud-actionbar__hint')
+    this.hint.hidden = true
+    this.actionBar.append(this.confirm, this.targetName, this.promptBar, this.hint)
+    this.actionBar.setAttribute('aria-live', 'polite')
+    this._confirmLife = 0
+    this.toastStack = el('div', 'hud-toasts') // each notification has role=status/alert (no double announcement)
     this.strip = buildControlsStrip(bindings)
     this.discovery = el('div', 'hud-discovery')
     this.discovery.hidden = true
     this.discovery.setAttribute('aria-live', 'polite')
     this.discoveryCount = el('strong', 'hud-discovery__count', '0/0')
     this.discovery.append(el('span', 'hud-discovery__label', 'Concepts discovered'), this.discoveryCount)
-    this.el.append(this.crosshair, this.objectives, this.discovery, this.promptBar, this.toastStack, this.strip)
+    this.el.append(this.crosshair, this.objectives, this.discovery, this.actionBar, this.toastStack, this.strip)
     root.append(this.el)
 
     this._offs = [
       events.on('state:changed', ({ to }) => this.setVisible(to === 'FREE_ROAM' || to === 'CHALLENGE')),
       events.on('input:pointerlock', ({ locked }) => this.el.classList.toggle('is-locked', locked)),
-      events.on('hud:toast', ({ text, kind, duration }) => this.toast(text, { kind, duration })),
-      events.on('terminal:discovered', ({ id, count, total }) => this.setDiscovery(count, total, id !== null))
+      events.on('hud:toast', ({ text, kind, duration, title, routine }) => this.toast(text, { kind, duration, title, routine })),
+      events.on('terminal:discovered', ({ id, count, total }) => this.setDiscovery(count, total, id !== null)),
+      events.on('network:view', ({ visible }) => {
+        this.setToggle('toggleNetworkView', visible)
+        // Progressive disclosure: the legend needs the left side, so the guide shrinks to one line.
+        this.objectives.classList.toggle('is-compact', visible)
+      })
     ]
   }
 
@@ -58,12 +84,14 @@ export class HUD {
   }
 
   /**
-   * Shows (or replaces) a group of key prompts.
-   * @param {string} id owner of the prompt group (e.g. the interactable's id)
+   * Shows (or replaces) the verbs for what the player is facing.
+   * @param {string} id owner of the prompt group (e.g. the interaction system)
    * @param {{ action: string, text: string }[]} entries
+   * @param {{ title?: string }} [opts] the target's name, shown above the verbs
    */
-  showPrompt (id, entries) {
-    this.prompts.set(id, entries)
+  showPrompt (id, entries, { title = '' } = {}) {
+    this.prompts.set(id, { entries, title })
+    this.setHint(null)
     this._renderPrompts()
   }
 
@@ -71,17 +99,49 @@ export class HUD {
     if (this.prompts.delete(id)) this._renderPrompts()
   }
 
+  /** Near-miss hint under the action bar ("Turn toward the Load Balancer"), or null to clear. */
+  setHint (text) {
+    if ((this.hint.textContent || null) === text) return
+    this.hint.textContent = text ?? ''
+    this.hint.hidden = !text
+  }
+
+  /** Marks a global toggle as on/off in the help strip (e.g. the network view). Audit X4. */
+  setToggle (action, on) {
+    this.strip.querySelector(`[data-action="${action}"]`)?.classList.toggle('is-on', on)
+  }
+
   /**
-   * Shows a short notification.
-   * @param {string} text
-   * @param {{ kind?: 'info'|'success'|'warning'|'danger', duration?: number }} [opts]
+   * Shows a notification (DESIGN_SYSTEM §4, Notification v2): severity icon + short title + one line.
+   * Max `config.maxToasts` visible; when full, the oldest info/success makes room before any warning.
+   * @param {string} text one line (≤ 80 characters)
+   * @param {{ kind?: 'info'|'success'|'warning'|'danger', title?: string, duration?: number, routine?: boolean }} [opts]
    */
-  toast (text, { kind = 'info', duration = this.config.toastDuration } = {}) {
-    const node = el('div', `hud-toast hud-toast--${kind}`, text)
+  toast (text, { kind = 'info', title = '', duration, routine = false } = {}) {
+    this.log.unshift({ kind, title, text, at: Date.now() })
+    if (this.log.length > LOG_SIZE) this.log.length = LOG_SIZE
+    this.events.emit('hud:activity', { kind, title, text, routine })
+    if (routine) {
+      // Your own action: confirm it briefly where you're looking (the action bar), no pop-up.
+      this.confirm.replaceChildren(statusBadge('success', 'Done'), el('span', '', title || text))
+      this.confirm.hidden = false
+      this._confirmLife = CONFIRM_TIME
+      return null
+    }
+    const node = el('div', `hud-toast hud-toast--${kind}`)
+    node.setAttribute('role', kind === 'danger' || kind === 'warning' ? 'alert' : 'status')
+    const icon = el('span', 'hud-toast__icon', STATUS[kind]?.icon ?? STATUS.info.icon)
+    icon.setAttribute('aria-hidden', 'true')
+    node.append(icon)
+    if (title) node.append(el('strong', 'hud-toast__title', title))
+    if (text) node.append(el('span', 'hud-toast__text', text))
     this.toastStack.append(node)
     requestAnimationFrame(() => node.classList.add('is-in'))
-    this.toasts.push({ node, life: duration })
-    while (this.toasts.length > this.config.maxToasts) this._removeToast(this.toasts[0])
+    this.toasts.push({ node, kind, life: duration ?? LIFE[kind] ?? this.config.toastDuration })
+    while (this.toasts.length > this.config.maxToasts) {
+      const calm = this.toasts.find((t) => t.kind === 'info' || t.kind === 'success')
+      this._removeToast(calm ?? this.toasts[0])
+    }
     return node
   }
 
@@ -93,12 +153,15 @@ export class HUD {
     this.objectives.replaceChildren()
     this.objectives.hidden = list.length === 0
     if (!list.length) return
-    this.objectives.append(el('h2', 'hud-objectives__title', title))
+    const done = list.filter((o) => o.done).length
+    const head = el('h2', 'hud-objectives__title', title)
+    head.append(el('span', 'hud-objectives__progress', ` · ${done}/${list.length}`))
+    this.objectives.append(head)
     const ul = el('ul')
     for (const o of list) {
       const li = el('li', o.done ? 'is-done' : '')
       const m = o.text.match(/^\[(.+?)\] (.*)$/)
-      if (m) li.append(el('kbd', '', m[1]), document.createTextNode(' ' + m[2]))
+      if (m) li.append(keyCap(m[1]), document.createTextNode(' ' + m[2]))
       else li.textContent = o.text
       ul.append(li)
     }
@@ -124,6 +187,10 @@ export class HUD {
 
   /** Ages toasts (frame-time based, so they also pause with the game loop's dt). */
   update (dt) {
+    if (this._confirmLife > 0) {
+      this._confirmLife -= dt
+      if (this._confirmLife <= 0) this.confirm.hidden = true
+    }
     for (const t of [...this.toasts]) {
       t.life -= dt
       if (t.life <= 0) this._removeToast(t)
@@ -146,11 +213,14 @@ export class HUD {
   /** @private */
   _renderPrompts () {
     this.promptBar.replaceChildren()
-    for (const entries of this.prompts.values()) {
+    const titles = [...this.prompts.values()].map((p) => p.title).filter(Boolean)
+    this.targetName.textContent = titles[0] ?? ''
+    this.targetName.hidden = !titles.length
+    for (const { entries } of this.prompts.values()) {
       for (const { action, text } of entries) {
         const [, keys, label] = promptFor(this.bindings, action, text).match(/^\[(.*)\] (.*)$/)
         const item = el('div', 'hud-prompt')
-        for (const k of keys.split('/')) item.append(el('kbd', '', k))
+        for (const k of keys.split('/')) item.append(keyCap(k))
         item.append(el('span', '', label))
         this.promptBar.append(item)
       }
@@ -158,20 +228,28 @@ export class HUD {
   }
 }
 
-/** Bottom-right reminder of the essential controls (labels from the bindings). */
+/**
+ * Bottom-right help strip (recognition over recall, audit X2): movement and camera on the first row, the
+ * global verbs that work anywhere on the second (network view, security console, test request, menu).
+ * Target-specific verbs (E/W/D) live in the action bar. Only implemented controls are listed.
+ */
 function buildControlsStrip (bindings) {
-  const strip = el('p', 'hud-strip')
+  const strip = el('div', 'hud-strip')
   const keys = (...actions) => [...new Set(actions.flatMap((a) => (bindings[a] ?? []).map(keyLabel)))]
-  for (const [actions, label] of [
-    [['moveForward', 'moveBack', 'moveLeft', 'moveRight'], 'move'],
-    [['sprint'], 'sprint'],
-    [['jump'], 'jump'],
-    [['cameraLeft', 'cameraRight'], 'camera'],
-    [['cameraReset'], 'reset'],
-    [['pause'], 'menu']
+  for (const [actions, label, row] of [
+    [['moveForward', 'moveBack', 'moveLeft', 'moveRight'], 'move', 1],
+    [['sprint'], 'sprint', 1],
+    [['jump'], 'jump', 1],
+    [['cameraLeft', 'cameraRight'], 'camera', 1],
+    [['cameraReset'], 'reset', 1],
+    [['toggleNetworkView'], 'network view', 2],
+    [['openSecurity'], 'security', 2],
+    [['execute'], 'test request', 2],
+    [['pause'], 'menu', 2]
   ]) {
-    const part = el('span', 'hud-strip__part')
-    for (const k of keys(...actions)) part.append(el('kbd', '', k))
+    const part = el('span', `hud-strip__part hud-strip__part--row${row}`)
+    part.dataset.action = actions[0]
+    for (const k of keys(...actions)) part.append(keyCap(k))
     part.append(document.createTextNode(' ' + label))
     strip.append(part)
   }

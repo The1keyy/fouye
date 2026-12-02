@@ -49,7 +49,7 @@ export class TrafficController {
     if (!p) return false
     this.probesSent++
     this.events.emit('traffic:probe', { id: p.id })
-    this.events.emit('hud:toast', { text: 'Test request sent from the internet. Follow the gold packet.', kind: 'info', duration: 3 })
+    this.events.emit('hud:toast', { title: 'Test request sent', text: 'Follow the gold packet from the internet.', kind: 'info', duration: 3 })
     this.events.emit('security:indicator', { state: 'traffic', duration: 1.5 })
     return true
   }
@@ -92,14 +92,14 @@ export class TrafficController {
     if (ok) {
       // The trace goes there and back; show the outward path once.
       const out = path.slice(0, path.indexOf('Database') + 1 || path.length)
-      this.events.emit('hud:toast', { text: `✓ Test request answered in ${seconds.toFixed(1)} s: ${out.join(' → ')} → back to the user.`, kind: 'success', duration: 6 })
+      this.events.emit('hud:toast', { title: `Answered in ${seconds.toFixed(1)} s`, text: out.join(' → '), kind: 'success', duration: 6 })
       this.events.emit('security:indicator', { state: 'secure', duration: 2 })
       return
     }
     const why = reason === 'no healthy servers'
       ? 'no web server is online'
       : reason === 'overloaded' ? 'the server was overloaded and dropped it' : `it is ${reason}`
-    this.events.emit('hud:toast', { text: `✗ Test request blocked at the ${LABELS[blockedAt] ?? blockedAt}: ${why}. Path: ${path.join(' → ')}.`, kind: 'danger', duration: 6 })
+    this.events.emit('hud:toast', { title: `Blocked at the ${LABELS[blockedAt] ?? blockedAt}`, text: `${why[0].toUpperCase()}${why.slice(1)}.`, kind: 'danger', duration: 6 })
     this.events.emit('security:indicator', { state: 'threat', duration: 2 })
   }
 }

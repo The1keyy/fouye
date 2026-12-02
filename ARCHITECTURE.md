@@ -136,16 +136,19 @@ fouye/
     │
     ├── ui/
     │   ├── UIManager.js       # panel stack, Esc handling, input gating, pointer-lock handoff
-    │   ├── HUD.js             # key prompts, toasts, crosshair, objectives slot, controls strip
+    │   ├── HUD.js             # 5 default areas: guide (TL, compact while A), counter (TR), notifications v2 (BL, max 2,
+    │   │                      #   routine → Activity log), ActionBar (BC: target, verbs, near-miss hint, confirmations), help strip (BR)
+    │   ├── components.js      # KeyCap, Button, IconButton, StatusBadge (+ STATUS_OF vocabulary), Chip, caption (11B)
+    │   ├── labelLayout.js     # non-overlapping world labels (greedy stack/hide, HUD panels as obstacles), pure
     │   ├── LoadingScreen.js   # drives the BOOT loading screen (markup + critical CSS in index.html)
     │   ├── ResourceCard.js    # live resource info card (D), part of the HUD
-    │   ├── NetworkOverlay.js  # network view (A): node labels projected from 3D + packet legend
+    │   ├── NetworkOverlay.js  # network view (A): node labels projected from 3D (overlap-free) + grouped legend
     │   ├── panels/            # Panel.js (base dialog), menus.js (main, pause, challenges, controls,
     │   │                      # credits, glossary), SettingsPanel.js, InspectPanel.js (W),
     │   │                      # TerminalPanel.js (E on a terminal), SecurityConsole.js (S: tabs Firewall /
     │   │                      # Identity & access), IamTab.js; later Results
     │   ├── NameTags.js        # HTML tags projected above the team's avatars (role + last result)
-    │   └── styles/            # tokens.css (design tokens, see DESIGN_SYSTEM.md), base.css, hud.css, panels.css,
+    │   └── styles/            # tokens.css (design tokens, see DESIGN_SYSTEM.md), components.css, base.css, hud.css, panels.css,
     │                          # network.css, security.css, iam.css
     │
     ├── content/               # educational text and definitions (data only)

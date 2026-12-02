@@ -51,7 +51,7 @@
 
 .panel__title {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--fy-text-lg);
   font-weight: 650;
   letter-spacing: 0.04em;
   color: var(--text);
@@ -60,7 +60,7 @@
 .panel__subtitle {
   margin: 0.3rem 0 0;
   color: var(--text-dim);
-  font-size: 0.9rem;
+  font-size: var(--fy-text-sm);
 }
 
 .panel__body { display: grid; gap: 0.55rem; }
@@ -75,7 +75,7 @@
   gap: 1rem;
   width: 100%;
   padding: 0.78rem 1rem;
-  font: 600 1rem/1.2 var(--sans);
+  font: 600 var(--fy-text-md)/1.2 var(--fy-font-sans);
   letter-spacing: 0.03em;
   color: var(--text);
   text-align: left;
@@ -108,7 +108,7 @@
 }
 
 .menu-btn__hint {
-  font-size: 0.75rem;
+  font-size: var(--fy-text-sm);
   font-weight: 500;
   color: var(--text-dim);
   letter-spacing: 0.02em;
@@ -133,14 +133,14 @@
 .menu-brand__tag {
   margin: 0.6rem 0 0;
   color: var(--text-dim);
-  font-size: 0.95rem;
+  font-size: var(--fy-text-md);
   letter-spacing: 0.05em;
 }
 
 .menu-footnote {
   margin-top: 1.4rem;
   color: var(--text-dim);
-  font-size: 0.78rem;
+  font-size: var(--fy-text-sm);
 }
 
 /* ---- Content blocks (guides, credits, settings) ---- */
@@ -148,14 +148,14 @@
 
 .panel-section__title {
   margin: 0 0 0.45rem;
-  font-size: 0.72rem;
+  font-size: var(--fy-text-caption);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent);
 }
 
-.panel-text { margin: 0; color: var(--text-dim); font-size: 0.9rem; line-height: 1.55; }
+.panel-text { margin: 0; color: var(--text-dim); font-size: var(--fy-text-sm); line-height: 1.55; }
 
 .controls-grid {
   display: grid;
@@ -169,7 +169,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.88rem;
+  font-size: var(--fy-text-sm);
   color: var(--text);
 }
 
@@ -177,7 +177,7 @@
 
 .controls-list .soon {
   margin-left: auto;
-  font-size: 0.68rem;
+  font-size: var(--fy-text-caption);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(255, 196, 74, 0.85);
@@ -187,7 +187,7 @@
   display: inline-block;
   min-width: 1.75em;
   padding: 0.08em 0.42em;
-  font: 600 0.78rem/1.4 var(--mono);
+  font: 600 var(--fy-text-sm)/1.4 var(--fy-font-mono);
   text-align: center;
   color: var(--text);
   background: rgba(255, 255, 255, 0.07);
@@ -218,8 +218,8 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.setting__label { font-size: 0.92rem; }
-.setting__value { font: 600 0.82rem var(--mono); color: var(--accent); min-width: 3.5rem; text-align: right; }
+.setting__label { font-size: var(--fy-text-sm); }
+.setting__value { font: 600 var(--fy-text-sm) var(--fy-font-mono); color: var(--accent); min-width: 3.5rem; text-align: right; }
 
 .setting input[type='range'] {
   grid-column: 1 / -1;
@@ -230,7 +230,7 @@
 .setting input[type='checkbox'] { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
 
 .setting select {
-  font: 600 0.85rem var(--sans);
+  font: 600 var(--fy-text-sm) var(--fy-font-sans);
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -253,7 +253,7 @@
 /* The controls guide: four groups side by side on laptop screens and up. */
 .panel--wide { width: min(96vw, 72rem); }
 .panel--wide .controls-grid { grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: 1rem 1.4rem; }
-.panel--wide .controls-list li { font-size: 0.84rem; line-height: 1.3; }
+.panel--wide .controls-list li { font-size: var(--fy-text-sm); line-height: 1.3; }
 
 /* ---- Inspect card (W): docked right so the framed object stays visible ---- */
 .panel-backdrop--inspect {
@@ -262,9 +262,9 @@
   background: linear-gradient(270deg, rgba(3, 5, 12, 0.6) 0%, rgba(3, 5, 12, 0.15) 40%, rgba(3, 5, 12, 0) 60%);
 }
 .panel--inspect { width: min(90vw, 25rem); border-left: 3px solid var(--zone, var(--accent)); }
-.panel--inspect .panel__subtitle { font: 600 0.75rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--zone, var(--accent)); }
-.panel--inspect .panel-text { color: var(--text); font-size: 0.95rem; }
-.inspect-hint { margin: 0.4rem 0 0; font: 0.8rem var(--mono); color: var(--text-dim); }
+.panel--inspect .panel__subtitle { font: 600 var(--fy-text-caption) var(--fy-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--zone, var(--accent)); }
+.panel--inspect .panel-text { color: var(--text); font-size: var(--fy-text-md); }
+.inspect-hint { margin: 0.4rem 0 0; font: var(--fy-text-sm) var(--fy-font-mono); color: var(--text-dim); }
 
 /* Zone accent colors for cards (GAME_DESIGN §8: color carries meaning). */
 [data-zone='hub'] { --zone: #39f5b0; }
@@ -275,16 +275,21 @@
 
 /* ---- Info terminal panel (E) ---- */
 .panel--terminal { width: min(92vw, 34rem); border-top: 3px solid var(--zone, var(--accent)); }
-.panel--terminal .panel__subtitle { font: 600 0.75rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--zone, var(--accent)); }
-.terminal-status { margin: 0 0 0.2rem; font: 600 0.8rem var(--mono); color: var(--text-dim); }
+.panel--terminal .panel__subtitle { font: 600 var(--fy-text-caption) var(--fy-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--zone, var(--accent)); }
+.terminal-status { margin: 0 0 0.2rem; font: 600 var(--fy-text-sm) var(--fy-font-mono); color: var(--text-dim); }
 .terminal-status.is-new { color: #39f5b0; }
-.terminal-text { color: var(--text); font-size: 0.98rem; line-height: 1.6; }
+.terminal-text { color: var(--text); font-size: var(--fy-text-md); line-height: 1.6; }
 
 /* Term lists (terminal panel + glossary). */
-.term-list { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; font-size: 0.88rem; }
+.term-list { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; font-size: var(--fy-text-sm); }
 .term-list dt { font-weight: 650; color: var(--zone, var(--accent)); }
 .term-list dd { margin: 0; color: var(--text-dim); }
 .term-list--glossary { max-height: 58vh; overflow: auto; padding-right: 0.4rem; }
-.term-source { color: rgba(125, 139, 161, 0.7); font-size: 0.78rem; }
-.panel-subtle { margin: 0 0 0.6rem; color: var(--text-dim); font-size: 0.8rem; }
+.term-source { color: rgba(125, 139, 161, 0.7); font-size: var(--fy-text-sm); }
+.panel-subtle { margin: 0 0 0.6rem; color: var(--text-dim); font-size: var(--fy-text-sm); }
 @media (max-width: 40rem) { .term-list { grid-template-columns: 1fr; } }
+
+/* 11B: terminal discovery status = StatusBadge + count */
+.terminal-status { display: flex; align-items: center; gap: var(--fy-space-2); font-family: var(--fy-font-sans); }
+.terminal-status__text { color: var(--fy-text-muted); font-size: var(--fy-text-sm); }
+.panel__footer { align-items: center; }

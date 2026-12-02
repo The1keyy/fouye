@@ -112,3 +112,10 @@ test('12. the firewall judges headers, not intent: an attack that looks like all
   const rules = [R('ALLOW', 'TCP', 22, 'ADMIN_OFFICE', 'admin'), R('DENY', 'ANY', 'ANY', 'ANY', 'rest')]
   assert.equal(evaluate(rules, { ...adminSsh, malicious: true }).action, 'ALLOW')
 })
+
+test('13. beginner rule sentences read naturally', async () => {
+  const { ruleSentence } = await import('../src/content/firewall.js')
+  assert.equal(ruleSentence({ action: 'ALLOW', protocol: 'TCP', port: 443, source: 'INTERNET' }), 'Allow HTTPS (port 443) over TCP from the public internet.')
+  assert.equal(ruleSentence({ action: 'DENY', protocol: 'ANY', port: 'ANY', source: 'BAD_RANGE' }), 'Block all traffic from the known-bad range.')
+  assert.equal(ruleSentence({ action: 'ALLOW', protocol: 'ANY', port: 22, source: 'ADMIN_OFFICE' }), 'Allow SSH (port 22) from the admin office.')
+})

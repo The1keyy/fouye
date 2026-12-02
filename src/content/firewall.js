@@ -42,9 +42,23 @@ export const SANDBOX_START = 'open'
 export const SIMPLIFICATIONS = 'Simplified for learning: real firewalls match IP address ranges (such as 203.0.113.0/24) rather than named groups, and some cloud firewalls only have allow rules. Replies to allowed requests return automatically (a "stateful" firewall).'
 
 /** One-time hint the first time the player approaches the gate while it's wide open (Free Roam). */
-export const OPEN_GATE_HINT = 'This firewall lets anyone in on any port, and attacks are reaching the app. Press S (or E at the gate) to fix the rules.'
+export const OPEN_GATE_HINT = { title: 'Firewall wide open', text: 'Anyone gets in on any port. Press S to fix the rules.' }
 
 export const CONSOLE_HELP = 'Rules are checked from top to bottom. The first rule that matches a packet decides; anything no rule matches is denied.'
+
+const PORT_WORDS = { 22: 'SSH (port 22)', 80: 'HTTP (port 80)', 443: 'HTTPS (port 443)', 3306: 'the database port (3306)' }
+const SOURCE_WORDS = { INTERNET: 'from the public internet', ADMIN_OFFICE: 'from the admin office', BAD_RANGE: 'from the known-bad range', ANY: 'from anyone' }
+
+/**
+ * A rule as one plain sentence for beginners, e.g. "Allow HTTPS (port 443) from the public internet."
+ * The protocol is mentioned only when it narrows the rule (TCP/UDP).
+ */
+export function ruleSentence (rule) {
+  const verb = rule.action === 'ALLOW' ? 'Allow' : 'Block'
+  const what = rule.port === 'ANY' ? 'all traffic' : PORT_WORDS[rule.port] ?? `port ${rule.port}`
+  const proto = rule.protocol === 'ANY' ? '' : ` over ${rule.protocol}`
+  return `${verb} ${what}${proto} ${SOURCE_WORDS[rule.source] ?? ''}.`
+}
 
 /** Human description of a rule, e.g. "Deny · Any protocol · Any port · Known-bad range". */
 export function describeRule (rule) {

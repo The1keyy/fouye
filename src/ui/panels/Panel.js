@@ -1,3 +1,5 @@
+import { button as makeButton } from '../components.js'
+
 /**
  * Base class for HTML/CSS overlay panels (main menu, pause, settings, guides…).
  *
@@ -76,12 +78,19 @@ export class Panel {
   }
 
   /**
-   * Adds a large menu button.
+   * Adds a button. In the footer it is a standard Button whose `hint` ("S / Esc") becomes key caps; in the
+   * body it is a large menu-list button with a text hint ("Explore the campus").
    * @param {string} label
    * @param {() => void} onClick
    * @param {{ primary?: boolean, hint?: string, disabled?: boolean, parent?: HTMLElement }} [opts]
    */
   addButton (label, onClick, { primary = false, hint = '', disabled = false, parent = this.body } = {}) {
+    if (parent === this.footer) {
+      const b = makeButton(label, onClick, { variant: primary ? 'primary' : 'secondary', keys: hint ? hint.split(/\s*\/\s*/) : [] })
+      b.disabled = disabled
+      parent.append(b)
+      return b
+    }
     const button = el('button', `menu-btn${primary ? ' menu-btn--primary' : ''}`)
     button.type = 'button'
     button.dataset.nav = ''

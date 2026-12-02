@@ -172,7 +172,9 @@ export class InfrastructureController {
     if (this._debugView) this._debugView[id] = to
     const name = INFRASTRUCTURE[id].name
     const text = to === 'offline' ? `${name} powered off` : to === 'failed' ? `${name} failed` : `${name} back online`
-    this.events.emit('hud:toast', { text, kind: to === 'online' ? 'success' : to === 'failed' ? 'danger' : 'warning' })
+    // Switching power is the player's own action: confirm it in the action bar + log (routine), but a
+    // failure is news: show it.
+    this.events.emit('hud:toast', { title: text, text: to === 'failed' ? 'Restart it with E.' : '', kind: to === 'online' ? 'success' : to === 'failed' ? 'danger' : 'warning', routine: to !== 'failed' })
     this.events.emit('infra:stateChanged', { id, from, to })
     this._refreshTimer = 0
   }

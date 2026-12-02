@@ -8,32 +8,28 @@ acceptance criterion (AC) holds **and** the definition of done in `CLAUDE.md` is
 - 🟢 **M1 — Walkable world** (end of Phase 4): the character explores a lit, collidable campus.
 - 🟡 **M2 — Playable Free Roam / MVP** (end of Phase 7): menu, HUD, interactables, live traffic.
 - 🟠 **M3 — Feature complete** (end of Phase 10): firewall, IAM, all 3 challenge levels.
-- 🔵 **M4 — Submission ready** (end of Phase 13): audio, polish, optimized, deployed, documented.
+- 🔵 **M4 — Submission ready** (end of Phase 13): redesigned UI (11A–11G), challenge levels (10), audio (12), optimized, deployed, documented.
 
 Effort estimates are in **sessions** (about 2–3 hours of focused work each).
 
-### Roadmap revision (user decision, 2026-12-02)
-Remaining order: **Phase 8 → Phase 9 → skip "Phase 10" for now → Phase 11A–11G → return to Phase 10 when
-approved → Phase 12 (final testing, deployment, submission).**
+### Roadmap (user decisions 2026-12-02, confirmed)
+Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode) → Phase 12 (Audio) → Phase 13
+(final optimization, testing, deployment, submission).** Phases 10 and 12 are **deferred, not started, not complete**.
 
-| New phase | Content |
-|---|---|
-| 11A | UI/UX audit and design system |
-| 11B | Professional interface redesign |
-| 11C | Directional arrows, signage, and waypoints |
-| 11D | Camera zoom, movement, and player comfort |
-| 11E | UMass Boston-inspired plaza, blue monument, and campus landscape |
-| 11F | Minimap, onboarding, and accessibility |
-| 11G | Usability testing and visual polish |
-| 10 (deferred) | Returned to when approved — **not completed** |
-| 12 | Final testing, deployment, and submission |
+| Phase | Content | Status |
+|---|---|---|
+| 11A | UI/UX audit and design system | ✅ |
+| 11B | Professional interface redesign | approved, in progress |
+| 11C | Directional arrows, signage, and waypoints | planned |
+| 11D | Camera zoom, tilt, overview, movement, comfort (keys Z/X/T/G/V approved) | planned |
+| 11E | UMass Boston campus interpretation: Beacon-inspired blue monument with the floating cloud, circular plaza, landscape | planned |
+| 11F | Minimap + full campus map (key N approved), onboarding, accessibility | planned |
+| 11G | Usability testing and visual polish | planned |
+| 10 | Challenge Mode, 3 levels | ⏸ deferred |
+| 12 | Audio (formerly numbered 11) | ⏸ deferred |
+| 13 | Final optimization, testing, deployment, submission (absorbs the former Phase 12 polish list) | planned |
 
-⚠️ **Numbering to confirm:** the user's message calls the deferred Phase 10 "Sound and Audio". In this file
-Phase 10 is *Challenge Mode (3 levels)* and Phase 11 is *Audio*; Phases 12–13 are *Polish* and *Testing/
-deployment*. Until the user confirms, both Challenge Mode (old 10) and Audio (old 11) are treated as
-deferred (not started, not complete); old 12 polish items fold into 11A–11G; old 13 becomes the new Phase 12.
-Detailed subtasks for 11A–11G will be written when Phase 11A is approved. The original phase sections below
-are kept unchanged for reference.
+"Phase 11" now means only the UI/UX redesign milestones 11A–11G; audio is Phase 12.
 
 ---
 
@@ -307,7 +303,7 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 
 ---
 
-## Phase 11 — UX redesign (roadmap revision 2026-12-02; runs before the deferred Phase 10)
+## Phase 11 — UI/UX redesign, milestones 11A–11G (runs before the deferred Phases 10 and 12)
 Goal: a first-time player always knows where they are, where to go, what each thing does and which keys
 work, in a cohesive, readable, accessible interface. Specs: `UI_UX_AUDIT.md` (findings, IDs) and
 `DESIGN_SYSTEM.md` (tokens, components, layout). Every sub-phase keeps all gameplay systems, the approved
@@ -329,25 +325,31 @@ browser regression before it is marked done. Stop for approval after each sub-ph
   - **AC:** build, 277 tests and a load smoke test pass; no selector reads the tokens yet ✅
 - [x] **11A.4 Master plan 11B–11G** with acceptance criteria (this section) ✅
 
-### Phase 11B — Professional interface redesign
-- [ ] **11B.1 Apply tokens** to base, hud, panels, network, security, iam styles: 7-step type scale, muted text
-  `#a3b1c6`, spacing grid, radii, one accent rule (cards: left border in zone color)
+### Phase 11B — Professional interface redesign (approved 2026-12-02)
+Substantial, professional and noticeably easier to use; usability over decoration (DESIGN_SYSTEM principles).
+- [x] **11B.1 Apply the design tokens** to every stylesheet (base, hud, panels, network, security, iam, loading):
+  7-step type scale, new text colors, 4-pt spacing, radii, one accent rule (cards: left border in zone color)
   - **AC:** ≤ 7 font sizes in all stylesheets; no HUD text < 14 px (captions 12 px uppercase only); all text
     ≥ 4.5 : 1 and UI parts ≥ 3 : 1 (script-measured) [R1, R2, D1, D4]
-- [ ] **11B.2 Shared components:** KeyCap (only key-hint style), StatusBadge (shape + word + color, used by
-  infrastructure, firewall and IAM), Button/IconButton sizes (≥ 32 px; never < 24 px), Chip ✕ ≥ 24 px,
-  Notification v2 (severity icon + ≤ 6-word title, max 2 visible, status trivia goes to a log)
-  - **AC:** one component per concept (no duplicate styles); toasts ≤ 80 characters [D2, D3, A6, L2]
-- [ ] **11B.3 HUD layout** per DESIGN_SYSTEM §3 + **ActionBar**: shows every verb available for the current target
-  (dims unavailable ones) and a "face it / get closer" hint on near-miss; default HUD ≤ 5 regions; legend
-  grouped (≤ 6 rows per group, shape per type); world-label overlap avoidance (also K63)
-  - **AC:** in the 10 reference screenshots no two HUD regions overlap at 1280×720, 1366×768, 1920×1080;
-    the action bar matches `Interactable.prompts()` exactly [L1, L3, X1, X2, X4, R3]
-- [ ] **11B.4 Consoles:** beginner view by default (Firewall: action/port/source + presets; Advanced shows
-  protocol and hit counts; IAM: jobs + attach/detach first, grid under "Details"); pinned one-line guidance;
-  badge readers become interactables that open the Identity tab [L4, I3]
-  - **AC:** keyboard-only and mouse-only walkthroughs still pass (t8console, t9console updated); every
-    existing console capability is still reachable
+- [x] **11B.2 Shared components** (`ui/components.js` + `styles/components.css`): KeyCap (the only key-hint style),
+  Button / IconButton (≥ 32 px; never < 24 px), StatusBadge (shape + word + color, one vocabulary for
+  infrastructure, firewall and IAM), Chip (✕ ≥ 24 px), Notification v2 (severity icon + short title + one line,
+  max 2 visible, routine status changes go to an activity log)
+  - **AC:** one component per concept, used everywhere it applies; toasts ≤ 80 characters [D2, D3, A6, L2]
+- [x] **11B.3 HUD redesign:** DESIGN_SYSTEM §3 safe zones, ≤ 5 default information areas; **contextual ActionBar**
+  (every verb for the current target as KeyCap + verb, near-miss hint "Face it" / "Get closer"); help strip
+  shows only implemented keys; grouped legend; world-label overlap avoidance (also K63); visible toggle states
+  - **AC:** no overlapping HUD regions at 1280×720, 1366×768, 1920×1080; the action bar always equals
+    `Interactable.prompts()`; labels never overlap [L1, L3, X1, X2, X4, R3]
+- [x] **11B.4 Beginner-friendly consoles + progressive disclosure:** Firewall beginner view (action · port · source,
+  plain-language rule sentences, presets first; "Advanced" reveals protocol + hit counts); IAM view leads with
+  jobs and attach/detach, grid under "Details"; one-line guidance pinned; tabs follow the ARIA tabs pattern
+  (←/→); **vault badge readers become interactables** that open the Identity tab for that door [L4, I3]
+  - **AC:** every existing console capability still reachable; keyboard-only and mouse-only walkthroughs pass
+- [x] **11B.5 Feedback, accessibility and review:** consistent success / warning / error feedback (StatusBadge +
+  Notification); focus order and visible focus everywhere; ARIA live regions announce on change only; full
+  browser regression + screenshots at three sizes + contrast/size script
+  - **AC:** all Phase 3–9 regressions pass on the production build; 60 FPS; draw calls unchanged (UI is HTML)
 
 ### Phase 11C — Directional arrows, signage and waypoints
 - [ ] **11C.1 World text** (canvas-texture generator, no font downloads, excluded from strong bloom, batched):
@@ -365,33 +367,45 @@ browser regression before it is marked done. Stop for approval after each sub-ph
     draw calls ≤ 150 everywhere
 
 ### Phase 11D — Camera zoom, movement and player comfort
-- [ ] **11D.1 Keyboard zoom** (proposed **Z** in / **X** out, hold; *needs approval: new bindings*) with presets
+- [ ] **11D.1 Keyboard zoom** — **Z** zoom in / **X** zoom out (hold; *approved 2026-12-02*) with presets
   (close / default / far), range 2.5–14 m, persisted default distance [C1]
-- [ ] **11D.2 Keyboard tilt** (proposed **T** up / **G** down; *needs approval*) [C2]
+- [ ] **11D.2 Keyboard tilt** — **T** tilt up / **G** tilt down (*approved*) [C2]
 - [ ] **11D.3 Smarter camera collision:** multi-ray / short sphere cast; fade occluding walls instead of pulling
   closer than ~1.6 m [C3]
-- [ ] **11D.4 Overview view** (proposed hold **V**; *needs approval*): smooth rise to a high orientation view [C4]
+- [ ] **11D.4 Overview view** — **V** toggles an elevated overview camera (*approved*): smooth rise / return [C4]
+  - Controls rule for all new keys: arrows move, Space jumps, QWER/ASDF unchanged, never WASD movement;
+    every new key appears in the controls guide, contextual hints and the HUD help strip; no conflict with
+    text fields (InputManager already ignores typing targets), menus (gameplay input is off in panels) or
+    existing actions (Z X T G V N are currently unbound)
 - [ ] **11D.5 Comfort settings:** FOV, camera smoothing, invert X, camera shake off; optional "always sprint" [C5]
   - **AC (11D):** keyboard-only players can zoom, tilt and get an overview; no forced camera turn > 90°/s; all
     camera settings persist; t4/tctl regressions pass
 
-### Phase 11E — UMass Boston-inspired plaza, blue monument and campus landscape
-- [ ] **11E.1 Design brief** from the user's reference photos (*needs the photos*): proportions, materials, the
-  monument's silhouette; decide the cloud core's fate (keep beside the monument / integrate / move) — *needs approval*.
-  Constraint: inspiration only — no university name, seal, logo, wordmark or mascot in the game.
-- [ ] **11E.2 Hub plaza redesign:** paving pattern, seating, lamp posts, planters/trees, plaza edge; keeps the
-  network anchors, terminals and colliders working
-- [ ] **11E.3 Blue monument:** tall low-poly landmark with emissive accents, visible from every zone (the global
-  landmark of the wayfinding system)
-- [ ] **11E.4 Landscape:** lawns, tree groves, walkways, a harbor-like water edge (cheap shader), consistent
-  with the night palette
-  - **AC (11E):** the monument is visible from each zone's entrance; hub ≤ 150 draw calls (static batching /
-    instancing); 60 FPS at 1080p; t4 collision/stairs/boundary tests pass; no gameplay node moved without its
-    anchor
+### Phase 11E — UMass Boston campus interpretation: Beacon monument, plaza and landscape
+User requirements (2026-12-02): the hub becomes a **recognizable, futuristic interpretation of the UMass Boston
+campus** — not an exact reconstruction. References (inspiration for modern academic buildings, glass facades,
+brick, blue signage, landscaped walkways, open plazas, waterfront): UMass Boston Quad
+(https://www.umb.edu/campus-life/quad/), University Hall (https://www.umb.edu/campus-planning/projects/university-hall/),
+Harborwalk (https://www.umb.edu/campus-planning/projects/harborwalk/), campus architecture and landscaping
+(https://blogs.umb.edu/projectbeacon/). **User-approved exception** to the "no real brands" rule: large,
+clearly readable **UMass Boston** lettering on the monument (if the game is ever published publicly, check the
+university's name/logo guidelines; no official seal or logo is copied).
+- [ ] **11E.1 Design brief** from the references (read when 11E starts): silhouettes, proportions, materials,
+  palette; how the monument reads from every zone
+- [ ] **11E.2 Beacon-inspired monument** at the hub center: modern **blue architectural pedestal**, a **glowing blue
+  Beacon-inspired sculpture**, **the existing floating cloud kept** above/within the sculpture (its rings and
+  network anchor `cloudCore` preserved), **large readable "UMass Boston" lettering**, subtle animated lighting
+- [ ] **11E.3 Circular campus plaza:** paving rings, seating, trees, greenery, landscaped planters; clearly marked
+  pathways to every infrastructure zone (with 11C signs: arrows + functional descriptions)
+- [ ] **11E.4 Campus landscape:** academic-building massing with glass/brick hints at the edges, lawns, tree
+  groves, a Harborwalk-like waterfront edge (cheap shader), consistent with the night palette
+  - **AC (11E):** the monument is visible and recognizable from each zone's entrance and helps the player find
+    the hub; lettering legible at 25 m; hub ≤ 150 draw calls (static batching / instancing); 60 FPS at 1080p;
+    all infrastructure anchors, colliders, network links and gameplay unchanged (t4…t9 regressions pass)
 
 ### Phase 11F — Minimap, onboarding and accessibility
 - [ ] **11F.1 Minimap** (top right, 2D canvas from layout data: zones, paths, buildings, edges; player arrow,
-  Byte, waypoint; north-up or rotating; full-map view on a key — proposed **N**, *needs approval*) [N1, C4]
+  Byte, waypoint; north-up or rotating; **N toggles the full campus map** (*approved*)) [N1, C4]
   - **AC:** no extra 3D render pass; ≤ 0.5 ms per frame; matches the world layout (unit-tested from the same data)
 - [ ] **11F.2 Guided onboarding:** a short, skippable, replayable guide (move with arrows → camera → zoom →
   read a terminal → inspect → network view → fix the firewall → apply least privilege) using 11C waypoints;
@@ -429,38 +443,35 @@ browser regression before it is marked done. Stop for approval after each sub-ph
 
 ---
 
-## Old Phase 11 — Audio (≈2 sessions) ⏸ DEFERRED (the user's "Phase 10 — Sound and Audio"; not started)
-- [ ] **11.1 `audio/AudioManager.js`** — lazy AudioContext, unlock on gesture, master/music/sfx buses, mute
+## Phase 12 — Audio (≈2 sessions) ⏸ DEFERRED (formerly numbered 11; not started)
+- [ ] **12.1 `audio/AudioManager.js`** — lazy AudioContext, unlock on gesture, master/music/sfx buses, mute
   (`M`, `mute` action; shows a toast)
-- [ ] **11.2 `audio/sfx.js`** — synthesized recipes for every event in GAME_DESIGN §9
-- [ ] **11.3 Ambience** — hum + pad loop; positional server hum
-- [ ] **11.4 Event wiring** — AudioManager subscribes to the EventBus (no audio calls inside systems)
-- [ ] **11.5 Volume sliders in Settings**
-- [ ] **11.6 (Should) Companion and character sounds** — synthesized bark/pant, paw and sneaker footsteps
+- [ ] **12.2 `audio/sfx.js`** — synthesized recipes for every event in GAME_DESIGN §9
+- [ ] **12.3 Ambience** — hum + pad loop; positional server hum
+- [ ] **12.4 Event wiring** — AudioManager subscribes to the EventBus (no audio calls inside systems)
+- [ ] **12.5 Volume sliders in Settings**
+- [ ] **12.6 (Should) Companion and character sounds** — synthesized bark/pant, paw and sneaker footsteps
   (from `foot` markers and the dog's trot phase), landing thud (`player:landed`)
   - **AC:** no console autoplay warnings; muting is instant; no clicks or pops at sound start/end
     (use envelopes) → request approval
 
 ---
 
-## Phase 12 — Polish and optimization (≈3 sessions)
-- [ ] **12.1 Profiling pass** — `renderer.info`, Chrome Performance tab, memory snapshot before/after 10 min
-- [ ] **12.2 Merge static geometry and audit instancing**; quality presets verified
-- [ ] **12.3 UI polish** — transitions, consistent spacing/typography, color-blind-safe cues
-- [ ] **12.4 Game feel** — camera ease-in on spawn, footstep sync, highlight pulse, star animations
-- [ ] **12.5 Glossary panel and Credits** (CC0 asset attributions)
-- [ ] **12.6 Bug bash** — fix all known issues logged in `PROGRESS.md`
+## Phase 13 — Final optimization, testing, deployment, submission 🔵 M4
+*(13.1–13.6 = the former Phase 12 polish list; most UI items now land in 11B–11G)*
+- [ ] **13.1 Profiling pass** — `renderer.info`, Chrome Performance tab, memory snapshot before/after 10 min
+- [ ] **13.2 Merge static geometry and audit instancing**; quality presets verified
+- [ ] **13.3 UI polish** — transitions, consistent spacing/typography, color-blind-safe cues
+- [ ] **13.4 Game feel** — camera ease-in on spawn, footstep sync, highlight pulse, star animations
+- [ ] **13.5 Glossary panel and Credits** (CC0 asset attributions)
+- [ ] **13.6 Bug bash** — fix all known issues logged in `PROGRESS.md`
   - **AC:** meets the performance budget in `ARCHITECTURE.md` §6 → request approval
-
----
-
-## Phase 13 — Testing, deployment, submission (≈2 sessions) 🔵 M4
-- [ ] **13.1 Cross-browser test** — Chrome, Firefox, Safari, Edge; log the results
-- [ ] **13.2 Fresh-player playtest** (1–3 classmates) — collect feedback; fix the top issues
-- [ ] **13.3 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
-- [ ] **13.4 README.md** — overview, controls, run/build instructions, screenshots, credits
-- [ ] **13.5 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
-- [ ] **13.6 Tag release `v1.0.0`**
+- [ ] **13.7 Cross-browser test** — Chrome, Firefox, Safari, Edge; log the results
+- [ ] **13.8 Fresh-player playtest** (1–3 classmates) — collect feedback; fix the top issues
+- [ ] **13.9 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
+- [ ] **13.10 README.md** — overview, controls, run/build instructions, screenshots, credits
+- [ ] **13.11 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
+- [ ] **13.12 Tag release `v1.0.0`**
 
 ---
 

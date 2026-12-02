@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { InspectPanel } from '../ui/panels/InspectPanel.js'
 import { Highlighter } from './Highlighter.js'
-import { pickTarget } from './targeting.js'
+import { nearMiss, pickTarget } from './targeting.js'
 
 const _forward = new Vector3()
 const _flat = { x: 0, z: 0 }
@@ -86,6 +86,13 @@ export class InteractionSystem {
     const next = pickTarget(this.interactables, _pos, _flat, this.target, this.config)
     if (next !== this.target) this._setTarget(next)
     this._syncPrompt()
+    // Near-miss hint (audit X1): something is close but not targetable — say what to do, ~5×/s.
+    this._hintTimer = (this._hintTimer ?? 0) - dt
+    if (!this.target && this._hintTimer <= 0) {
+      this._hintTimer = 0.2
+      const miss = nearMiss(this.interactables, _pos, _flat, this.config)
+      this.hud.setHint(miss ? hintText(miss) : null)
+    }
 
     const t = this.target
     if (this.input.wasActionPressed('interact') && t?.verbs.interact) {
@@ -143,14 +150,23 @@ export class InteractionSystem {
   _syncPrompt () {
     const t = this.target
     if (!t || t.revision === this._promptRevision) return
-    this.hud.showPrompt(PROMPT_ID, t.prompts())
+    this.hud.showPrompt(PROMPT_ID, t.prompts(), { title: t.name })
     this._promptRevision = t.revision
   }
 
   /** @private */
   _hidePrompt () {
+    this.hud.setHint?.(null)
     if (this._promptRevision === -1 && !this.hud.prompts.has(PROMPT_ID)) return
     this.hud.hidePrompt(PROMPT_ID)
     this._promptRevision = -1
   }
+}
+
+/** Plain-language near-miss hint for the action bar. */
+function hintText ({ target, reason }) {
+  const what = target.kind === 'terminal' ? 'info terminal' : target.name
+  if (reason === 'front') return `Stand in front of the ${what}'s screen`
+  if (reason === 'face') return `Turn toward the ${what}`
+  return `Get closer to the ${what}`
 }
