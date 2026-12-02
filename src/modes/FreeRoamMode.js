@@ -7,7 +7,7 @@ import { WEB_SERVERS } from '../simulation/infrastructure/CloudInfrastructure.js
 import { formatRps, NetworkOverlay } from '../ui/NetworkOverlay.js'
 
 /** Label heights above each network node (m): above the component, not on the cable. */
-const LABEL_Y = { internet: 1.6, gateway: 9.7, loadBalancer: 9.4, switchFront: 0.9, switchBack: 0.9, database: 5, databaseReplica: 5, storage: 2.4 }
+const LABEL_Y = { internet: 1.6, gateway: 9.7, edgeRouter: 0.9, loadBalancer: 9.4, switchFront: 0.9, switchBack: 0.9, database: 5, databaseReplica: 5, storage: 2.4, firewall: 5.4, app: 7 }
 const STEP_FLAG = (id) => `firstSteps:${id}`
 const DONE_FLAG = 'firstSteps:done'
 
@@ -31,10 +31,12 @@ export class FreeRoamMode {
    * @param {import('three').Camera} opts.camera
    * @param {HTMLElement} opts.viewport
    * @param {import('../interaction/InfrastructureController.js').InfrastructureController} opts.infrastructure
+   * @param {import('../interaction/FirewallController.js').FirewallController} [opts.firewall]
    * @param {Record<string, string[]>} opts.bindings
    * @param {typeof import('../config.js').config.network.overlay} opts.config
    */
-  constructor ({ events, input, hud, progress, camera, viewport, infrastructure, bindings, config }) {
+  constructor ({ events, input, hud, progress, camera, viewport, infrastructure, firewall = null, bindings, config }) {
+    this.firewall = firewall
     this.events = events
     this.input = input
     this.hud = hud
@@ -119,6 +121,14 @@ export class FreeRoamMode {
   _describe (id) {
     if (id === 'internet') return { look: 'serving', text: `${formatRps(this.infra.demand())} in` }
     if (id === 'switchFront' || id === 'switchBack') return { look: 'neutral', text: 'network switch' }
+    if (id === 'edgeRouter') return { look: 'neutral', text: 'splits web / app traffic' }
+    if (id === 'firewall' || id === 'app') {
+      const s = this.firewall?.stats()
+      if (!s) return null
+      if (id === 'app') return s.breaches ? { look: 'failed', text: `under attack · ${s.breaches} breach${s.breaches === 1 ? '' : 'es'}/min` } : { look: 'serving', text: 'safe' }
+      const pct = (v) => (v === null ? '—' : `${Math.round(v)} %`)
+      return { look: s.breaches ? 'failed' : 'serving', text: `legit ${pct(s.legitPct)} · blocked ${pct(s.blockedPct)}` }
+    }
     const comp = id === 'databaseReplica' ? 'database' : id
     if (!INFRASTRUCTURE[comp]) return null
     const look = this.visuals.look(comp)

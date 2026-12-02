@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene } from 'three'
+import { PerspectiveCamera, Scene, Vector3 } from 'three'
 import { EventBus } from './core/EventBus.js'
 import { Loop } from './core/Loop.js'
 import { Renderer } from './core/Renderer.js'
@@ -23,6 +23,8 @@ import { InfrastructureController } from './interaction/InfrastructureController
 import { PacketRenderer } from './visuals/PacketRenderer.js'
 import { TrafficController } from './interaction/TrafficController.js'
 import { FreeRoamMode } from './modes/FreeRoamMode.js'
+import { FirewallController } from './interaction/FirewallController.js'
+import { FirewallGateFX } from './visuals/FirewallGateFX.js'
 import { applySettings, GameFlow } from './modes/GameFlow.js'
 
 /**
@@ -193,10 +195,19 @@ export class Game {
       events, input, infra: ctx.infrastructure.model, renderer: ctx.packets, lengths: world.network.lengths,
       player: player.controller, isPlaying: gameplay, config: config.network
     }), ORDER.world, living)
+    // Firewall (Phase 8): rules judge packets at the security gate; S / E at the gate opens the console.
+    const gate = world.network.nodes.firewall
+    const gatePoint = new Vector3(gate.x, gate.y + config.network.packets.lift, gate.z)
+    ctx.firewall = this._register(new FirewallController({
+      events, input, ui: flow.ui, interaction, traffic: ctx.traffic, storage, progress: ctx.progress, gatePoint, player: player.controller,
+      isPlaying: gameplay, bindings: config.input.bindings, config: config.firewall,
+      fx: new FirewallGateFX({ scene, field: world.kit.objects.find((o) => o.name === 'firewall-field') ?? null, gate: { x: gate.x, z: gate.z, yaw: Math.PI / 2 }, config: config.firewall.fx })
+    }), ORDER.world, living)
+
     // Free Roam (7.4): network view (A), first-steps checklist; runs only while playing.
     ctx.freeRoam = this._register(new FreeRoamMode({
       events, input, hud: ctx.hud, progress: ctx.progress, camera, viewport: renderer.canvas,
-      infrastructure: ctx.infrastructure, bindings: config.input.bindings, config: config.network.overlay
+      infrastructure: ctx.infrastructure, firewall: ctx.firewall, bindings: config.input.bindings, config: config.network.overlay
     }), ORDER.world, gameplay)
 
     // CG CONCEPT: Shader warm-up (pre-compilation).
@@ -282,6 +293,7 @@ function isDebugEnabled (flag) {
  * @property {PacketRenderer} [packets]
  * @property {TrafficController} [traffic]
  * @property {FreeRoamMode} [freeRoam]
+ * @property {FirewallController} [firewall]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

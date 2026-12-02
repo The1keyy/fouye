@@ -75,6 +75,13 @@ export const config = {
     overlay: { maxDistance: 75, refreshHz: 4 }
   },
 
+  /** Firewall sandbox (Phase 8). */
+  firewall: {
+    feedbackRange: 30, // pendant/toast feedback only within this distance of the gate (or with the console open)
+    refreshHz: 4, // console counters
+    fx: { maxShards: 384, maxRings: 16, shardLife: 0.9, ringLife: 0.8 }
+  },
+
   /** HUD (Phase 5). */
   hud: { maxToasts: 4, toastDuration: 3.5 },
 

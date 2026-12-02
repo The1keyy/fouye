@@ -10,7 +10,13 @@ export const PACKET_LOOK = {
   data: { color: 0x4d8bff, gain: 1.6, size: 0.8 }, // server ↔ database / storage / replica
   error: { color: 0xff8a3d, gain: 1.6, size: 1 }, // reply that carries an error (a backend was down)
   dropped: { color: 0xff3b30, gain: 2, size: 1 }, // blocked: hit something offline / overloaded
-  probe: { color: 0xffa81e, gain: 1.45, size: 1.9 } // the player's test request (F)
+  probe: { color: 0xffd21a, gain: 1.35, size: 1.9 }, // the player's test request (F)
+  // Traffic at the firewall gate (Phase 8; colors from GAME_DESIGN Level 2). Attacks are slightly larger.
+  https: { color: 0x5fe8ff, gain: 1.4, size: 1 },
+  ssh: { color: 0x46f08c, gain: 1.5, size: 1 },
+  scan: { color: 0xff7a14, gain: 1.6, size: 1.25 },
+  brute: { color: 0xff2d78, gain: 1.6, size: 1.25 }, // crimson-pink: distinct from the red 'blocked' burst
+  dbprobe: { color: 0xc77dff, gain: 1.7, size: 1.25 }
 }
 
 const _dummy = new Object3D()

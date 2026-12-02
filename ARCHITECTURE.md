@@ -97,7 +97,8 @@ fouye/
     │   ├── worldInteractables.js # info terminals from the world anchors
     │   ├── TerminalReader.js    # E on a terminal → discover + Info Terminal panel
     │   ├── InfrastructureController.js # 8 components (4 web servers): E power, D live card; model ↔ visuals ↔ HUD
-    │   └── TrafficController.js # traffic sim ↔ PacketRenderer; F test request + result toast; pendant 'traffic'
+    │   ├── TrafficController.js # traffic sim ↔ PacketRenderer; F test request + result toast; pendant 'traffic'
+    │   └── FirewallController.js # firewall engine ↔ traffic (judged at the gate) ↔ gate FX ↔ console; S / E; pendant
     │
     ├── simulation/            # PURE LOGIC — no three, no DOM
     │   ├── infrastructure/
@@ -106,7 +107,8 @@ fouye/
     │   │   ├── NetworkGraph.js  # nodes + links with lengths, Dijkstra findPath (directed hops)
     │   │   └── trafficGen.js    # TrafficSimulation: pooled packets, per-arrival decisions, probe (F), prewarm
     │   ├── firewall/
-    │   │   └── FirewallEngine.js # ordered rules, first-match, default deny
+    │   │   ├── FirewallEngine.js # ordered rules, first-match, default deny, validation, hit counters
+    │   │   └── attackPatterns.js # AttackScheduler: ambient legit traffic + attack bursts, test waves
     │   ├── iam/
     │   │   └── IAMEngine.js      # principals, policies, evaluate(principal, action, resource)
     │   └── scoring.js            # stars and metric thresholds
@@ -114,7 +116,7 @@ fouye/
     ├── visuals/               # 3D presentation of simulations
     │   ├── InfrastructureVisuals.js # instanced status beacons, rack-strip colors, landmark lights
     │   ├── PacketRenderer.js  # ONE pooled InstancedMesh of packets on the cable curves (arc-length)
-    │   ├── FirewallGateFX.js  # pass-through / shatter effects
+    │   ├── FirewallGateFX.js  # allowed ring + green flash / denied shard burst + red flash (instanced particles)
     │   └── VaultDoorFX.js     # door open / deny animations
     │
     ├── modes/
@@ -137,16 +139,17 @@ fouye/
     │   ├── NetworkOverlay.js  # network view (A): node labels projected from 3D + packet legend
     │   ├── panels/            # Panel.js (base dialog), menus.js (main, pause, challenges, controls,
     │   │                      # credits, glossary), SettingsPanel.js, InspectPanel.js (W),
-    │   │                      # TerminalPanel.js (E on a terminal); later FirewallConsole,
-    │   │                      # IAMConsole, Results
-    │   └── styles/            # base.css, hud.css, panels.css, network.css
+    │   │                      # TerminalPanel.js (E on a terminal), SecurityConsole.js (S: Firewall tab;
+    │   │                      # Identity tab in Phase 9); later Results
+    │   └── styles/            # base.css, hud.css, panels.css, network.css, security.css
     │
     ├── content/               # educational text and definitions (data only)
     │   ├── controls.js        # controls guide data + key labels + HUD prompt helper
     │   ├── terminals.js       # 16 info terminals: title, summary, body, see-it hint, glossary terms
     │   ├── infrastructure.js  # the 5 interactive components: names, types, inspect text
     │   ├── zones.js           # zone display names
-    │   └── freeRoam.js        # first-steps checklist text
+    │   ├── freeRoam.js        # first-steps checklist text
+    │   └── firewall.js        # field labels, traffic types, presets, simplifications, verdict explanations
     │
     └── utils/
         ├── math.js            # clamp, lerp, smoothstep, dampFactor/damp, wrap/lerp/dampAngle
@@ -227,7 +230,7 @@ The player's input is disabled and the simulation keeps running so the effect of
 `panel:open`, `panel:close`, `settings:changed`, `hud:toast`, `game:started`, `security:indicator`,
 `interact:focus`/`interact:blur` ({ id, kind }), `interact:use` ({ id, kind, target }), `interact:inspect`,
 `interact:resourceInfo` ({ target }), `terminal:discovered` ({ id, count, total }), `infra:stateChanged`,
-`traffic:probe` ({ id }), `network:view` ({ visible }).
+`traffic:probe` ({ id }), `network:view` ({ visible }), `firewall:consoleOpened`, `firewall:wave`.
 
 ## 5. Subsystem design notes
 
@@ -364,8 +367,8 @@ The player's input is disabled and the simulation keeps running so the effect of
   |---|---|---|
   | packets flowing near the player / `F` sends a request | `traffic` (timed ~1 s, refreshed while flowing) | 7.3 ✅ |
   | `F` test request answered / blocked | `secure` / `threat` (2 s) | 7.3 ✅ |
-  | firewall allows legitimate traffic / rule set correct | `secure` (timed 2 s) | 8.3 |
-  | malicious packet reaches a service / denied by rule while player inspects | `threat` (timed 2 s) | 8.3 |
+  | firewall allows legitimate traffic (near the gate or console open) | `secure` (1.6 s; not within 2.5 s of a threat) | 8.3 ✅ |
+  | an attack reaches the protected app (near the gate or console open) | `threat` (2 s) + toast | 8.3 ✅ |
   | `iam:accessGranted` / `iam:accessDenied` / breach reaches a door | `secure` / `threat` | 9.4, 10.5 |
   | objective complete / level failed | `secure` / `threat` | 10.1 |
 - **Swing:** the `pendant` bone is a 2-axis damped pendulum in `CharacterAnimator`, driven by apparent
@@ -416,13 +419,30 @@ The player's input is disabled and the simulation keeps running so the effect of
 - **Network view** (A, `NetworkOverlay`): node labels projected to the screen each frame (NDC → pixels),
   text refreshed 4×/s, plus the color legend.
 
-### 5.6 Firewall engine (pure)
+### 5.6 Firewall (built in Phase 8)
 ```js
-rule  = { id, action: 'ALLOW'|'DENY', protocol: 'TCP'|'UDP'|'ANY',
-          port: number|'ANY', source: 'INTERNET'|'ADMIN_OFFICE'|'BAD_RANGE'|'ANY' }
-packet = { protocol, port, source, malicious: boolean }
-evaluate(rules, packet) -> { action, matchedRuleId | null }   // first match, else default DENY
+rule   = { id, action: 'ALLOW'|'DENY', protocol: 'TCP'|'UDP'|'ANY',
+           port: 22|80|443|3306|'ANY', source: 'INTERNET'|'ADMIN_OFFICE'|'BAD_RANGE'|'ANY' }
+header = { protocol, port, source, malicious }          // `malicious` is never read by the engine
+evaluate(rules, header) -> { action, ruleId | null, index }   // first match top-down, else DENY (index −1)
 ```
+- **Engine** (`simulation/firewall/FirewallEngine.js`, pure): validation (only listed values; ≤ 8 rules; a
+  rejected edit leaves the list unchanged), add-at / update / remove / move / presets, per-rule + default
+  hit counters. The firewall judges headers, not intent (a test shows an attack that looks like allowed
+  traffic gets through).
+- **Simplifications, stated in the console:** named source groups instead of CIDR ranges; stateful (replies
+  return automatically); ordered first-match like network ACLs / host firewalls (some cloud firewalls are
+  allow-only and unordered).
+- **Network:** the gateway feeds an edge router at the hub; web traffic goes west to the load balancer,
+  traffic for the protected application goes east **through the firewall gate** (`firewall` node). The
+  simulation calls `filters.get('firewall')(packet)` on arrival: deny → the packet bursts at the gate;
+  allow → it continues to the app (`onSecurity` 'allowed' / 'denied' / 'delivered' / 'breach').
+- **Traffic** (`attackPatterns.js`): HTTPS + admin SSH ambient; port scan / brute force / DB probe bursts
+  every 5–9 s; test wave on demand.
+- **Console** (`SecurityConsole`, S anywhere or E at the gate): dropdown-only fields, live hit counters,
+  presets, last-minute scores (legit delivered %, attacks blocked %), one-sentence explanation per decision.
+  Rules persist in the save (`sandbox.firewallRules`). The sandbox starts **wide open** (something to fix),
+  with a one-time hint near the gate.
 
 ### 5.7 IAM engine (pure)
 ```js
@@ -457,7 +477,8 @@ allow, then implicit deny.
 
 ### 5.10 Persistence
 `localStorage` key `fouye:v1` stores `{ version: 1, settings, progress: { levelStars }, discoveredTerminals }`
-(`settings` since Phase 5; `progress.discoveredTerminals` since 6.3, validated against `content/terminals.js`). `utils/storage.js` reads once at boot and writes per section on
+(`settings` since Phase 5; `progress.discoveredTerminals` since 6.3, validated against `content/terminals.js`;
+`progress.flags` (first steps, one-time hints) since 7.4; `sandbox.firewallRules` since Phase 8, validated rule by rule). `utils/storage.js` reads once at boot and writes per section on
 change. A corrupt value, a wrong version or blocked storage (private mode) reads as `{}` and the
 defaults apply, so the game never fails to start because of saved data. `core/Settings.js` validates
 every value against `SETTINGS_SCHEMA` (type, min/max, allowed options) on load and on `set`.
@@ -540,6 +561,9 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Shortest path on a weighted graph (Dijkstra) | Packet routing | `simulation/network/NetworkGraph.js` (`findPath`), unit tested |
 | Projecting 3D points to the screen (view-projection, NDC → pixels) | Network view labels | `ui/NetworkOverlay.js` |
 | Fixed-step simulation, prewarming | Traffic | `simulation/network/trafficGen.js` (`prewarm`) |
+| CPU particle system (explicit Euler + gravity, pooled, instanced, additive fade) | Denied packets shatter | `visuals/FirewallGateFX.js` |
+| Color crossfade without hue mud (weighted blend instead of linear lerp) | Gate field flash | `visuals/FirewallGateFX.js` |
+| Animating a shader uniform from game state | Gate field color | `visuals/FirewallGateFX.js` (`uniforms.color`) |
 | GPU instancing | Packets, server racks | `world/props/WorldKit.js` (32 racks + 96 light strips = 2 draw calls), `visuals/PacketRenderer.js` (≤ 400 pooled packets = 1 draw call) |
 | Particle systems (`Points`) | Data dust | `world/Environment.js` (`createDust`, GPU-animated; `setDustCount` uses the draw range) |
 | Post-processing (render targets, bloom) | Bloom (Should tier) | `core/Renderer.js` (4.7) |

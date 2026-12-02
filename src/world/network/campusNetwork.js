@@ -19,26 +19,27 @@ const ROW_WEST = -45.7 // …and leave toward the databases from its west end
 export const NETWORK_NODES = [
   { id: 'internet', kind: 'endpoint', label: 'Internet', at: [1.2, 58.6] },
   { id: 'gateway', kind: 'component', label: 'Internet Gateway', at: [1.2, 46] },
+  { id: 'edgeRouter', kind: 'junction', label: 'Edge router', at: [1.2, 15] },
   { id: 'loadBalancer', kind: 'component', label: 'Load Balancer', at: [-25.4, 1.2] },
   { id: 'switchFront', kind: 'junction', label: 'Switch', at: [-33.5, 0.9] },
   ...Object.entries(SERVER_ROWS).map(([id, z], i) => ({ id, kind: 'component', label: `Web Server ${i + 1}`, at: [ROW_EAST, z] })),
   { id: 'switchBack', kind: 'junction', label: 'Private switch', at: [-47.5, 0] },
   { id: 'database', kind: 'component', label: 'Database', at: [-53.3, -4.7] },
   { id: 'databaseReplica', kind: 'component', label: 'Replica', at: [-53.3, 4.7] },
-  { id: 'storage', kind: 'component', label: 'Object Storage', at: [-32.3, -10.3] }
+  { id: 'storage', kind: 'component', label: 'Object Storage', at: [-32.3, -10.3] },
+  { id: 'firewall', kind: 'junction', label: 'Firewall gate', at: [29.6, 0.8] },
+  { id: 'app', kind: 'component', label: 'Protected app', at: [42.8, 0.8] }
 ]
 
 /** Cables. `zone` colors the cable; `points` run from `from` to `to` (inclusive of both ends). */
 export const NETWORK_LINKS = [
   { id: 'internet-gateway', from: 'internet', to: 'gateway', zone: 'gateway', points: [[1.2, 58.6], [1.2, 52], [1.2, 46]] },
-  {
-    id: 'gateway-lb',
-    from: 'gateway',
-    to: 'loadBalancer',
-    zone: 'gateway',
-    // Down the gateway path, around the west side of the hub plaza, then west to the load balancer.
-    points: [[1.2, 46], [1.2, 30], [1.2, 15], [-3.5, 12.6], [-9.6, 9], [-12.8, 3.6], [-15.5, 1.2], [-21, 1.2], [-25.4, 1.2]]
-  },
+  // Down the gateway path to the edge router at the hub, which sends web traffic west (load balancer)
+  // and traffic for the protected application east, through the firewall gate (Phase 8).
+  { id: 'gateway-edge', from: 'gateway', to: 'edgeRouter', zone: 'gateway', points: [[1.2, 46], [1.2, 30], [1.2, 15]] },
+  { id: 'edge-lb', from: 'edgeRouter', to: 'loadBalancer', zone: 'gateway', points: [[1.2, 15], [-3.5, 12.6], [-9.6, 9], [-12.8, 3.6], [-15.5, 1.2], [-21, 1.2], [-25.4, 1.2]] },
+  { id: 'edge-firewall', from: 'edgeRouter', to: 'firewall', zone: 'security', points: [[1.2, 15], [5.6, 12.8], [10.4, 8.6], [13.2, 3.6], [16.5, 0.8], [22, 0.8], [29.6, 0.8]] },
+  { id: 'firewall-app', from: 'firewall', to: 'app', zone: 'security', points: [[29.6, 0.8], [36, 0.8], [42.8, 0.8]] },
   { id: 'lb-switch', from: 'loadBalancer', to: 'switchFront', zone: 'compute', points: [[-25.4, 1.2], [-28.8, 0.9], [-31, 0.9], [-33.5, 0.9]] },
   { id: 'switch-web1', from: 'switchFront', to: 'web1', zone: 'compute', points: [[-33.5, 0.9], [-34.2, -3], [-35.2, -7.4], [ROW_EAST, -9]] },
   { id: 'switch-web2', from: 'switchFront', to: 'web2', zone: 'compute', points: [[-33.5, 0.9], [-34.2, -3], [ROW_EAST, -4.5]] },

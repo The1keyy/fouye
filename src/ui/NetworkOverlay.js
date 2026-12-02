@@ -13,7 +13,12 @@ const LEGEND = [
   ['data', 'Server ↔ database / storage'],
   ['error', 'Error response (a backend is down)'],
   ['dropped', 'Blocked / lost (red burst)'],
-  ['probe', 'Your test request (F)']
+  ['probe', 'Your test request (F)'],
+  ['https', 'Firewall: legitimate HTTPS'],
+  ['ssh', 'Firewall: admin SSH'],
+  ['scan', 'Attack: port scan'],
+  ['brute', 'Attack: SSH brute force'],
+  ['dbprobe', 'Attack: database probe']
 ]
 
 /**
@@ -68,7 +73,7 @@ export class NetworkOverlay {
       li.append(dot, document.createTextNode(text))
       ul.append(li)
     }
-    this.legend.append(ul, el('p', 'net-legend__note', 'Each dot stands for about 150 requests.'))
+    this.legend.append(ul, el('p', 'net-legend__note', 'Each dot stands for about 150 requests. Attacks are drawn slightly larger.'))
     const keys = (bindings.toggleNetworkView ?? []).map(keyLabel).join('/')
     this.legend.append(el('p', 'net-legend__hint', `[${keys}] hide`))
     this.el.append(this.legend)

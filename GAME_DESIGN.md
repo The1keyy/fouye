@@ -217,6 +217,12 @@ under a starry night sky with horizon fog. North is −Z.
 - **Live traffic (Phase 7):** packets ride the cables: requests (white), responses (green), database/storage
   data (blue), errors (orange), blocked/lost (red burst). `F` sends a gold test request and reports its path or
   where it was blocked. `A` shows the network view (labels with live numbers + legend).
+- **Firewall sandbox (Phase 8):** traffic for the protected application crosses the firewall gate in the
+  Security perimeter. The gate starts **wide open**; `S` (or `E` at the gate) opens the Security Console to
+  edit ordered rules (action, protocol, port, source) and watch the result live: allowed packets pass with a
+  green ring, blocked ones shatter in red, every decision is explained in one sentence, and the console scores
+  legitimate traffic delivered vs attacks blocked. Ambient attacks: port scans, SSH brute force, database probes.
+  The pendant turns green when legitimate traffic passes the player's rules and red when an attack gets through.
 - **First steps:** a short checklist (read, inspect, info card, network view, test request, reroute) teaches each
   verb once to newcomers, then disappears for good.
 - **Glossary:** reachable from the pause menu. It lists every term the player has unlocked.

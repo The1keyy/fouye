@@ -91,7 +91,7 @@ test('F sends exactly one probe per call, which reports its full trace', () => {
   assert.equal(results.length, 1)
   const r = results[0]
   assert.equal(r.ok, true)
-  assert.deepEqual(r.trace.slice(0, 4), ['internet', 'gateway', 'loadBalancer', 'switchFront'])
+  assert.deepEqual(r.trace.slice(0, 5), ['internet', 'gateway', 'edgeRouter', 'loadBalancer', 'switchFront'])
   assert.ok(r.trace.includes('database') && r.trace.includes(r.server))
   assert.equal(r.trace[r.trace.length - 1], 'internet')
 })

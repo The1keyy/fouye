@@ -12,6 +12,29 @@ acceptance criterion (AC) holds **and** the definition of done in `CLAUDE.md` is
 
 Effort estimates are in **sessions** (about 2–3 hours of focused work each).
 
+### Roadmap revision (user decision, 2026-12-02)
+Remaining order: **Phase 8 → Phase 9 → skip "Phase 10" for now → Phase 11A–11G → return to Phase 10 when
+approved → Phase 12 (final testing, deployment, submission).**
+
+| New phase | Content |
+|---|---|
+| 11A | UI/UX audit and design system |
+| 11B | Professional interface redesign |
+| 11C | Directional arrows, signage, and waypoints |
+| 11D | Camera zoom, movement, and player comfort |
+| 11E | UMass Boston-inspired plaza, blue monument, and campus landscape |
+| 11F | Minimap, onboarding, and accessibility |
+| 11G | Usability testing and visual polish |
+| 10 (deferred) | Returned to when approved — **not completed** |
+| 12 | Final testing, deployment, and submission |
+
+⚠️ **Numbering to confirm:** the user's message calls the deferred Phase 10 "Sound and Audio". In this file
+Phase 10 is *Challenge Mode (3 levels)* and Phase 11 is *Audio*; Phases 12–13 are *Polish* and *Testing/
+deployment*. Until the user confirms, both Challenge Mode (old 10) and Audio (old 11) are treated as
+deferred (not started, not complete); old 12 polish items fold into 11A–11G; old 13 becomes the new Phase 12.
+Detailed subtasks for 11A–11G will be written when Phase 11A is approved. The original phase sections below
+are kept unchanged for reference.
+
 ---
 
 ## Phase 0 — Project inspection and planning ✅
@@ -254,19 +277,19 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 ---
 
 ## Phase 8 — Firewall simulation (≈3 sessions)
-- [ ] **8.1 `simulation/firewall/FirewallEngine.js`** + unit tests (first match, default deny,
+- [x] **8.1 `simulation/firewall/FirewallEngine.js`** + unit tests (first match, default deny,
   ANY wildcards, rule reorder)
   - **AC:** ≥ 10 test cases pass, including edge cases
-- [ ] **8.2 Firewall Console panel** — add/remove/reorder rules, dropdown fields, live "rule hit" counters;
+- [x] **8.2 Firewall Console panel** — add/remove/reorder rules, dropdown fields, live "rule hit" counters;
   opened with `S` (`openSecurity`) or `E` at the security gate; first tab of the Security Console
   - **AC:** usable with the mouse **or** keyboard only; invalid rules can't be created; typing in fields
     doesn't move the player
-- [ ] **8.3 `visuals/FirewallGateFX.js`** — allowed packets pass through with a flash; denied packets
+- [x] **8.3 `visuals/FirewallGateFX.js`** — allowed packets pass through with a flash; denied packets
   shatter (small particle burst) at the gate; pendant feedback via `security:indicator`
   (`secure` when legit traffic passes the player's rule set, `threat` when an attack gets through)
   - **AC:** the effect clearly reads as allowed vs. denied from 15 m away
-- [ ] **8.4 Traffic types and attack patterns** — legit HTTPS, admin SSH, port scan, brute force, DB probe
-- [ ] **8.5 Sandbox integration in Free Roam** → request approval
+- [x] **8.4 Traffic types and attack patterns** — legit HTTPS, admin SSH, port scan, brute force, DB probe
+- [x] **8.5 Sandbox integration in Free Roam** → request approval
 
 ---
 

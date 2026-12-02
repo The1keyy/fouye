@@ -44,9 +44,8 @@
 
 .net-legend {
   position: absolute;
-  left: 1.2rem;
-  top: 50%;
-  transform: translateY(-50%);
+  right: 1.2rem;
+  bottom: 2.6rem; /* above the controls strip; clear of the first-steps box (top left) and the info card (top right) */
   width: 15.5rem;
   padding: 0.7rem 0.9rem;
   background: rgba(10, 16, 28, 0.84);

@@ -70,6 +70,10 @@ export class TrafficSimulation {
     this.onProbeResult = null
     /** True while ambient traffic spawns (the network view, menus… never stop it; tests may). */
     this.ambient = true
+    /** nodeId → (packet) => boolean: filters judge packets when they reach that node (the firewall, Phase 8). */
+    this.filters = new Map()
+    /** Security packet events: ('allowed'|'denied', p) at the gate, ('delivered'|'breach', p) at the app. */
+    this.onSecurity = null
   }
 
   /** Advances the simulation. @param {number} dt seconds */
@@ -120,6 +124,17 @@ export class TrafficSimulation {
     return p
   }
 
+  /**
+   * A packet bound for the protected application, judged by the firewall gate (Phase 8).
+   * @param {string} type traffic type (https, ssh, scan, brute, dbprobe)
+   * @param {{ protocol: string, port: number, source: string, malicious: boolean }} header
+   */
+  spawnSecurity (type, header) {
+    const p = this._spawn(type, 'secIn', this._route('internet', 'firewall'))
+    if (p) p.header = header
+    return p
+  }
+
   /** Packets currently moving toward `nodeId` on their current hop (tests / overlay). */
   headingTo (nodeId) {
     return this.active.filter((p) => p.state === 'moving' && p.route[p.hop].to === nodeId)
@@ -159,6 +174,8 @@ export class TrafficSimulation {
     p.needsDb = false
     p.needsStorage = false
     p.probe = null
+    p.header = null
+    p.verdictEntry = null
     this.active.push(p)
     this.stats.spawned++
     return p
@@ -220,6 +237,11 @@ export class TrafficSimulation {
       case 'in': return this._balance(p)
       case 'toServer': return this._serve(p, node)
       case 'toDb': return this._probeBack(p)
+      case 'secIn': return this._atGate(p, node)
+      case 'secApp':
+        this.onSecurity?.(p.header.malicious ? 'breach' : 'delivered', p)
+        if (!p.header.malicious) this._spawn('response', 'home', this._route('app', 'internet'))
+        return this._done(p)
       case 'home':
         if (p.type === 'response') this.stats.delivered++
         if (p.type === 'error') this.stats.errors++
@@ -231,6 +253,19 @@ export class TrafficSimulation {
         }
         return this._done(p)
     }
+  }
+
+  /** Firewall decision at the gate. @private */
+  _atGate (p, node) {
+    const filter = this.filters.get(node)
+    if (filter && !filter(p)) {
+      this.onSecurity?.('denied', p)
+      return this._drop(p, node, 'firewall rule')
+    }
+    this.onSecurity?.('allowed', p)
+    p.leg = 'secApp'
+    p.route = this._route(node, 'app')
+    return this._next(p, 0)
   }
 
   /** @private */
