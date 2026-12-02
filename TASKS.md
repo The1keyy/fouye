@@ -294,16 +294,16 @@ Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 ---
 
 ## Phase 9 — IAM simulation (≈3 sessions)
-- [ ] **9.1 `simulation/iam/IAMEngine.js`** + unit tests (explicit deny wins, wildcard actions,
+- [x] **9.1 `simulation/iam/IAMEngine.js`** + unit tests (explicit deny wins, wildcard actions,
   no policy = implicit deny, multiple policies merge)
-- [ ] **9.2 IAM Console panel** — principals list, attach/detach policies, effective-permissions view;
+- [x] **9.2 IAM Console panel** — principals list, attach/detach policies, effective-permissions view;
   second tab of the Security Console (`S`); `F` runs an access test
-- [ ] **9.3 NPC avatars** — simple primitive characters reusing `CharacterModel` (recolored), walking
+- [x] **9.3 NPC avatars** — simple primitive characters reusing `CharacterModel` (recolored), walking
   waypoint paths to the vault doors
-- [ ] **9.4 `visuals/VaultDoorFX.js`** — door opens (allowed) or flashes red with a lock icon (denied);
+- [x] **9.4 `visuals/VaultDoorFX.js`** — door opens (allowed) or flashes red with a lock icon (denied);
   pendant `secure` / `threat` on `iam:accessGranted` / `iam:accessDenied`
   - **AC:** each NPC's attempt result matches `IAMEngine.evaluate` exactly
-- [ ] **9.5 Sandbox integration in Free Roam** → request approval
+- [x] **9.5 Sandbox integration in Free Roam** → request approval
 
 ---
 

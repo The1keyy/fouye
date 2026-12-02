@@ -2,6 +2,7 @@ import { keyLabel } from '../../content/controls.js'
 import { CONSOLE_HELP, describeRule, FIELD_LABELS, PRESETS, SIMPLIFICATIONS } from '../../content/firewall.js'
 import { ACTIONS, MAX_RULES, PORTS, PROTOCOLS, SOURCES } from '../../simulation/firewall/FirewallEngine.js'
 import { el, Panel } from './Panel.js'
+import { IamTab } from './IamTab.js'
 
 const FIELDS = [
   ['action', ACTIONS],
@@ -30,7 +31,9 @@ export class SecurityConsole extends Panel {
    * @param {() => { legitPct: number|null, blockedPct: number|null, breaches: number, feed: { text: string, good: boolean }[] }} opts.getStats
    */
   constructor ({ ui, bindings, firewall, onSendWave, getStats }) {
-    super({ id: 'security-console', title: 'Security Console', subtitle: CONSOLE_HELP, variant: 'console' })
+    // Phase 9 subtitle covers both tabs; the Firewall tab keeps its own help line below.
+    const firewallHelp = CONSOLE_HELP
+    super({ id: 'security-console', title: 'Security Console', subtitle: 'Firewall rules decide which network traffic gets in. Identity & access decides who may do what.', variant: 'console' })
     this.ui = ui
     this.firewall = firewall
     this.getStats = getStats
@@ -38,17 +41,24 @@ export class SecurityConsole extends Panel {
 
     const tabs = el('div', 'console-tabs')
     tabs.setAttribute('role', 'tablist')
-    const fwTab = el('button', 'console-tab is-active', 'Firewall')
-    fwTab.type = 'button'
-    fwTab.setAttribute('role', 'tab')
-    fwTab.setAttribute('aria-selected', 'true')
-    const iamTab = el('button', 'console-tab', 'Identity & access')
-    iamTab.type = 'button'
-    iamTab.disabled = true
-    iamTab.setAttribute('role', 'tab')
-    iamTab.append(el('span', 'soon', 'Phase 9'))
-    tabs.append(fwTab, iamTab)
+    this.tabButtons = {}
+    for (const [id, label] of [['firewall', 'Firewall'], ['iam', 'Identity & access']]) {
+      const b = el('button', 'console-tab', label)
+      b.type = 'button'
+      b.dataset.nav = ''
+      b.dataset.focusKey = `tab:${id}`
+      b.setAttribute('role', 'tab')
+      b.addEventListener('click', () => this.showTab(id))
+      this.tabButtons[id] = b
+      tabs.append(b)
+    }
     this.header.after(tabs)
+    this.firewallPanel = el('div', 'console-tab-panel')
+    this.firewallPanel.setAttribute('role', 'tabpanel')
+    this.iamPanel = el('div', 'console-tab-panel')
+    this.iamPanel.setAttribute('role', 'tabpanel')
+    this.iamPanel.hidden = true
+    this.activeTab = 'firewall'
 
     this.score = el('div', 'fw-score')
     this.alert = el('p', 'fw-alert')
@@ -64,16 +74,56 @@ export class SecurityConsole extends Panel {
     this.feed.setAttribute('aria-label', 'Recent decisions')
     const feedSection = el('section', 'panel-section')
     feedSection.append(el('h2', 'panel-section__title', 'Recent decisions at the gate'), this.feed)
-    this.body.append(this.score, this.alert, this.table, tools, feedSection, el('p', 'fw-note', SIMPLIFICATIONS))
+    this.firewallPanel.append(el('p', 'iam-help', firewallHelp), this.score, this.alert, this.table, tools, feedSection, el('p', 'fw-note', SIMPLIFICATIONS))
+    this.body.append(this.firewallPanel, this.iamPanel)
 
     const fKeys = (bindings.execute ?? []).map(keyLabel).join('/')
-    this.addButton('Send test wave', () => this.onSendWave(), { hint: fKeys, parent: this.footer })
+    this.actionButton = this.addButton('Send test wave', () => this.runAction(), { hint: fKeys, parent: this.footer })
     this.addButton('Close', () => ui.close(this), { hint: [...(bindings.openSecurity ?? []).map(keyLabel), 'Esc'].join(' / '), parent: this.footer })
     this.closeOnKeys(ui, bindings.openSecurity ?? [])
     this.el.addEventListener('keydown', (e) => this._onConsoleKey(e, bindings))
 
     firewall.onChange = () => this.render()
     this.render()
+    this._syncTabs()
+  }
+
+  /**
+   * Adds the Identity & access tab (Phase 9).
+   * @param {import('../../simulation/iam/IAMEngine.js').IAMEngine} iam
+   * @param {(principalId: string, action: string, doorId: string) => void} onTest
+   */
+  attachIam (iam, onTest) {
+    this.iamTab = new IamTab({ iam, onTest })
+    this.iamPanel.append(this.iamTab.el)
+    return this.iamTab
+  }
+
+  /** @param {'firewall'|'iam'} id */
+  showTab (id) {
+    if (id === 'iam' && !this.iamTab) return
+    this.activeTab = id
+    this._syncTabs()
+    if (id === 'iam') this.iamTab.render()
+  }
+
+  /** F / the footer's action button: test wave (Firewall) or access test (Identity). */
+  runAction () {
+    if (this.activeTab === 'iam') this.iamTab.runTest()
+    else this.onSendWave()
+  }
+
+  /** @private */
+  _syncTabs () {
+    for (const [id, b] of Object.entries(this.tabButtons)) {
+      const active = id === this.activeTab
+      b.classList.toggle('is-active', active)
+      b.setAttribute('aria-selected', String(active))
+      b.disabled = id === 'iam' && !this.iamTab
+    }
+    this.firewallPanel.hidden = this.activeTab !== 'firewall'
+    this.iamPanel.hidden = this.activeTab !== 'iam'
+    this.actionButton.querySelector('.menu-btn__label').textContent = this.activeTab === 'iam' ? 'Run access test' : 'Send test wave'
   }
 
   /** Rebuilds the rule rows (after any edit), keeping keyboard focus on the same control. */
@@ -208,7 +258,7 @@ export class SecurityConsole extends Panel {
     } else if ((bindings.execute ?? []).includes(e.code) && t.tagName !== 'SELECT') {
       e.preventDefault()
       e.stopPropagation()
-      this.onSendWave()
+      this.runAction()
     }
   }
 }

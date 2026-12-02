@@ -34,7 +34,7 @@ export const CONTROL_GROUPS = [
       { actions: ['inspect'], label: 'Inspect nearby infrastructure', type: 'press', available: true },
       { actions: ['interact'], label: 'Interact with nearby object', type: 'press', available: true },
       { actions: ['toggleNetworkView'], label: 'Toggle network view (labels + legend)', type: 'press', available: true },
-      { actions: ['openSecurity'], label: 'Open the Security Console (firewall)', type: 'press', available: true },
+      { actions: ['openSecurity'], label: 'Open the Security Console (firewall + identity)', type: 'press', available: true },
       { actions: ['resourceInfo'], label: 'Display resource information', type: 'press', available: true },
       { actions: ['execute'], label: 'Send a test network request', type: 'press', available: true }
     ]

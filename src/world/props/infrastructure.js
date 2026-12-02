@@ -129,27 +129,40 @@ export function watchTower (kit, { x, z }) {
 }
 
 /**
- * Vault door set into a wall facing +Z: frame, round door, glowing ring that spins slowly.
- * Phase 9 opens/denies these.
+ * Vault door set into a wall facing +Z: frame (static), and a movable round door "leaf" carrying a glowing
+ * ring and spinning spokes. Phase 9 (VaultDoorFX) slides the leaf open or shakes it; each door has its own
+ * ring/spoke material so one door can flash green/red without recoloring the others.
  */
 export function vaultDoor (kit, { x, z, id }) {
   kit.batch.add('metal', new BoxGeometry(3.6, 4.2, 0.5), PALETTE.metalDark, [x, 2.1, z + 0.1])
-  kit.batch.add('metal', new CylinderGeometry(1.45, 1.45, 0.35, 16), PALETTE.metal, [x, 2.0, z + 0.4], [Math.PI / 2, 0, 0])
-  kit.batch.add('structure', new CylinderGeometry(0.3, 0.3, 0.2, 8), PALETTE.trim, [x, 2.0, z + 0.65], [Math.PI / 2, 0, 0])
-  const ring = new Mesh(new TorusGeometry(1.25, 0.06, 6, 32), kit.materials.glowIdentity)
-  ring.position.set(x, 2.0, z + 0.6)
+  // The leaf: disc + hub merged into one vertex-colored mesh (one draw call per door), in a group that also
+  // holds the ring and spokes, so they all move together.
+  const leaf = new Group()
+  leaf.position.set(x, 2.0, z + 0.4)
+  leaf.name = `vault-leaf-${id}`
+  const discParts = [
+    bake(new CylinderGeometry(1.45, 1.45, 0.35, 16), PALETTE.metal, [0, 0, 0], [Math.PI / 2, 0, 0]),
+    bake(new CylinderGeometry(0.3, 0.3, 0.2, 8), PALETTE.trim, [0, 0, 0.25], [Math.PI / 2, 0, 0])
+  ]
+  const disc = new Mesh(mergeGeometries(discParts), kit.materials.metal)
+  discParts.forEach((g) => g.dispose())
+  disc.castShadow = disc.receiveShadow = true
+  const glow = kit.materials.glowIdentity.clone()
+  const ring = new Mesh(new TorusGeometry(1.25, 0.06, 6, 32), glow)
+  ring.position.set(0, 0, 0.2)
   // Six glowing spokes merged into one mesh that spins as a unit.
   const parts = []
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2
     parts.push(bake(new BoxGeometry(0.08, 1.0, 0.06), null, [Math.sin(a) * 0.65, Math.cos(a) * 0.65, 0], [0, 0, -a]))
   }
-  const spokes = new Mesh(mergeGeometries(parts), kit.materials.glowIdentity)
+  const spokes = new Mesh(mergeGeometries(parts), glow.clone())
   parts.forEach((g) => g.dispose())
   spokes.position.copy(ring.position)
-  kit.addObject(ring)
-  kit.addObject(spokes, (dt) => { spokes.rotation.z += dt * 0.3 })
+  leaf.add(disc, ring, spokes)
+  kit.addObject(leaf, (dt) => { spokes.rotation.z += dt * 0.3 })
   kit.anchors.nodes[id] = { x, y: 2, z: z + 1.2 }
+  kit.anchors.doors.push({ id, x, z: z + 1.2, leaf, ring, spokes })
 }
 
 /** Internet gateway arch at the campus edge (walk under it). */

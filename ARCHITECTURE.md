@@ -98,7 +98,8 @@ fouye/
     │   ├── TerminalReader.js    # E on a terminal → discover + Info Terminal panel
     │   ├── InfrastructureController.js # 8 components (4 web servers): E power, D live card; model ↔ visuals ↔ HUD
     │   ├── TrafficController.js # traffic sim ↔ PacketRenderer; F test request + result toast; pendant 'traffic'
-    │   └── FirewallController.js # firewall engine ↔ traffic (judged at the gate) ↔ gate FX ↔ console; S / E; pendant
+    │   ├── FirewallController.js # firewall engine ↔ traffic (judged at the gate) ↔ gate FX ↔ console; S / E; pendant
+    │   └── IAMController.js     # IAM engine ↔ team routine ↔ avatars ↔ vault doors ↔ Identity tab ↔ name tags; pendant
     │
     ├── simulation/            # PURE LOGIC — no three, no DOM
     │   ├── infrastructure/
@@ -110,14 +111,16 @@ fouye/
     │   │   ├── FirewallEngine.js # ordered rules, first-match, default deny, validation, hit counters
     │   │   └── attackPatterns.js # AttackScheduler: ambient legit traffic + attack bursts, test waves
     │   ├── iam/
-    │   │   └── IAMEngine.js      # principals, policies, evaluate(principal, action, resource)
+    │   │   ├── IAMEngine.js      # policies, evaluate (explicit deny > allow > implicit deny), effective permissions
+    │   │   └── accessRoutine.js  # the team's day: walk to the door a job needs, try it, walk back; access tests
     │   └── scoring.js            # stars and metric thresholds
     │
     ├── visuals/               # 3D presentation of simulations
     │   ├── InfrastructureVisuals.js # instanced status beacons, rack-strip colors, landmark lights
     │   ├── PacketRenderer.js  # ONE pooled InstancedMesh of packets on the cable curves (arc-length)
     │   ├── FirewallGateFX.js  # allowed ring + green flash / denied shard burst + red flash (instanced particles)
-    │   └── VaultDoorFX.js     # door open / deny animations
+    │   ├── VaultDoorFX.js     # granted: slide open + green doorway / denied: shake + red padlock
+    │   └── NpcCrowd.js        # the team's avatars: every body part one InstancedMesh (6 draw calls)
     │
     ├── modes/
     │   ├── GameFlow.js        # BOOT → MENU ⇄ FREE_ROAM ⇄ PAUSED: owns the state machine, UIManager,
@@ -139,9 +142,10 @@ fouye/
     │   ├── NetworkOverlay.js  # network view (A): node labels projected from 3D + packet legend
     │   ├── panels/            # Panel.js (base dialog), menus.js (main, pause, challenges, controls,
     │   │                      # credits, glossary), SettingsPanel.js, InspectPanel.js (W),
-    │   │                      # TerminalPanel.js (E on a terminal), SecurityConsole.js (S: Firewall tab;
-    │   │                      # Identity tab in Phase 9); later Results
-    │   └── styles/            # base.css, hud.css, panels.css, network.css, security.css
+    │   │                      # TerminalPanel.js (E on a terminal), SecurityConsole.js (S: tabs Firewall /
+    │   │                      # Identity & access), IamTab.js; later Results
+    │   ├── NameTags.js        # HTML tags projected above the team's avatars (role + last result)
+    │   └── styles/            # base.css, hud.css, panels.css, network.css, security.css, iam.css
     │
     ├── content/               # educational text and definitions (data only)
     │   ├── controls.js        # controls guide data + key labels + HUD prompt helper
@@ -149,7 +153,8 @@ fouye/
     │   ├── infrastructure.js  # the 5 interactive components: names, types, inspect text
     │   ├── zones.js           # zone display names
     │   ├── freeRoam.js        # first-steps checklist text
-    │   └── firewall.js        # field labels, traffic types, presets, simplifications, verdict explanations
+    │   ├── firewall.js        # field labels, traffic types, presets, simplifications, verdict explanations
+    │   └── iam.js             # identities + jobs, doors, policies, presets, simplifications, explanations
     │
     └── utils/
         ├── math.js            # clamp, lerp, smoothstep, dampFactor/damp, wrap/lerp/dampAngle
@@ -230,7 +235,9 @@ The player's input is disabled and the simulation keeps running so the effect of
 `panel:open`, `panel:close`, `settings:changed`, `hud:toast`, `game:started`, `security:indicator`,
 `interact:focus`/`interact:blur` ({ id, kind }), `interact:use` ({ id, kind, target }), `interact:inspect`,
 `interact:resourceInfo` ({ target }), `terminal:discovered` ({ id, count, total }), `infra:stateChanged`,
-`traffic:probe` ({ id }), `network:view` ({ visible }), `firewall:consoleOpened`, `firewall:wave`.
+`traffic:probe` ({ id }), `network:view` ({ visible }), `firewall:consoleOpened`, `firewall:wave`,
+`iam:accessGranted` / `iam:accessDenied` ({ principalId, action, doorId, resource, decision, text }), `iam:test`,
+`iam:policiesChanged`.
 
 ## 5. Subsystem design notes
 
@@ -369,7 +376,8 @@ The player's input is disabled and the simulation keeps running so the effect of
   | `F` test request answered / blocked | `secure` / `threat` (2 s) | 7.3 ✅ |
   | firewall allows legitimate traffic (near the gate or console open) | `secure` (1.6 s; not within 2.5 s of a threat) | 8.3 ✅ |
   | an attack reaches the protected app (near the gate or console open) | `threat` (2 s) + toast | 8.3 ✅ |
-  | `iam:accessGranted` / `iam:accessDenied` / breach reaches a door | `secure` / `threat` | 9.4, 10.5 |
+  | `iam:accessGranted` / `iam:accessDenied` (within 22 m of the vault or console open) | `secure` / `threat` (1.6 s) | 9.4 ✅ |
+  | Level 3 breach reaches a door | `threat` | 10.5 (deferred with Challenge Mode) |
   | objective complete / level failed | `secure` / `threat` | 10.1 |
 - **Swing:** the `pendant` bone is a 2-axis damped pendulum in `CharacterAnimator`, driven by apparent
   gravity (forward acceleration, falling, landing kick, turn rate) and the stride bounce.
@@ -444,15 +452,28 @@ evaluate(rules, header) -> { action, ruleId | null, index }   // first match top
   Rules persist in the save (`sandbox.firewallRules`). The sandbox starts **wide open** (something to fix),
   with a one-time hint near the gate.
 
-### 5.7 IAM engine (pure)
+### 5.7 Identity & access (built in Phase 9)
 ```js
-policy = { id, name, statements: [{ effect: 'Allow'|'Deny', actions: ['storage:Read' | 'storage:*' | '*'],
-                                     resources: ['vault:storage' | '*'] }] }
+policy    = { id, name, statements: [{ effect: 'Allow'|'Deny', actions: ['storage:Read' | 'storage:*' | '*'],
+                                        resources: ['vault:storage' | 'vault:*' | '*'] }] }
 principal = { id, name, policyIds: [] }
-evaluate(principal, action, resource, policies) -> { allowed, reason: 'explicit-deny'|'allow'|'implicit-deny' }
+evaluate(principal, action, resource, policies)
+  -> { allowed, reason: 'explicit-deny'|'allow'|'implicit-deny', match: { policyId, policyName, index, effect } | null }
 ```
-Wildcard matching supports a trailing `*` only. The evaluation order is explicit deny, then
-allow, then implicit deny.
+- **Engine** (`simulation/iam/IAMEngine.js`, pure): wildcards with a trailing `*` only; explicit deny anywhere
+  wins, else any allow, else implicit deny; attached policies merge; `effectivePermissions` for the console grid.
+  Simplifications stated in the console: no conditions, groups, permission boundaries or sessions.
+- **Content** (`content/iam.js`): Developer, Auditor, Intern, Backup Service (each with real **jobs**), three
+  doors (Storage Vault, Database Vault, Log Archive), seven policies incl. `FullAccess` and `NoDatabase`
+  (explicit deny). The sandbox starts over-privileged (Developer + Intern have FullAccess).
+- **Team routine** (`accessRoutine.js`, pure): idle → walk to the door the next job needs → **attempt**
+  (decided by the engine at that moment) → wait → walk home; access tests (F / Run test) jump the queue.
+- **Avatars** (`NpcCrowd`): six InstancedMeshes for the whole team (root × local matrices animate the limbs);
+  the Backup Service is a drone. Deliberately not copies of the player's `CharacterModel` (draw calls, identity).
+- **Doors** (`VaultDoorFX`): each door's leaf is its own mesh group; granted = green ring, quarter-turn unlock,
+  slide aside, glowing doorway; denied = red ring, damped shake, padlock.
+- **Console** (Identity & access tab): identities with live badges, job ✓/✗, attach/detach, effective-
+  permissions grid, access test, presets, explained log. Attachments persist (`sandbox.iamAttachments`).
 
 ### 5.8 UI
 - One `#ui-root` overlay above the canvas. Panels extend `ui/panels/Panel.js`: a `role="dialog"`
@@ -478,7 +499,8 @@ allow, then implicit deny.
 ### 5.10 Persistence
 `localStorage` key `fouye:v1` stores `{ version: 1, settings, progress: { levelStars }, discoveredTerminals }`
 (`settings` since Phase 5; `progress.discoveredTerminals` since 6.3, validated against `content/terminals.js`;
-`progress.flags` (first steps, one-time hints) since 7.4; `sandbox.firewallRules` since Phase 8, validated rule by rule). `utils/storage.js` reads once at boot and writes per section on
+`progress.flags` (first steps, one-time hints) since 7.4; `sandbox.firewallRules` since Phase 8, validated rule by rule;
+`sandbox.iamAttachments` since Phase 9, unknown policy ids dropped). `utils/storage.js` reads once at boot and writes per section on
 change. A corrupt value, a wrong version or blocked storage (private mode) reads as `{}` and the
 defaults apply, so the game never fails to start because of saved data. `core/Settings.js` validates
 every value against `SETTINGS_SCHEMA` (type, min/max, allowed options) on load and on `set`.
@@ -564,6 +586,9 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | CPU particle system (explicit Euler + gravity, pooled, instanced, additive fade) | Denied packets shatter | `visuals/FirewallGateFX.js` |
 | Color crossfade without hue mud (weighted blend instead of linear lerp) | Gate field flash | `visuals/FirewallGateFX.js` |
 | Animating a shader uniform from game state | Gate field color | `visuals/FirewallGateFX.js` (`uniforms.color`) |
+| Hierarchical transforms per instance (root × local matrices) for animated characters | Team avatars | `visuals/NpcCrowd.js` |
+| Procedural animation with easing (smoothstep) and damped oscillation | Vault doors | `visuals/VaultDoorFX.js` |
+| Waypoint path following at constant speed | Team avatars | `simulation/iam/accessRoutine.js` |
 | GPU instancing | Packets, server racks | `world/props/WorldKit.js` (32 racks + 96 light strips = 2 draw calls), `visuals/PacketRenderer.js` (≤ 400 pooled packets = 1 draw call) |
 | Particle systems (`Points`) | Data dust | `world/Environment.js` (`createDust`, GPU-animated; `setDustCount` uses the draw range) |
 | Post-processing (render targets, bloom) | Bloom (Should tier) | `core/Renderer.js` (4.7) |

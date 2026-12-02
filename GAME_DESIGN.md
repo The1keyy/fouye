@@ -223,6 +223,12 @@ under a starry night sky with horizon fog. North is −Z.
   green ring, blocked ones shatter in red, every decision is explained in one sentence, and the console scores
   legitimate traffic delivered vs attacks blocked. Ambient attacks: port scans, SSH brute force, database probes.
   The pendant turns green when legitimate traffic passes the player's rules and red when an attack gets through.
+- **Identity & access sandbox (Phase 9):** the Developer, Auditor, Intern and Backup Service (a drone) walk to
+  the vault doors their jobs need. Each attempt is decided by the IAM rules: the door slides open with a green
+  glow, or flashes red with a padlock; a name tag shows the result. The team starts **over-privileged** (the
+  Intern has FullAccess); the Security Console's Identity & access tab lets the player detach/attach policies,
+  see each identity's effective permissions, and run an access test (F). The pendant turns green / red with
+  the results near the vault.
 - **First steps:** a short checklist (read, inspect, info card, network view, test request, reroute) teaches each
   verb once to newcomers, then disappears for good.
 - **Glossary:** reachable from the pause menu. It lists every term the player has unlocked.

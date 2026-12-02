@@ -25,6 +25,10 @@ import { TrafficController } from './interaction/TrafficController.js'
 import { FreeRoamMode } from './modes/FreeRoamMode.js'
 import { FirewallController } from './interaction/FirewallController.js'
 import { FirewallGateFX } from './visuals/FirewallGateFX.js'
+import { IAMController } from './interaction/IAMController.js'
+import { NpcCrowd } from './visuals/NpcCrowd.js'
+import { VaultDoorFX } from './visuals/VaultDoorFX.js'
+import { PRINCIPALS } from './content/iam.js'
 import { applySettings, GameFlow } from './modes/GameFlow.js'
 
 /**
@@ -204,6 +208,18 @@ export class Game {
       fx: new FirewallGateFX({ scene, field: world.kit.objects.find((o) => o.name === 'firewall-field') ?? null, gate: { x: gate.x, z: gate.z, yaw: Math.PI / 2 }, config: config.firewall.fx })
     }), ORDER.world, living)
 
+    // Identity & access (Phase 9): the team walks to the vault doors; IAM decides each attempt; the console's
+    // second tab edits who has which policy.
+    ctx.iam = this._register(new IAMController({
+      events, storage, progress: ctx.progress, player: player.controller, isPlaying: gameplay,
+      isConsoleOpen: () => flow.ui.isShowing(ctx.firewall.console.id), random: ctx.traffic.sim.random, config: config.iam,
+      tagView: { parent: ctx.hud.el, camera, viewport: renderer.canvas },
+      crowd: new NpcCrowd({ scene, people: PRINCIPALS }),
+      doors: new VaultDoorFX({ scene, doors: world.anchors.doors, baseColor: ZONE_COLORS.identity })
+    }), ORDER.world, living)
+    ctx.iam.view = ctx.firewall.console.attachIam(ctx.iam.iam, (who, action, door) => ctx.iam.test(who, action, door))
+    ctx.firewall.console.showTab('firewall')
+
     // Free Roam (7.4): network view (A), first-steps checklist; runs only while playing.
     ctx.freeRoam = this._register(new FreeRoamMode({
       events, input, hud: ctx.hud, progress: ctx.progress, camera, viewport: renderer.canvas,
@@ -294,6 +310,7 @@ function isDebugEnabled (flag) {
  * @property {TrafficController} [traffic]
  * @property {FreeRoamMode} [freeRoam]
  * @property {FirewallController} [firewall]
+ * @property {IAMController} [iam]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

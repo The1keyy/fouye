@@ -29,7 +29,7 @@ export class WorldKit {
     this.lighting = lighting
     this.tag = 'world'
     /** Positions for later systems: network nodes (Phase 7), terminals (Phase 6), spawn… */
-    this.anchors = { nodes: {}, terminals: [], spots: {}, lights: {}, rackLights: null }
+    this.anchors = { nodes: {}, terminals: [], spots: {}, lights: {}, rackLights: null, doors: [] }
     /** Objects with update(dt, elapsed) (rotating rings, shader gates…). */
     this.animated = []
     /** Separate (non-batched) objects owned by the world, disposed with it. */

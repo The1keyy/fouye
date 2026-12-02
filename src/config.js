@@ -82,6 +82,12 @@ export const config = {
     fx: { maxShards: 384, maxRings: 16, shardLife: 0.9, ringLife: 0.8 }
   },
 
+  /** Identity & access sandbox (Phase 9). */
+  iam: {
+    feedbackRange: 22, // pendant feedback only within this distance of the vault doors (or with the console open)
+    tags: { maxDistance: 28, statusTime: 3 } // name tags above the team: visible range, result shown for 3 s
+  },
+
   /** HUD (Phase 5). */
   hud: { maxToasts: 4, toastDuration: 3.5 },
 
