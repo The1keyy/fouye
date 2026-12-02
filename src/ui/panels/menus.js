@@ -87,10 +87,32 @@ export function createCreditsPanel (ui) {
   return panel
 }
 
-/** Glossary placeholder (filled with unlocked terms in Phase 12). */
-export function createGlossaryPanel (ui) {
-  const panel = new Panel({ id: 'glossary', title: 'Glossary', subtitle: 'Terms you discover at info terminals will appear here.' })
-  panel.body.append(el('p', 'panel-text', 'No terms unlocked yet. Visit the glowing terminals around the campus.'))
+/**
+ * Glossary: every term unlocked by reading info terminals (Phase 6), rebuilt each time it opens.
+ * @param {import('../UIManager.js').UIManager} ui
+ * @param {() => { term: string, definition: string, source: string }[]} [getTerms]
+ */
+export function createGlossaryPanel (ui, getTerms = () => []) {
+  const panel = new Panel({ id: 'glossary', title: 'Glossary', subtitle: 'Terms you have unlocked at info terminals.' })
+  const content = el('div', 'glossary')
+  panel.body.append(content)
+  const show = panel.show.bind(panel)
+  panel.show = () => {
+    const terms = getTerms()
+    content.replaceChildren()
+    if (terms.length === 0) {
+      content.append(el('p', 'panel-text', 'No terms unlocked yet. Read the glowing info terminals around the campus (E).'))
+    } else {
+      const dl = el('dl', 'term-list term-list--glossary')
+      for (const t of terms) {
+        const dd = el('dd', '', t.definition)
+        dd.append(el('span', 'term-source', ` · ${t.source}`))
+        dl.append(el('dt', '', t.term), dd)
+      }
+      content.append(el('p', 'panel-subtle', `${terms.length} term${terms.length === 1 ? '' : 's'} unlocked`), dl)
+    }
+    show()
+  }
   backButton(panel, ui)
   return panel
 }

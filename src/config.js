@@ -16,7 +16,7 @@ export const config = {
     toneMappingExposure: 1.0,
     shadows: true,
     /** Bloom post-processing (Phase 4.7, Should tier). Off on Low quality (Phase 5 presets). */
-    bloom: { enabled: true, strength: 0.32, radius: 0.35, threshold: 0.92 }
+    bloom: { enabled: true, strength: 0.24, radius: 0.35, threshold: 0.72, smoothWidth: 0.6 } // soft knee (Phase 6 fix: no bloom flashing)
   },
 
   camera: {
@@ -47,7 +47,23 @@ export const config = {
     /** Camera collision (Phase 3): stay this far in front of obstacles, never closer than the minimum. */
     collisionPadding: 0.25,
     minCollisionDistance: 0.6,
-    collisionRecoverSharpness: 6 // ease back out after the obstruction is gone
+    collisionRecoverSharpness: 6, // ease back out after the obstruction is gone
+    /** Inspect framing (W, Phase 6): over-the-shoulder view that frames the player and the object. */
+    focusDistance: 4.2,
+    focusPitch: 0.2,
+    focusBlend: 0.5, // pivot moves this fraction of the way from the player's head to the object
+    focusYawOffset: 0.35, // rad: look past the player's shoulder instead of through their head
+    focusSharpness: 5
+  },
+
+  /** Interaction (Phase 6): what counts as "near and in front of" an object, and the highlight. */
+  interaction: {
+    range: 1.6, // m from the object's edge
+    minFacingDot: 0.3, // cos(≈72°): the object must be roughly in front of the player
+    centerWeight: 0.6, // prefer objects straight ahead over ones at the edge of view
+    stickiness: 0.35, // m of hysteresis so the highlight doesn't flicker between neighbors
+    highlight: { intensity: 1.6, ringPadding: 0.35, fadeSharpness: 12 },
+    resourceCard: { range: 14, refreshHz: 5 } // D card: nearest resource within 14 m; DOM refresh rate
   },
 
   /** HUD (Phase 5). */

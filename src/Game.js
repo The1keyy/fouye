@@ -13,6 +13,13 @@ import { Settings } from './core/Settings.js'
 import { Storage } from './utils/storage.js'
 import { createSettingsPanel } from './ui/panels/SettingsPanel.js'
 import { World } from './world/World.js'
+import { ZONE_COLORS } from './world/materials.js'
+import { InteractionSystem } from './interaction/InteractionSystem.js'
+import { createTerminalInteractables } from './interaction/worldInteractables.js'
+import { TERMINALS } from './content/terminals.js'
+import { Progress } from './core/Progress.js'
+import { TerminalReader } from './interaction/TerminalReader.js'
+import { InfrastructureController } from './interaction/InfrastructureController.js'
 import { applySettings, GameFlow } from './modes/GameFlow.js'
 
 /**
@@ -20,7 +27,7 @@ import { applySettings, GameFlow } from './modes/GameFlow.js'
  * frame of input; the camera after the player so it frames the player's *new* position (otherwise
  * the camera lags one frame and the character appears to jitter).
  */
-const ORDER = { input: -100, flow: -90, player: 0, companion: 5, camera: 10, world: 20, debug: 1000 }
+const ORDER = { input: -100, flow: -90, player: 0, companion: 5, interaction: 8, camera: 10, world: 20, debug: 1000 }
 
 /**
  * Composition root: creates every shared service, wires them into the `ctx` object, registers
@@ -129,13 +136,17 @@ export class Game {
     }
     world.followTarget = player.object3D // shadow area follows the player
 
+    // Save data (localStorage, key fouye:v1): settings + learning progress share one store.
+    const storage = new Storage()
+    ctx.progress = new Progress({ storage, terminals: TERMINALS, events })
+
     // Game flow (BOOT → MENU ⇄ FREE_ROAM ⇄ PAUSED): menus, pause, what runs when.
     const flow = new GameFlow({ ctx })
     ctx.flow = flow
     this._register(flow, ORDER.flow)
 
     // Settings (persisted in localStorage): applied now and on every change.
-    const settings = new Settings({ storage: new Storage(), events })
+    const settings = new Settings({ storage, events })
     ctx.settings = settings
     applySettings(settings, ctx)
     events.on('settings:changed', () => applySettings(settings, ctx))
@@ -151,6 +162,26 @@ export class Game {
     // HUD: prompts, toasts, crosshair, objectives (shown only while playing). Toast timers age with
     // the frame dt, so they freeze while paused like everything else.
     ctx.hud = this._register(new HUD({ root: this.uiRoot, events, bindings: config.input.bindings, config: config.hud }), ORDER.world, living)
+
+    // Interaction (Phase 6): nearest object in front of the player → highlight, prompts, E/W/D events.
+    // After the player (uses this frame's position) and before the camera (inspect framing).
+    const interaction = new InteractionSystem({
+      scene, input, events, hud: ctx.hud, ui: flow.ui, player: player.controller, cameraRig,
+      config: config.interaction, bindings: config.input.bindings, colors: ZONE_COLORS
+    })
+    createTerminalInteractables(world.anchors.terminals, TERMINALS).forEach((it) => interaction.add(it))
+    ctx.interaction = this._register(interaction, ORDER.interaction, gameplay)
+    // Info terminals: E reads one (panel + discovery); the HUD counter shows n/16 and persists.
+    ctx.terminals = this._own(new TerminalReader({
+      events, ui: flow.ui, progress: ctx.progress, content: TERMINALS, interaction, bindings: config.input.bindings
+    }))
+    ctx.hud.setDiscovery(ctx.progress.count, ctx.progress.total)
+    // Interactive infrastructure (6.4): gateway → load balancer → servers → database/storage, with states,
+    // status lights and the live resource card (D). Animates in the menu too (living).
+    ctx.infrastructure = this._register(new InfrastructureController({
+      scene, events, interaction, hud: ctx.hud, player: player.controller, anchors: world.anchors,
+      rackColor: ZONE_COLORS.compute, bindings: config.input.bindings, config: config.interaction.resourceCard
+    }), ORDER.world, living)
 
     // CG CONCEPT: Shader warm-up (pre-compilation).
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
@@ -228,6 +259,10 @@ function isDebugEnabled (flag) {
  * @property {GameFlow} [flow]
  * @property {HUD} [hud]
  * @property {Settings} [settings]
+ * @property {InteractionSystem} [interaction]
+ * @property {Progress} [progress]
+ * @property {TerminalReader} [terminals]
+ * @property {InfrastructureController} [infrastructure]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

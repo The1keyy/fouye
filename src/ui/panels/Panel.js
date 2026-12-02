@@ -93,6 +93,23 @@ export class Panel {
     return button
   }
 
+  /**
+   * Lets an action key also close this panel (e.g. W closes the inspect card it opened).
+   * Gameplay input is off while a panel is open, so the panel listens itself. The key event is
+   * stopped here: closing re-enables gameplay input, and the same keydown must not then reach the
+   * InputManager as a fresh press (it would reopen the panel next frame).
+   * @param {import('../UIManager.js').UIManager} ui
+   * @param {string[]} codes KeyboardEvent.code values
+   */
+  closeOnKeys (ui, codes) {
+    this.el.addEventListener('keydown', (e) => {
+      if (!codes.includes(e.code)) return
+      e.preventDefault()
+      e.stopPropagation()
+      ui.close(this)
+    })
+  }
+
   dispose () {
     this.el.remove()
   }

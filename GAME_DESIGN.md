@@ -125,7 +125,7 @@ than straight movement. The character turns smoothly to face its direction of tr
 - Sandbox consoles: the Firewall and IAM consoles work exactly as in challenges, but without
   scoring, so players can experiment freely.
 - Live ambient traffic always flows between buildings.
-- **Discovery tracker:** the HUD shows terminals read (e.g. "Concepts discovered 7/12").
+- **Discovery tracker:** the HUD shows terminals read (e.g. "Concepts discovered 7/16"); it persists between sessions.
 
 ### 5.2 Challenge Mode — three levels
 Each level loads a focused setup in the same world, has explicit objectives in the HUD, and is
@@ -208,8 +208,11 @@ under a starry night sky with horizon fog. North is −Z.
 
 ## 7. Educational content
 
-- **Info terminals:** about 12 total (4 per zone). Each has a title, a 2–4 sentence explanation, a
-  "see it in the world" hint, and an optional one-question check.
+- **Info terminals:** 16 total (4 per area, incl. the hub). Each has a title, a 2–4 sentence explanation, a
+  "see it in the world" hint, glossary terms it unlocks, and (Could) a one-question check.
+- **Interactive infrastructure:** the gateway, load balancer, web servers, database and object storage can be
+  powered off/on (`E`), inspected (`W`) and monitored live (`D`). Switching one off starves everything
+  downstream, which the info card explains in plain words.
 - **Glossary:** reachable from the pause menu. It lists every term the player has unlocked.
 - **Tone:** friendly, precise, no jargon without a definition.
 - All text lives in `src/content/` as data, which makes it easy to review for accuracy.

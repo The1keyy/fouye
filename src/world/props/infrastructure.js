@@ -49,7 +49,7 @@ export function loadBalancer (kit, { x, z }) {
   for (const y of [1.6, 3.2, 4.8]) kit.batch.add('glowCompute', new CylinderGeometry(1.48 - y * 0.03, 1.5 - y * 0.03, 0.12, 6), null, [x, y, z], [0, Math.PI / 6, 0])
   kit.batch.add('metal', new CylinderGeometry(0.7, 1.1, 0.8, 6), PALETTE.metal, [x, 6.9, z], [0, Math.PI / 6, 0])
   kit.batch.add('glowCompute', new IcosahedronGeometry(0.45, 0), null, [x, 7.6, z])
-  kit.light(x, 7.2, z, ZONE_COLORS.compute, undefined, 16)
+  kit.anchors.lights.loadBalancer = kit.light(x, 7.2, z, ZONE_COLORS.compute, undefined, 16)
   kit.anchors.nodes.loadBalancer = { x, y: 3, z }
 }
 
@@ -161,6 +161,6 @@ export function gatewayArch (kit, { x, z }) {
   kit.batch.add('structure', new BoxGeometry(11.6, 1.3, 1.6), PALETTE.panelLight, [x, 8.6, z])
   kit.batch.add('glowGateway', new BoxGeometry(9.4, 0.25, 1.65), null, [x, 8.1, z])
   // Not solid at the top (the lintel is out of reach), so no collider beyond the pillars.
-  kit.light(x, 7, z - 1, ZONE_COLORS.gateway, undefined, 18)
+  kit.anchors.lights.gateway = kit.light(x, 7, z - 1, ZONE_COLORS.gateway, undefined, 18)
   kit.anchors.nodes.gateway = { x, y: 4, z }
 }

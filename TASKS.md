@@ -213,22 +213,22 @@ Goal: a proper game flow from the menu into play, with pausing.
 ## Phase 6 — Interaction system and cloud infrastructure (≈3 sessions)
 Goal: the player can walk up to things and learn from them.
 
-- [ ] **6.1 `interaction/Interactable.js` + `InteractionSystem.js`** — nearest-in-range plus facing
+- [x] **6.1 `interaction/Interactable.js` + `InteractionSystem.js`** — nearest-in-range plus facing
   check, emissive highlight, context key prompts (`[E] Interact  [W] Inspect  [D] Info`, only the
   verbs the object supports), `E` (`interact`) uses, `W` (`inspect`) focuses the camera and shows an
   inspect card
   - **AC:** exactly one object is highlighted at a time; prompts show the bound keys and disappear
     when out of range; each press triggers once; set `available: true` for interact/inspect
   - (Could) Byte turns toward / sniffs the highlighted interactable
-- [ ] **6.2 `content/terminals.js`** — ~12 terminal entries (see GAME_DESIGN §7), reviewed for accuracy
-- [ ] **6.3 Info Terminal panel** — title, explanation, "see it in the world" hint; marks the terminal discovered
+- [x] **6.2 `content/terminals.js`** — ~12 terminal entries (see GAME_DESIGN §7), reviewed for accuracy
+- [x] **6.3 Info Terminal panel** — title, explanation, "see it in the world" hint; marks the terminal discovered
   - **AC:** the discovery counter in the HUD increments once per terminal and persists
-- [ ] **6.4 Interactive infrastructure** — Internet Gateway, Load Balancer, Web Servers, Database,
+- [x] **6.4 Interactive infrastructure** — Internet Gateway, Load Balancer, Web Servers, Database,
   Object Storage as interactable props with states (offline/online/failed) and visual feedback;
   `D` (`resourceInfo`) toggles a live resource info card (type, status, load, connections)
   - **AC:** toggling a component visibly changes its lights and emits an event; the info card follows
     the nearest resource and updates live; set `available: true` for resourceInfo
-- [ ] **6.5 Phase 6 review** (explain ray casting/picking alternatives and the dot-product facing
+- [x] **6.5 Phase 6 review** (explain ray casting/picking alternatives and the dot-product facing
   test) → request approval
 
 ---

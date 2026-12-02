@@ -150,6 +150,12 @@ export class Renderer {
     this.composer = new EffectComposer(this.webgl)
     this.composer.addPass(new RenderPass(scene, this.camera))
     this.bloomPass = new UnrealBloomPass(new Vector2(this.width, this.height), config.strength, config.radius, config.threshold)
+    // CG CONCEPT: Soft-knee bloom threshold.
+    // The bright-pass keeps a pixel for bloom by smoothstep(threshold, threshold + smoothWidth, luminance).
+    // three's default width (0.01) is a hard switch: the "breathing" neon (±12 %) sits right at the
+    // threshold, so the whole frame's glow flashed on and off every pulse. A wide knee makes bloom grow
+    // in proportion to brightness, so the pulse reads as a gentle breath.
+    this.bloomPass.highPassUniforms.smoothWidth.value = config.smoothWidth ?? 0.01
     this.composer.addPass(this.bloomPass)
     this.composer.addPass(new OutputPass())
     this.resize()
@@ -163,6 +169,7 @@ export class Renderer {
     f.add(this.bloomPass, 'strength', 0, 2, 0.01)
     f.add(this.bloomPass, 'radius', 0, 1, 0.01)
     f.add(this.bloomPass, 'threshold', 0, 1.5, 0.01)
+    f.add(this.bloomPass.highPassUniforms.smoothWidth, 'value', 0, 1.5, 0.01).name('soft knee')
     f.close()
   }
 

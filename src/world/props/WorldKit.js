@@ -1,8 +1,8 @@
 import {
-  Box3, BoxGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, IcosahedronGeometry, InstancedMesh, Matrix4,
+  Box3, BoxGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, InstancedMesh, Matrix4,
   Object3D, Quaternion, TubeGeometry, Vector3
 } from 'three'
-import { glowKey, PALETTE } from '../materials.js'
+import { glowKey, PALETTE, ZONE_COLORS } from '../materials.js'
 
 const _box = new Box3()
 const _dummy = new Object3D()
@@ -29,7 +29,7 @@ export class WorldKit {
     this.lighting = lighting
     this.tag = 'world'
     /** Positions for later systems: network nodes (Phase 7), terminals (Phase 6), spawn… */
-    this.anchors = { nodes: {}, terminals: [], spots: {} }
+    this.anchors = { nodes: {}, terminals: [], spots: {}, lights: {}, rackLights: null }
     /** Objects with update(dt, elapsed) (rotating rings, shader gates…). */
     this.animated = []
     /** Separate (non-batched) objects owned by the world, disposed with it. */
@@ -202,11 +202,13 @@ export class WorldKit {
       racks.name = 'racks'
       racks.computeBoundingSphere()
       out.push(this.addObject(racks))
-      const lights = new InstancedMesh(new BoxGeometry(1, 1, 1), this.materials.glowCompute, this._rackLights.length)
-      this._rackLights.forEach((m, i) => lights.setMatrixAt(i, m))
+      const lights = new InstancedMesh(new BoxGeometry(1, 1, 1), this.materials.rackLight, this._rackLights.length)
+      const cyan = new Color(ZONE_COLORS.compute)
+      this._rackLights.forEach((m, i) => { lights.setMatrixAt(i, m); lights.setColorAt(i, cyan) })
       lights.name = 'rack-lights'
       lights.computeBoundingSphere()
       out.push(this.addObject(lights))
+      this.anchors.rackLights = lights // status colors (Phase 6.4)
     }
     return out
   }

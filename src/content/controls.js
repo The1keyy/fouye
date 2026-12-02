@@ -31,11 +31,11 @@ export const CONTROL_GROUPS = [
     id: 'actions',
     title: 'Actions (left hand)',
     controls: [
-      { actions: ['inspect'], label: 'Inspect nearby infrastructure', type: 'press', available: false },
-      { actions: ['interact'], label: 'Interact with nearby object', type: 'press', available: false },
+      { actions: ['inspect'], label: 'Inspect nearby infrastructure', type: 'press', available: true },
+      { actions: ['interact'], label: 'Interact with nearby object', type: 'press', available: true },
       { actions: ['toggleNetworkView'], label: 'Toggle network visualization', type: 'press', available: false },
       { actions: ['openSecurity'], label: 'Open security configuration', type: 'press', available: false },
-      { actions: ['resourceInfo'], label: 'Display resource information', type: 'press', available: false },
+      { actions: ['resourceInfo'], label: 'Display resource information', type: 'press', available: true },
       { actions: ['execute'], label: 'Run simulation / send network request', type: 'press', available: false }
     ]
   },

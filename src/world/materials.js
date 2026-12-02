@@ -55,6 +55,11 @@ export function createWorldMaterials () {
     materials[key] = material
     glow[key] = { material, base: new Color(hex), intensity }
   }
+  // Server-rack light strips: white HDR base, tinted per instance (instanceColor), so each rack light can
+  // show a status color (cyan = serving, dim = idle/off, red = failed) in one draw call. Breathes like the rest.
+  const rackLight = new MeshBasicMaterial({ color: new Color(0xffffff).multiplyScalar(1.35) })
+  materials.rackLight = rackLight
+  glow.rackLight = { material: rackLight, base: new Color(0xffffff), intensity: 1.35 }
   return { materials, glow }
 }
 

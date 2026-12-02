@@ -9,6 +9,7 @@ import { el } from './panels/Panel.js'
  *  - toasts (bottom left): `toast(text, { kind, duration })`, or emit 'hud:toast' { text, kind, duration }
  *  - crosshair (center): subtle; brighter while the mouse is captured for mouse look
  *  - objectives (top left): `setObjectives([{ text, done }])`, hidden when empty (Phase 10)
+ *  - discovery counter (top right): "Concepts discovered 3/16" (Free Roam; 'terminal:discovered')
  *  - compact controls strip (bottom right), generated from the bindings
  */
 export class HUD {
@@ -36,13 +37,19 @@ export class HUD {
     this.toastStack = el('div', 'hud-toasts')
     this.toastStack.setAttribute('aria-live', 'polite')
     this.strip = buildControlsStrip(bindings)
-    this.el.append(this.crosshair, this.objectives, this.promptBar, this.toastStack, this.strip)
+    this.discovery = el('div', 'hud-discovery')
+    this.discovery.hidden = true
+    this.discovery.setAttribute('aria-live', 'polite')
+    this.discoveryCount = el('strong', 'hud-discovery__count', '0/0')
+    this.discovery.append(el('span', 'hud-discovery__label', 'Concepts discovered'), this.discoveryCount)
+    this.el.append(this.crosshair, this.objectives, this.discovery, this.promptBar, this.toastStack, this.strip)
     root.append(this.el)
 
     this._offs = [
       events.on('state:changed', ({ to }) => this.setVisible(to === 'FREE_ROAM' || to === 'CHALLENGE')),
       events.on('input:pointerlock', ({ locked }) => this.el.classList.toggle('is-locked', locked)),
-      events.on('hud:toast', ({ text, kind, duration }) => this.toast(text, { kind, duration }))
+      events.on('hud:toast', ({ text, kind, duration }) => this.toast(text, { kind, duration })),
+      events.on('terminal:discovered', ({ id, count, total }) => this.setDiscovery(count, total, id !== null))
     ]
   }
 
@@ -87,6 +94,23 @@ export class HUD {
     const ul = el('ul')
     for (const o of list) ul.append(el('li', o.done ? 'is-done' : '', o.text))
     this.objectives.append(ul)
+  }
+
+  /**
+   * Updates the discovery counter (shown once a total is known).
+   * @param {number} count
+   * @param {number} total
+   * @param {boolean} [celebrate] briefly highlight the counter (a new discovery)
+   */
+  setDiscovery (count, total, celebrate = false) {
+    this.discovery.hidden = total === 0
+    this.discoveryCount.textContent = `${count}/${total}`
+    this.discovery.classList.toggle('is-complete', total > 0 && count === total)
+    if (celebrate) {
+      this.discovery.classList.remove('is-bump')
+      void this.discovery.offsetWidth // restart the CSS animation
+      this.discovery.classList.add('is-bump')
+    }
   }
 
   /** Ages toasts (frame-time based, so they also pause with the game loop's dt). */

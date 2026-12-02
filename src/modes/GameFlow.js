@@ -67,7 +67,7 @@ export class GameFlow {
       challenges: createChallengesPanel(ui),
       controls: createControlsGuide(ui, config.input.bindings),
       credits: createCreditsPanel(ui),
-      glossary: createGlossaryPanel(ui),
+      glossary: createGlossaryPanel(ui, () => ctx.progress?.unlockedTerms() ?? []),
       settings: null // added by setSettingsPanel (Task 5.6)
     }
     this._syncSettingsButtons()

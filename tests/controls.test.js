@@ -28,7 +28,8 @@ test('resolveControls follows the live bindings (rebinding updates the guide)', 
 test('availableOnly hides controls that are not implemented yet', () => {
   const shown = resolveControls(config.input.bindings, { availableOnly: true }).flatMap((g) => g.controls)
   assert.ok(shown.every((c) => c.available))
-  assert.ok(!shown.some((c) => c.label.startsWith('Interact')), 'interact arrives in Phase 6')
+  assert.ok(shown.some((c) => c.label.startsWith('Interact')), 'interact is available since 6.1')
+  assert.ok(!shown.some((c) => c.label.startsWith('Run simulation')), 'execute (F) arrives in Phase 7')
 })
 
 test('promptFor builds HUD prompts from bindings', () => {

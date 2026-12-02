@@ -54,6 +54,7 @@ fouye/
     │   ├── InputManager.js    # action bindings (keyboard-first), held vs pressed, optional mouse look
     │   ├── StateMachine.js    # generic finite state machine (enter/exit/update, allowed transitions)
     │   ├── Settings.js        # settings schema + validation, quality presets, persisted via utils/storage.js
+    │   ├── Progress.js        # discovered terminals → glossary terms; persisted (6.3)
     │   ├── Assets.js          # loaders + cache (textures, glTF, audio buffers)
     │   └── Debug.js           # ?debug: Stats, lil-gui, helpers, window.FOUYE (dynamic import → own chunk)
     │
@@ -89,10 +90,17 @@ fouye/
     │   └── collide.js         # pure math: circle-vs-AABB (MTV), ray-vs-AABB (slab), unit tested
     │
     ├── interaction/
-    │   ├── InteractionSystem.js # nearest-in-range + facing check, highlight, E to use
-    │   └── Interactable.js      # component: {object3D, radius, prompt, onInteract}
+    │   ├── InteractionSystem.js # per frame: pick target, highlight, HUD prompt; E/W/D → events
+    │   ├── Interactable.js      # pure data: id, kind, position, footprint, verbs, inspect text
+    │   ├── targeting.js         # pure: distance-to-edge + dot-product facing (+ screen side) + hysteresis
+    │   ├── Highlighter.js       # one shared HDR ring + floating marker (additive), moved to the target
+    │   ├── worldInteractables.js # info terminals from the world anchors
+    │   ├── TerminalReader.js    # E on a terminal → discover + Info Terminal panel
+    │   └── InfrastructureController.js # 5 components: E power, D live card; model ↔ visuals ↔ HUD
     │
     ├── simulation/            # PURE LOGIC — no three, no DOM
+    │   ├── infrastructure/
+    │   │   └── CloudInfrastructure.js # request chain, online/offline/failed, live metrics (6.4)
     │   ├── network/
     │   │   ├── NetworkGraph.js  # nodes + links, path finding for packets
     │   │   └── trafficGen.js    # packet spawn schedules / waves
@@ -103,6 +111,7 @@ fouye/
     │   └── scoring.js            # stars and metric thresholds
     │
     ├── visuals/               # 3D presentation of simulations
+    │   ├── InfrastructureVisuals.js # instanced status beacons, rack-strip colors, landmark lights
     │   ├── PacketRenderer.js  # InstancedMesh packets moving along CatmullRom curves
     │   ├── FirewallGateFX.js  # pass-through / shatter effects
     │   └── VaultDoorFX.js     # door open / deny animations
@@ -123,15 +132,18 @@ fouye/
     │   ├── UIManager.js       # panel stack, Esc handling, input gating, pointer-lock handoff
     │   ├── HUD.js             # key prompts, toasts, crosshair, objectives slot, controls strip
     │   ├── LoadingScreen.js   # drives the BOOT loading screen (markup + critical CSS in index.html)
+    │   ├── ResourceCard.js    # live resource info card (D), part of the HUD
     │   ├── panels/            # Panel.js (base dialog), menus.js (main, pause, challenges, controls,
-    │   │                      # credits, glossary), SettingsPanel.js; later InfoTerminal, FirewallConsole,
+    │   │                      # credits, glossary), SettingsPanel.js, InspectPanel.js (W),
+    │   │                      # TerminalPanel.js (E on a terminal); later FirewallConsole,
     │   │                      # IAMConsole, Results
     │   └── styles/            # base.css, hud.css, panels.css
     │
     ├── content/               # educational text and definitions (data only)
     │   ├── controls.js        # controls guide data + key labels + HUD prompt helper
-    │   ├── terminals.js
-    │   └── glossary.js
+    │   ├── terminals.js       # 16 info terminals: title, summary, body, see-it hint, glossary terms
+    │   ├── infrastructure.js  # the 5 interactive components: names, types, inspect text
+    │   └── zones.js           # zone display names
     │
     └── utils/
         ├── math.js            # clamp, lerp, smoothstep, dampFactor/damp, wrap/lerp/dampAngle
@@ -205,8 +217,11 @@ The player's input is disabled and the simulation keeps running so the effect of
 `panel:open`, `panel:close`, `packet:delivered`, `packet:blocked`, `firewall:rulesChanged`,
 `iam:accessGranted`, `iam:accessDenied`, `objective:progress`, `objective:complete`,
 `level:complete`, `level:failed`, `terminal:discovered`, `settings:changed`, `hud:toast`
-({ text, kind, duration }), `game:started`. Implemented so far: `state:changed`, `input:pointerlock`,
-`panel:open`, `panel:close`, `settings:changed`, `hud:toast`, `game:started`, `security:indicator`.
+({ text, kind, duration }), `game:started`, `interact:inspect`, `interact:resourceInfo`,
+`infra:stateChanged` ({ id, from, to }). Implemented so far: `state:changed`, `input:pointerlock`,
+`panel:open`, `panel:close`, `settings:changed`, `hud:toast`, `game:started`, `security:indicator`,
+`interact:focus`/`interact:blur` ({ id, kind }), `interact:use` ({ id, kind, target }), `interact:inspect`,
+`interact:resourceInfo` ({ target }), `terminal:discovered` ({ id, count, total }), `infra:stateChanged`.
 
 ## 5. Subsystem design notes
 
@@ -349,10 +364,28 @@ The player's input is disabled and the simulation keeps running so the effect of
 - **Swing:** the `pendant` bone is a 2-axis damped pendulum in `CharacterAnimator`, driven by apparent
   gravity (forward acceleration, falling, landing kick, turn rate) and the stride bounce.
 
-### 5.4 Interaction
-- Every frame, find the nearest `Interactable` within its radius that is also in front of the
-  player (`dot(forward, toTarget) > 0.3`). Highlight it by boosting its emissive intensity and
-  show the HUD prompt. `E` emits `interact:use`.
+### 5.4 Interaction (built in Phase 6)
+- **Targeting** (`interaction/targeting.js`, pure): a candidate qualifies if the player is within
+  `range` (1.6 m) of its **edge** (distance − footprint, so a 3 m tower and a 0.8 m kiosk feel the same),
+  it is in front of the player (`dot(forward, toObject) ≥ 0.3`, i.e. within ≈72°), and, for screens,
+  the player is on the screen's side (`dot(screenFacing, toPlayer) ≥ 0`). Score = edge distance −
+  0.6·facing; the current target gets 0.35 m of hysteresis so the highlight never flickers between two
+  neighbors. Exactly one target exists at a time (a single field).
+- **Why not ray casting / picking?** Mouse-driven games pick by casting a ray from the camera through
+  the cursor and intersecting triangles or bounding volumes. FOUYE is keyboard-first: the *character*
+  approaches things, and the mouse is optional. The proximity + dot-product test is O(n) over ~21
+  objects with no ray–triangle work, needs no aiming at small screens, and behaves identically with
+  or without the mouse. (Ray casting is still used for camera collision, `rayVsAABB`.)
+- **Highlight:** one shared rig (HDR ring + floating diamond, additive, fading) moves to the target.
+  The props are static-batched, so brightening one prop's material isn't possible without un-merging it.
+- **Actions → events:** `E` → `interact:use`, `W` → inspect card + camera framing (`ThirdPersonCamera.focusOn`)
+  + `interact:inspect`, `D` → `interact:resourceInfo`. `InteractionSystem` doesn't know what objects do:
+  `TerminalReader` and `InfrastructureController` subscribe. Single-press actions use
+  `wasActionPressed` (key repeat never re-fires). It runs only in FREE_ROAM and is idle while a panel is
+  open. Panels that close on an action key (`Panel.closeOnKeys`) stop that keydown so it can't re-open them.
+- **Infrastructure (6.4):** `CloudInfrastructure` models gateway → load balancer → web servers →
+  database/storage. A component serves traffic only if it and everything upstream is online;
+  `blockedBy(id)` names the first broken link, which the resource card turns into a sentence.
 
 ### 5.5 Network traffic visualization
 - Links are `CatmullRomCurve3` paths between node anchors, drawn as tube or line meshes with an
@@ -403,7 +436,7 @@ allow, then implicit deny.
 
 ### 5.10 Persistence
 `localStorage` key `fouye:v1` stores `{ version: 1, settings, progress: { levelStars }, discoveredTerminals }`
-(only `settings` exists so far, Phase 5). `utils/storage.js` reads once at boot and writes per section on
+(`settings` since Phase 5; `progress.discoveredTerminals` since 6.3, validated against `content/terminals.js`). `utils/storage.js` reads once at boot and writes per section on
 change. A corrupt value, a wrong version or blocked storage (private mode) reads as `{}` and the
 defaults apply, so the game never fails to start because of saved data. `core/Settings.js` validates
 every value against `SETTINGS_SCHEMA` (type, min/max, allowed options) on load and on `set`.
@@ -435,7 +468,7 @@ tight shadow camera frustum that follows the player.
 
 | Kind | Scope | How |
 |---|---|---|
-| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/InputManager.js` (fake EventTargets), `content/controls.js`, `player/*` (fake input; three.js math runs in Node), `physics/*`, `companion/*` (fake player), `core/StateMachine.js`, `core/Settings.js` + `utils/storage.js` (in-memory backend), `ui/UIManager.js` and `ui/LoadingScreen.js` (fake DOM), `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
+| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/InputManager.js` (fake EventTargets), `content/controls.js`, `player/*` (fake input; three.js math runs in Node), `physics/*`, `companion/*` (fake player), `core/StateMachine.js`, `core/Settings.js` + `utils/storage.js` (in-memory backend), `ui/UIManager.js` and `ui/LoadingScreen.js` (fake DOM), `interaction/*` (targeting, prompts, terminals ↔ world), `core/Progress.js`, `simulation/infrastructure/*`, `content/terminals.js` (accuracy rules), `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
 | Build | Whole app bundles | `npm run build` |
 | Manual | Visual/interactive modules | Acceptance-criteria checklist in `TASKS.md`, run in the browser with `?debug` |
 | Smoke | Regressions | Load → menu → Free Roam → move/look/collide → interact → pause → each level start |
@@ -469,7 +502,13 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Emissive materials as state indicators | Pendant shield | `player/SecurityPendant.js` |
 | Steering behaviors (arrive, separation) | Dog companion | `companion/DogController.js` |
 | Quadruped gaits as phase-offset oscillators (trot ↔ gallop blend) | Dog companion | `companion/DogAnimator.js` |
-| Ray casting (slab method) | Camera collision, interaction | `physics/collide.js` (`rayVsAABB`), `ThirdPersonCamera.js` (camera collision); interaction in Phase 6 |
+| Ray casting (slab method) | Camera collision | `physics/collide.js` (`rayVsAABB`), `ThirdPersonCamera.js` (camera collision); interaction deliberately uses a proximity + facing test instead (§5.4) |
+| Dot product as a facing / side test (cos θ without trigonometry) | Interaction targeting | `interaction/targeting.js` (player facing ≥ 0.3, screen side ≥ 0), unit tested |
+| HDR emissive highlight + additive blending, opacity fading | Interaction highlight | `interaction/Highlighter.js` |
+| Camera framing: interpolating the orbit pivot toward a point of interest | Inspect (W) | `player/ThirdPersonCamera.js` (`focusOn`, `_applyFocus`) |
+| Per-instance attributes (`instanceColor`) | Status beacons, server-rack lights | `visuals/InfrastructureVisuals.js`, `world/props/WorldKit.js` |
+| Shader variants depend on light count: dim lights by intensity, never by visibility | Infrastructure lights | `visuals/InfrastructureVisuals.js` |
+| Soft-knee bloom threshold (bright-pass `smoothstep` width) | Renderer | `core/Renderer.js` (fixes bloom flashing with pulsing neon, K44) |
 | Lighting models (ambient/hemisphere, directional, point; PBR `MeshStandardMaterial`) | Lighting | `world/Lighting.js` (since Phase 4) |
 | Shadow mapping (depth map from light, PCF filtering, shadow acne/bias) | Lighting | `core/Renderer.js` (two-pass, PCF), `world/Lighting.js` (ortho frustum, bias, normalBias 0.045) |
 | Flat vs smooth shading, normals | Low-poly materials | `world/materials.js` (flat world), `utils/lowpoly.js` (smooth characters) |

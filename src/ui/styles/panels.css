@@ -254,3 +254,37 @@
 .panel--wide { width: min(96vw, 72rem); }
 .panel--wide .controls-grid { grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: 1rem 1.4rem; }
 .panel--wide .controls-list li { font-size: 0.84rem; line-height: 1.3; }
+
+/* ---- Inspect card (W): docked right so the framed object stays visible ---- */
+.panel-backdrop--inspect {
+  place-items: center end;
+  padding-right: clamp(1.5rem, 5vw, 5rem);
+  background: linear-gradient(270deg, rgba(3, 5, 12, 0.6) 0%, rgba(3, 5, 12, 0.15) 40%, rgba(3, 5, 12, 0) 60%);
+}
+.panel--inspect { width: min(90vw, 25rem); border-left: 3px solid var(--zone, var(--accent)); }
+.panel--inspect .panel__subtitle { font: 600 0.75rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--zone, var(--accent)); }
+.panel--inspect .panel-text { color: var(--text); font-size: 0.95rem; }
+.inspect-hint { margin: 0.4rem 0 0; font: 0.8rem var(--mono); color: var(--text-dim); }
+
+/* Zone accent colors for cards (GAME_DESIGN §8: color carries meaning). */
+[data-zone='hub'] { --zone: #39f5b0; }
+[data-zone='compute'] { --zone: #3ee6ff; }
+[data-zone='security'] { --zone: #ff6a5d; }
+[data-zone='identity'] { --zone: #c18bff; }
+[data-zone='gateway'] { --zone: #ffc24a; }
+
+/* ---- Info terminal panel (E) ---- */
+.panel--terminal { width: min(92vw, 34rem); border-top: 3px solid var(--zone, var(--accent)); }
+.panel--terminal .panel__subtitle { font: 600 0.75rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--zone, var(--accent)); }
+.terminal-status { margin: 0 0 0.2rem; font: 600 0.8rem var(--mono); color: var(--text-dim); }
+.terminal-status.is-new { color: #39f5b0; }
+.terminal-text { color: var(--text); font-size: 0.98rem; line-height: 1.6; }
+
+/* Term lists (terminal panel + glossary). */
+.term-list { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; font-size: 0.88rem; }
+.term-list dt { font-weight: 650; color: var(--zone, var(--accent)); }
+.term-list dd { margin: 0; color: var(--text-dim); }
+.term-list--glossary { max-height: 58vh; overflow: auto; padding-right: 0.4rem; }
+.term-source { color: rgba(125, 139, 161, 0.7); font-size: 0.78rem; }
+.panel-subtle { margin: 0 0 0.6rem; color: var(--text-dim); font-size: 0.8rem; }
+@media (max-width: 40rem) { .term-list { grid-template-columns: 1fr; } }

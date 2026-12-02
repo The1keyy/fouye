@@ -180,3 +180,21 @@ test('camera collision ignores invisible walls (blocksCamera: false)', async () 
   rig.update(1 / 60)
   assert.equal(rig.collisionDistance, config.thirdPerson.distance)
 })
+
+test('inspect focus swings the camera to look toward the object, then restores the zoom', () => {
+  const { rig, frame, camera } = setup()
+  rig.targetDistance = 7
+  for (let i = 0; i < 10; i++) frame()
+  // Object 4 m east of the player: the camera should end up looking roughly toward +X.
+  rig.focusOn({ x: 4, y: 1.2, z: 0 })
+  assert.equal(rig.targetDistance, config.thirdPerson.focusDistance)
+  for (let i = 0; i < 180; i++) frame()
+  const look = camera.getWorldDirection(new Vector3())
+  assert.ok(look.x > 0.7, `camera looks east (x = ${look.x.toFixed(2)})`)
+  assert.ok(rig.pivot.x > 1.5, 'pivot moved toward the object to frame both')
+  rig.focusOn(null)
+  assert.equal(rig.focus, null)
+  assert.equal(rig.targetDistance, 7, 'previous zoom restored')
+  for (let i = 0; i < 240; i++) frame()
+  assert.ok(Math.abs(rig.pivot.x) < 0.05, 'pivot back on the player')
+})

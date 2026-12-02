@@ -125,3 +125,68 @@
 @media (prefers-reduced-motion: reduce) {
   .hud-toast, .hud-crosshair { transition: none; }
 }
+
+/* Discovery counter (Phase 6): top right, "Concepts discovered 3/16". */
+.hud-discovery {
+  position: absolute;
+  right: 1.2rem;
+  top: 1.2rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.45rem 0.8rem;
+  background: rgba(10, 16, 28, 0.72);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+.hud-discovery[hidden] { display: none; }
+.hud-discovery__label { letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.68rem; }
+.hud-discovery__count { font: 700 0.95rem var(--mono); color: var(--accent); }
+.hud-discovery.is-complete .hud-discovery__count { color: #39f5b0; }
+.hud-discovery.is-bump { animation: hud-bump 0.9s ease; }
+@keyframes hud-bump {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(57, 245, 176, 0); }
+  25% { transform: scale(1.08); box-shadow: 0 0 22px rgba(57, 245, 176, 0.55); border-color: rgba(57, 245, 176, 0.8); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(57, 245, 176, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .hud-discovery.is-bump { animation: none; } }
+
+/* Live resource card (D, Phase 6.4): right side, below the discovery counter. Non-modal. */
+.resource-card {
+  position: absolute;
+  right: 1.2rem;
+  top: 4.2rem;
+  width: 17.5rem;
+  padding: 0.8rem 0.95rem 0.6rem;
+  background: rgba(10, 16, 28, 0.84);
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--zone, var(--accent));
+  border-radius: 8px;
+  font-size: 0.82rem;
+  backdrop-filter: blur(6px);
+}
+.resource-card[hidden], .resource-card [hidden] { display: none; }
+.resource-card[data-zone='compute'] { --zone: #3ee6ff; }
+.resource-card[data-zone='gateway'] { --zone: #ffc24a; }
+.resource-card__head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; }
+.resource-card__name { margin: 0; font-size: 0.98rem; font-weight: 650; color: var(--text); }
+.resource-card__status { font: 700 0.68rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.12rem 0.45rem; border-radius: 4px; white-space: nowrap; }
+.resource-card__status[data-look='serving'] { color: #39f5b0; background: rgba(57, 245, 176, 0.12); }
+.resource-card__status[data-look='idle'] { color: #ffb340; background: rgba(255, 179, 64, 0.12); }
+.resource-card__status[data-look='offline'] { color: var(--text-dim); background: rgba(255, 255, 255, 0.06); }
+.resource-card__status[data-look='failed'] { color: #ff6a5d; background: rgba(255, 74, 61, 0.16); }
+.resource-card__type { margin: 0.15rem 0 0.55rem; color: var(--text-dim); font-size: 0.76rem; }
+.resource-card__bar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden; }
+.resource-card__fill { height: 100%; width: 0; background: linear-gradient(90deg, #3ee6ff, #39f5b0); transition: width 0.25s linear; }
+.resource-card__fill.is-high { background: linear-gradient(90deg, #ffb340, #ff6a5d); }
+.resource-card__metrics { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.8rem; margin: 0.55rem 0 0.4rem; }
+.resource-card__metrics dt { color: var(--text-dim); }
+.resource-card__metrics dd { margin: 0; text-align: right; font: 600 0.8rem var(--mono); color: var(--text); }
+.resource-card__note { margin: 0.2rem 0 0; color: var(--text); line-height: 1.4; }
+.resource-card[data-look='idle'] .resource-card__note { color: #ffcf87; }
+.resource-card[data-look='failed'] .resource-card__note { color: #ff9a8f; }
+.resource-card__empty { margin: 0; color: var(--text-dim); line-height: 1.45; }
+.resource-card__hint { margin: 0.5rem 0 0; color: var(--text-dim); font: 0.7rem var(--mono); text-align: right; }
+@media (prefers-reduced-motion: reduce) { .resource-card__fill { transition: none; } }

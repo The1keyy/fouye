@@ -16,7 +16,7 @@ export function buildCompute (kit) {
     kit.batch.add('metal', new BoxGeometry(8.2, 0.12, 1.3), PALETTE.metal, [-41.5, 2.26, z]) // cable tray on top
   }
   kit.anchors.nodes.webServers = [{ x: -41.5, y: 1.2, z: -6.75 }, { x: -41.5, y: 1.2, z: 6.75 }]
-  kit.light(-41.5, 3.2, 0, 0x3ee6ff, undefined, 14)
+  kit.anchors.lights.webServers = kit.light(-41.5, 3.2, 0, 0x3ee6ff, undefined, 14)
 
   // Private subnet: fenced enclosure (gap on the east side) with two database silos.
   kit.railing({ x1: -57, z1: -12, x2: -50, z2: -12, zone: 'compute' })

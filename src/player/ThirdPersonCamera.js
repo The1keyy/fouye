@@ -3,6 +3,7 @@ import { angleDelta, clamp, damp, dampAngle, dampFactor, wrapAngle } from '../ut
 
 const _forward = new Vector3()
 const _direction = new Vector3()
+const _focus = new Vector3()
 
 /**
  * Third-person orbit camera that follows a target (the player).
@@ -59,6 +60,9 @@ export class ThirdPersonCamera {
     this.keyTurnVelocity = 0
     /** True while the C-reset swing is in progress. */
     this.resetting = false
+    /** Inspect focus point (W), or null. See focusOn(). */
+    this.focus = null
+    this._savedDistance = null
 
     this._goal = new Vector3()
     this._spherical = new Spherical()
@@ -103,13 +107,17 @@ export class ThirdPersonCamera {
       }
     }
 
+    if (this.focus) this._applyFocus(dt)
+
     if (this.input.wheelDelta) {
       this.targetDistance = clamp(this.targetDistance + this.input.wheelDelta * c.zoomPerPixel, c.minDistance, c.maxDistance)
     }
     this.distance = damp(this.distance, this.targetDistance, c.zoomSharpness, dt)
 
     this._pivotGoal(this._goal)
-    this.pivot.lerp(this._goal, dampFactor(c.followSharpness, dt))
+    // While inspecting, the orbit pivot slides toward the object so both the player and it are framed.
+    if (this.focus) this._goal.lerp(_focus.set(this.focus.x, this.focus.y, this.focus.z), c.focusBlend)
+    this.pivot.lerp(this._goal, dampFactor(this.focus ? c.focusSharpness : c.followSharpness, dt))
     this._place(dt)
   }
 
@@ -119,6 +127,26 @@ export class ThirdPersonCamera {
   resetBehindTarget () {
     this.resetting = true
     this.targetDistance = this.config.distance
+  }
+
+  /**
+   * Inspect framing (W): swings the camera over the player's shoulder to look toward `point`, moves the
+   * pivot partway to it and pulls in to `focusDistance`, all damped. `null` releases it: the previous
+   * zoom comes back and the pivot glides back to the player. The player's own controls are disabled
+   * while an inspect card is open (UIManager), so nothing fights the framing.
+   * @param {{ x: number, y: number, z: number } | null} point
+   */
+  focusOn (point) {
+    if (point) {
+      this.focus = { x: point.x, y: point.y, z: point.z }
+      this.resetting = false
+      if (this._savedDistance === null) this._savedDistance = this.targetDistance
+      this.targetDistance = this.config.focusDistance
+    } else if (this.focus) {
+      this.focus = null
+      if (this._savedDistance !== null) this.targetDistance = this._savedDistance
+      this._savedDistance = null
+    }
   }
 
   /**
@@ -149,6 +177,21 @@ export class ThirdPersonCamera {
   _targetFacingYaw () {
     _forward.set(0, 0, -1).applyQuaternion(this.target.quaternion)
     return Math.atan2(-_forward.x, -_forward.z)
+  }
+
+  /**
+   * Damps yaw/pitch toward an over-the-shoulder view of the focus point.
+   * Camera yaw θ looks along (−sinθ, −cosθ), so looking along d = (dx, dz) means θ = atan2(−dx, −dz).
+   * @private
+   */
+  _applyFocus (dt) {
+    const c = this.config
+    const dx = this.focus.x - this.target.position.x
+    const dz = this.focus.z - this.target.position.z
+    if (dx * dx + dz * dz < 1e-6) return
+    const goalYaw = wrapAngle(Math.atan2(-dx, -dz) + c.focusYawOffset)
+    this.yaw = wrapAngle(dampAngle(this.yaw, goalYaw, c.focusSharpness, dt))
+    this.pitch = damp(this.pitch, c.focusPitch, c.focusSharpness, dt)
   }
 
   /** @private */
