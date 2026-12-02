@@ -1,80 +1,117 @@
-/* HUD-layer styles. Phase 2: temporary controls hint (replaced by the Phase 5 menu guide + HUD). */
+/* In-game HUD (Phase 5): prompts, toasts, crosshair, objectives, controls strip. */
 
-.controls-hint {
+.hud {
   position: absolute;
   inset: 0;
-  pointer-events: none !important; /* never block clicks on the 3D view */
-  font-size: 0.85rem;
+  pointer-events: none !important; /* the HUD never blocks clicks on the 3D view */
+  font-size: 0.9rem;
 }
 
-.controls-hint__card {
-  position: absolute;
-  left: 50%;
-  top: 4vh; /* top of the screen: the character's feet stay visible below */
-  transform: translateX(-50%);
-  max-width: min(94vw, 58rem);
-  padding: 0.8rem 1.3rem 0.9rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 10px;
-  backdrop-filter: blur(6px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
+.hud[hidden] { display: none; }
 
-.controls-hint__title {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-align: center;
-  color: var(--accent);
-}
-
-.controls-hint__groups {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem 2rem;
-}
-
-.controls-hint__group-title {
-  margin: 0 0 0.3rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.controls-hint__keys {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text);
-}
-
-.controls-hint kbd {
+.hud kbd {
   display: inline-block;
   min-width: 1.7em;
   margin-right: 0.2em;
-  padding: 0.05em 0.4em;
-  font-family: var(--mono);
-  font-size: 0.8em;
+  padding: 0.05em 0.42em;
+  font: 600 0.78em/1.4 var(--mono);
   color: var(--text);
   text-align: center;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   border-bottom-width: 2px;
   border-radius: 4px;
 }
 
-/* Compact strip shown after the player starts moving. */
-.controls-hint__mini {
+/* Crosshair: a small ring-dot, barely there unless mouse look is active. */
+.hud-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+  opacity: 0.35;
+  transition: opacity 0.2s ease;
+}
+
+.hud.is-locked .hud-crosshair { opacity: 0.9; }
+
+/* Key prompts: bottom center. */
+.hud-prompts {
+  position: absolute;
+  left: 50%;
+  bottom: 13vh;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.6rem;
+}
+
+.hud-prompt {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  background: rgba(10, 16, 28, 0.82);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+
+/* Toasts: bottom left, newest at the bottom. */
+.hud-toasts {
+  position: absolute;
+  left: 1.2rem;
+  bottom: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: min(26rem, 70vw);
+}
+
+.hud-toast {
+  padding: 0.6rem 0.9rem;
+  background: rgba(10, 16, 28, 0.88);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  color: var(--text);
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.hud-toast.is-in { opacity: 1; transform: none; }
+.hud-toast.is-out { opacity: 0; transform: translateX(-10px); }
+.hud-toast--success { border-left-color: #2bff88; }
+.hud-toast--warning { border-left-color: #ffc24a; }
+.hud-toast--danger { border-left-color: #ff4a3d; }
+
+/* Objectives: top left. */
+.hud-objectives {
+  position: absolute;
+  left: 1.2rem;
+  top: 1.2rem;
+  min-width: 15rem;
+  padding: 0.7rem 0.95rem;
+  background: rgba(10, 16, 28, 0.78);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.hud-objectives[hidden] { display: none; }
+.hud-objectives__title { margin: 0 0 0.35rem; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.hud-objectives ul { margin: 0; padding-left: 1.1rem; }
+.hud-objectives li.is-done { color: var(--text-dim); text-decoration: line-through; }
+
+/* Compact controls strip: bottom right. */
+.hud-strip {
   position: absolute;
   right: 1rem;
-  bottom: 0.8rem;
+  bottom: 0.9rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -82,24 +119,9 @@
   margin: 0;
   color: var(--text-dim);
   font-size: 0.78rem;
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  opacity: 0.8;
 }
 
-.controls-hint__lock {
-  display: none;
-}
-
-.controls-hint.is-collapsed .controls-hint__card {
-  opacity: 0;
-  transform: translate(-50%, -0.5rem);
-}
-
-.controls-hint.is-collapsed .controls-hint__mini,
-.controls-hint.is-locked .controls-hint__mini {
-  opacity: 0.75;
-}
-
-.controls-hint.is-locked .controls-hint__lock {
-  display: inline;
+@media (prefers-reduced-motion: reduce) {
+  .hud-toast, .hud-crosshair { transition: none; }
 }

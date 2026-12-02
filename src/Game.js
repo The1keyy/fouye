@@ -8,15 +8,19 @@ import { createReflectionMap } from './world/reflectionMap.js'
 import { Player } from './player/Player.js'
 import { Companion } from './companion/Companion.js'
 import { ThirdPersonCamera } from './player/ThirdPersonCamera.js'
-import { ControlsHint } from './ui/ControlsHint.js'
+import { HUD } from './ui/HUD.js'
+import { Settings } from './core/Settings.js'
+import { Storage } from './utils/storage.js'
+import { createSettingsPanel } from './ui/panels/SettingsPanel.js'
 import { World } from './world/World.js'
+import { applySettings, GameFlow } from './modes/GameFlow.js'
 
 /**
  * Update order (Loop `order` values; lower runs first). Input first so every system sees the same
  * frame of input; the camera after the player so it frames the player's *new* position (otherwise
  * the camera lags one frame and the character appears to jitter).
  */
-const ORDER = { input: -100, player: 0, companion: 5, camera: 10, world: 20, debug: 1000 }
+const ORDER = { input: -100, flow: -90, player: 0, companion: 5, camera: 10, world: 20, debug: 1000 }
 
 /**
  * Composition root: creates every shared service, wires them into the `ctx` object, registers
@@ -40,11 +44,16 @@ export class Game {
   }
 
   /**
-   * Builds the context and the initial scene. Async because debug tooling is loaded on demand.
+   * Builds the context and the initial scene. Async because debug tooling is loaded on demand and
+   * because it pauses between build steps so the loading screen can show progress.
+   * @param {object} [opts]
+   * @param {(fraction: number, label: string) => (Promise<void>|void)} [opts.onProgress] awaited after
+   *   each step (the loading screen uses it to repaint before the next synchronous step)
    * @throws {Error} if WebGL 2 is unavailable (the Renderer can't create a context)
    */
-  async init () {
+  async init ({ onProgress = () => {} } = {}) {
     const { config } = this
+    await onProgress(0.05, 'Starting the renderer…')
     const events = new EventBus()
 
     // CG CONCEPT: Perspective camera and the view frustum.
@@ -90,6 +99,7 @@ export class Game {
     }
 
     this._register(input, ORDER.input)
+    await onProgress(0.2, 'Building the Cloud Campus…')
 
     // The Cloud Campus: lighting, backdrop, zones, colliders. Built first so the spawn point and
     // colliders exist before the player and camera are placed. The same prefiltered environment
@@ -99,6 +109,8 @@ export class Game {
     const spawn = world.anchors.spots.spawn
     config.player.spawn.x = spawn.x
     config.player.spawn.z = spawn.z
+
+    await onProgress(0.55, 'Waking up the engineer and Byte…')
 
     // Bloom post-processing: HDR glow around the neon (>1.0 emissive colors).
     renderer.enableBloom(scene, config.renderer.bloom)
@@ -112,23 +124,47 @@ export class Game {
     })
     ctx.player = player
     ctx.cameraRig = cameraRig
-    this._register(player, ORDER.player)
-    this._register(cameraRig, ORDER.camera)
-
     if (config.companion.enabled) {
-      ctx.companion = this._register(new Companion({ scene, collision, envMap: reflections.texture, config: config.companion, target: player.controller }), ORDER.companion)
+      ctx.companion = new Companion({ scene, collision, envMap: reflections.texture, config: config.companion, target: player.controller })
     }
-
     world.followTarget = player.object3D // shadow area follows the player
-    this._register(world, ORDER.world)
+
+    // Game flow (BOOT → MENU ⇄ FREE_ROAM ⇄ PAUSED): menus, pause, what runs when.
+    const flow = new GameFlow({ ctx })
+    ctx.flow = flow
+    this._register(flow, ORDER.flow)
+
+    // Settings (persisted in localStorage): applied now and on every change.
+    const settings = new Settings({ storage: new Storage(), events })
+    ctx.settings = settings
+    applySettings(settings, ctx)
+    events.on('settings:changed', () => applySettings(settings, ctx))
+    flow.setSettingsPanel(createSettingsPanel(flow.ui, settings))
+    const living = () => flow.living // MENU + FREE_ROAM: frozen while PAUSED
+    const gameplay = () => flow.gameplay // FREE_ROAM only
+    this._register(player, ORDER.player, living)
+    this._register(cameraRig, ORDER.camera, gameplay)
+    if (ctx.companion) this._register(ctx.companion, ORDER.companion, living)
+    this._register(world, ORDER.world, living)
     this._register(collision, ORDER.world) // per-frame: only keeps debug wireframes in sync
 
-    this._register(new ControlsHint({ root: this.uiRoot, events, input }), ORDER.world)
+    // HUD: prompts, toasts, crosshair, objectives (shown only while playing). Toast timers age with
+    // the frame dt, so they freeze while paused like everything else.
+    ctx.hud = this._register(new HUD({ root: this.uiRoot, events, bindings: config.input.bindings, config: config.hud }), ORDER.world, living)
+
+    // CG CONCEPT: Shader warm-up (pre-compilation).
+    // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
+    // (a visible hitch). Compiling every material up front, while the loading screen is still showing,
+    // moves the cost to boot. compileAsync uses KHR_parallel_shader_compile where available, so the
+    // driver compiles in the background and the page stays responsive.
+    await onProgress(0.8, 'Compiling shaders…')
+    await renderer.webgl.compileAsync(scene, camera)
   }
 
-  /** Starts the frame loop. */
+  /** Starts the frame loop and opens the main menu. */
   start () {
     this.ctx.loop.start()
+    this.ctx.flow.start()
     this.ctx.events.emit('game:started')
   }
 
@@ -147,11 +183,15 @@ export class Game {
   /**
    * Adds a system to the loop and to teardown. In debug mode, systems that implement
    * `addDebugControls(debug)` get to build their own lil-gui folder.
+   * @param {object} system
+   * @param {number} order
+   * @param {() => boolean} [when] if given, the system only updates while this returns true
+   *   (e.g. gameplay systems freeze in PAUSED)
    * @private
    */
-  _register (system, order) {
+  _register (system, order, when = null) {
     this.systems.push(system)
-    this.ctx.loop.add(system, order)
+    this.ctx.loop.add(when ? { update: (dt, elapsed) => { if (when()) system.update(dt, elapsed) } } : system, order)
     if (this.ctx.debug && system !== this.ctx.debug) system.addDebugControls?.(this.ctx.debug)
     return system
   }
@@ -185,6 +225,9 @@ function isDebugEnabled (flag) {
  * @property {ThirdPersonCamera} [cameraRig]
  * @property {Companion} [companion]
  * @property {World} [world]
+ * @property {GameFlow} [flow]
+ * @property {HUD} [hud]
+ * @property {Settings} [settings]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

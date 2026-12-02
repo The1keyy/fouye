@@ -50,6 +50,12 @@ export const config = {
     collisionRecoverSharpness: 6 // ease back out after the obstruction is gone
   },
 
+  /** HUD (Phase 5). */
+  hud: { maxToasts: 4, toastDuration: 3.5 },
+
+  /** Main-menu attract camera: slow orbit around the hub's cloud core. */
+  menuCamera: { radius: 27, height: 11, speed: 0.05, lookHeight: 2.5 },
+
   input: {
     /**
      * Keyboard-first, two-handed layout: right hand on the arrows (movement), left hand on

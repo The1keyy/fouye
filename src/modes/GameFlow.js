@@ -1,0 +1,190 @@
+import { StateMachine } from '../core/StateMachine.js'
+import { UIManager } from '../ui/UIManager.js'
+import { createChallengesPanel, createControlsGuide, createCreditsPanel, createGlossaryPanel, createMainMenu, createPauseMenu } from '../ui/panels/menus.js'
+import { MenuMode } from './MenuMode.js'
+
+/**
+ * Pushes the current settings into the running systems. Called at startup and on every change.
+ * @param {import('../core/Settings.js').Settings} settings
+ * @param {import('../Game.js').GameContext} ctx
+ */
+export function applySettings (settings, ctx) {
+  const v = settings.values
+  const preset = settings.preset
+  ctx.config.input.mouseSensitivity = v.mouseSensitivity
+  ctx.config.input.invertY = v.invertY
+  ctx.input.setMouseLook(v.mouseLook)
+  ctx.config.thirdPerson.keyTurnSpeed = v.cameraTurnSpeed
+  // Graphics quality preset.
+  ctx.renderer.config.maxPixelRatio = preset.maxPixelRatio
+  if (ctx.renderer.bloomConfig) ctx.renderer.bloomConfig.enabled = preset.bloom
+  ctx.renderer.resize()
+  ctx.world?.lighting.setShadowQuality(preset.shadowMapSize, preset.shadowRadius)
+  ctx.world?.environment.setDustCount(preset.dustCount)
+}
+
+/**
+ * Game flow: the top-level state machine plus the menus that drive it.
+ *
+ *   BOOT ──► MENU ──► FREE_ROAM ⇄ PAUSED
+ *             ▲          │          │
+ *             └──────────┴──────────┘  (Quit to Menu)
+ *
+ * What runs in each state (Game registers systems with these predicates):
+ *   - `gameplay` (player input, third-person camera): FREE_ROAM only
+ *   - `living` (player/dog animation, world animation): MENU and FREE_ROAM; everything freezes in PAUSED
+ * Pause triggers in FREE_ROAM: the `pause` action (Esc), or losing pointer lock while no panel is
+ * open (the Esc that exits pointer lock is often swallowed by the browser).
+ * Emits 'state:changed' { from, to } on the EventBus.
+ */
+export class GameFlow {
+  /**
+   * @param {object} opts
+   * @param {import('../Game.js').GameContext} opts.ctx
+   */
+  constructor ({ ctx }) {
+    this.ctx = ctx
+    const { input, events, config, camera, world } = ctx
+    this.ui = new UIManager({ root: ctx.uiRoot, input, events })
+    this.menuMode = new MenuMode({ camera, focus: world.anchors.nodes.cloudCore, config: config.menuCamera })
+
+    const ui = this.ui
+    this.panels = {
+      main: createMainMenu({
+        onFreeRoam: () => this.startFreeRoam(),
+        onChallenges: () => ui.open(this.panels.challenges),
+        onControls: () => ui.open(this.panels.controls),
+        onSettings: () => this.panels.settings && ui.open(this.panels.settings),
+        onCredits: () => ui.open(this.panels.credits)
+      }),
+      pause: createPauseMenu({
+        onResume: () => this.resume(),
+        onControls: () => ui.open(this.panels.controls),
+        onSettings: () => this.panels.settings && ui.open(this.panels.settings),
+        onGlossary: () => ui.open(this.panels.glossary),
+        onQuit: () => this.quitToMenu()
+      }),
+      challenges: createChallengesPanel(ui),
+      controls: createControlsGuide(ui, config.input.bindings),
+      credits: createCreditsPanel(ui),
+      glossary: createGlossaryPanel(ui),
+      settings: null // added by setSettingsPanel (Task 5.6)
+    }
+    this._syncSettingsButtons()
+
+    this.machine = new StateMachine({
+      initial: 'BOOT',
+      states: {
+        BOOT: {},
+        MENU: {
+          enter: () => {
+            ui.setGameplayActive(false)
+            ui.closeAll()
+            this.resetPlayer()
+            ui.open(this.panels.main)
+          },
+          exit: () => ui.closeAll()
+        },
+        FREE_ROAM: {
+          enter: (from) => {
+            if (from === 'MENU') {
+              this._placeCameraBehindPlayer()
+              events.emit('hud:toast', { text: 'Welcome to the Cloud Campus. Follow the glowing paths to each zone.', kind: 'success' })
+            }
+            ui.setGameplayActive(true)
+          },
+          exit: () => ui.setGameplayActive(false)
+        },
+        PAUSED: {
+          enter: () => ui.open(this.panels.pause),
+          exit: () => ui.closeAll()
+        }
+      },
+      transitions: { BOOT: ['MENU'], MENU: ['FREE_ROAM'], FREE_ROAM: ['PAUSED', 'MENU'], PAUSED: ['FREE_ROAM', 'MENU'] },
+      onChange: (e) => events.emit('state:changed', { from: e.from, to: e.to })
+    })
+
+    this._offUnlock = events.on('input:pointerlock', ({ locked }) => {
+      if (!locked && this.machine.is('FREE_ROAM') && !ui.isOpen) this.pause()
+    })
+  }
+
+  /** Current state name. */
+  get state () {
+    return this.machine.current
+  }
+
+  /** True while the player can move (FREE_ROAM; CHALLENGE in Phase 10). */
+  get gameplay () {
+    return this.machine.is('FREE_ROAM')
+  }
+
+  /** True while the world and characters animate (everything except BOOT and PAUSED). */
+  get living () {
+    return this.machine.is('MENU', 'FREE_ROAM')
+  }
+
+  /** Leaves BOOT for the main menu (called once the loading screen is done). */
+  start () {
+    this.machine.transition('MENU')
+  }
+
+  startFreeRoam () {
+    if (this.machine.can('FREE_ROAM')) this.machine.transition('FREE_ROAM')
+  }
+
+  pause () {
+    if (this.machine.can('PAUSED') && this.machine.is('FREE_ROAM')) this.machine.transition('PAUSED')
+  }
+
+  resume () {
+    if (this.machine.is('PAUSED')) this.machine.transition('FREE_ROAM')
+  }
+
+  quitToMenu () {
+    if (this.machine.can('MENU')) this.machine.transition('MENU')
+  }
+
+  /** Registers the settings panel (Task 5.6) and enables the Settings buttons. */
+  setSettingsPanel (panel) {
+    this.panels.settings = panel
+    this._syncSettingsButtons()
+  }
+
+  /** Per-frame: pause on the `pause` action during play; animate the menu camera in MENU. */
+  update (dt) {
+    if (this.machine.is('FREE_ROAM') && this.ctx.input.wasActionPressed('pause')) this.pause()
+    if (this.machine.is('MENU')) this.menuMode.update(dt)
+  }
+
+  /** Puts the player (and dog) back at the spawn point, facing the hub. */
+  resetPlayer () {
+    const { player, companion, config } = this.ctx
+    player.controller.teleport(config.player.spawn.x, config.player.spawn.z)
+    player.controller.orientation.identity()
+    player.update(0)
+    companion?.controller.teleportToSlot()
+  }
+
+  dispose () {
+    this._offUnlock()
+    this.ui.dispose()
+    for (const p of Object.values(this.panels)) p?.dispose()
+  }
+
+  /** @private */
+  _placeCameraBehindPlayer () {
+    const rig = this.ctx.cameraRig
+    rig.yaw = this.ctx.config.thirdPerson.startYaw
+    rig.pitch = this.ctx.config.thirdPerson.startPitch
+    rig.targetDistance = this.ctx.config.thirdPerson.distance
+    rig.snap()
+  }
+
+  /** @private */
+  _syncSettingsButtons () {
+    for (const p of [this.panels.main, this.panels.pause]) {
+      p.settingsButton.disabled = !this.panels.settings
+    }
+  }
+}

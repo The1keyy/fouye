@@ -7,12 +7,48 @@
     <meta name="description" content="FOUYE — an immersive 3D game that teaches cloud computing and cybersecurity." />
     <meta name="theme-color" content="#05070d" />
     <title>FOUYE</title>
+    <!-- Critical CSS for the loading screen, inlined so it is styled before the JS/CSS bundle arrives. -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #05070d; overflow: hidden; }
+      .loading-screen {
+        position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+        font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+        background: radial-gradient(ellipse at center, #0c1628 0%, #05070d 70%);
+        transition: opacity 0.45s ease;
+      }
+      .loading-screen.is-done { opacity: 0; pointer-events: none; }
+      .loading-screen__inner { text-align: center; }
+      .loading-screen__logo {
+        margin: 0; font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 800; letter-spacing: 0.18em;
+        background: linear-gradient(100deg, #e9fbff, #3ee6ff 55%, #39f5b0);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .loading-screen__bar {
+        width: min(60vw, 18rem); height: 3px; margin: 1.2rem auto 0.7rem;
+        background: rgba(255, 255, 255, 0.08); border-radius: 2px; overflow: hidden;
+      }
+      .loading-screen__fill {
+        height: 100%; width: 0%; background: linear-gradient(90deg, #3ee6ff, #39f5b0);
+        box-shadow: 0 0 12px rgba(62, 230, 255, 0.7); transition: width 0.25s ease;
+      }
+      .loading-screen__status { margin: 0; color: #7d8ba1; font-size: 0.85rem; letter-spacing: 0.04em; }
+      @media (prefers-reduced-motion: reduce) { .loading-screen, .loading-screen__fill { transition: none; } }
+    </style>
   </head>
   <body>
     <!-- WebGL canvas host: the renderer appends its <canvas> here. -->
     <div id="app"></div>
     <!-- HTML/CSS UI overlay (menus, HUD, panels) sits above the canvas. -->
     <div id="ui-root"></div>
+    <!-- Loading screen (BOOT state): static markup so it shows before any JavaScript has loaded.
+         src/ui/LoadingScreen.js drives the progress bar and removes it once the menu is open. -->
+    <div id="loading-screen" class="loading-screen" aria-busy="true">
+      <div class="loading-screen__inner">
+        <h1 class="loading-screen__logo">FOUYE</h1>
+        <div class="loading-screen__bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loading-screen__fill"></div></div>
+        <p class="loading-screen__status" role="status" aria-live="polite">Loading…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

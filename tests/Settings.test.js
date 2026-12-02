@@ -1,0 +1,72 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Storage, SAVE_KEY } from '../src/utils/storage.js'
+import { Settings, SETTINGS_SCHEMA, QUALITY_PRESETS, validate } from '../src/core/Settings.js'
+import { EventBus } from '../src/core/EventBus.js'
+
+/** In-memory localStorage stand-in. */
+function memoryBackend (initial = {}) {
+  const data = { ...initial }
+  return { data, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v) }, removeItem: (k) => { delete data[k] } }
+}
+
+test('storage: write merges sections and read returns them', () => {
+  const backend = memoryBackend()
+  const s = new Storage({ backend })
+  s.write('settings', { a: 1 })
+  s.write('progress', { stars: [3] })
+  assert.deepEqual(s.read(), { version: 1, settings: { a: 1 }, progress: { stars: [3] } })
+})
+
+test('storage never throws: corrupted JSON, wrong version, unavailable or failing backend', () => {
+  assert.deepEqual(new Storage({ backend: memoryBackend({ [SAVE_KEY]: '{oops' }) }).read(), {})
+  assert.deepEqual(new Storage({ backend: memoryBackend({ [SAVE_KEY]: '{"version":99,"settings":{}}' }) }).read(), {})
+  const none = new Storage({ backend: null })
+  assert.deepEqual(none.read(), {})
+  assert.equal(none.write('settings', {}), false)
+  const broken = { getItem () { throw new Error('denied') }, setItem () { throw new Error('quota') }, removeItem () {} }
+  assert.deepEqual(new Storage({ backend: broken }).read(), {})
+  assert.equal(new Storage({ backend: broken }).write('settings', {}), false)
+})
+
+test('settings: defaults when nothing is stored', () => {
+  const st = new Settings({ storage: new Storage({ backend: memoryBackend() }) })
+  for (const [k, s] of Object.entries(SETTINGS_SCHEMA)) assert.equal(st.get(k), s.default, k)
+})
+
+test('settings survive a "reload" (new Settings on the same storage)', () => {
+  const backend = memoryBackend()
+  const a = new Settings({ storage: new Storage({ backend }) })
+  a.set('quality', 'low')
+  a.set('invertY', true)
+  a.set('mouseSensitivity', 0.003)
+  const b = new Settings({ storage: new Storage({ backend }) })
+  assert.equal(b.get('quality'), 'low')
+  assert.equal(b.get('invertY'), true)
+  assert.equal(b.get('mouseSensitivity'), 0.003)
+  assert.equal(b.preset, QUALITY_PRESETS.low)
+})
+
+test('validation clamps numbers, rejects bad types, ignores unknown keys in saves', () => {
+  assert.equal(validate('mouseSensitivity', 99), SETTINGS_SCHEMA.mouseSensitivity.max)
+  assert.equal(validate('mouseSensitivity', 'abc'), SETTINGS_SCHEMA.mouseSensitivity.default)
+  assert.equal(validate('quality', 'ultra'), 'high')
+  assert.equal(validate('mouseLook', 'yes'), true)
+  const backend = memoryBackend({ [SAVE_KEY]: JSON.stringify({ version: 1, settings: { quality: 'ultra', hacked: 1, cameraTurnSpeed: -5 } }) })
+  const st = new Settings({ storage: new Storage({ backend }) })
+  assert.equal(st.get('quality'), 'high')
+  assert.equal(st.get('cameraTurnSpeed'), SETTINGS_SCHEMA.cameraTurnSpeed.min)
+  assert.equal(st.values.hacked, undefined)
+  assert.throws(() => st.set('hacked', 1), /unknown setting/)
+})
+
+test('changes emit settings:changed; reset restores defaults', () => {
+  const events = new EventBus()
+  const seen = []
+  events.on('settings:changed', (e) => seen.push(e.key))
+  const st = new Settings({ storage: new Storage({ backend: memoryBackend() }), events })
+  st.set('quality', 'medium')
+  st.reset()
+  assert.deepEqual(seen, ['quality', '*'])
+  assert.equal(st.get('quality'), 'high')
+})

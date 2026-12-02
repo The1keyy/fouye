@@ -52,7 +52,8 @@ fouye/
     │   ├── Loop.js            # requestAnimationFrame loop, dt clamp, updatable registry
     │   ├── EventBus.js        # on/off/emit
     │   ├── InputManager.js    # action bindings (keyboard-first), held vs pressed, optional mouse look
-    │   ├── StateMachine.js    # generic finite state machine (enter/exit/update)
+    │   ├── StateMachine.js    # generic finite state machine (enter/exit/update, allowed transitions)
+    │   ├── Settings.js        # settings schema + validation, quality presets, persisted via utils/storage.js
     │   ├── Assets.js          # loaders + cache (textures, glTF, audio buffers)
     │   └── Debug.js           # ?debug: Stats, lil-gui, helpers, window.FOUYE (dynamic import → own chunk)
     │
@@ -107,7 +108,9 @@ fouye/
     │   └── VaultDoorFX.js     # door open / deny animations
     │
     ├── modes/
-    │   ├── MenuMode.js        # attract camera behind main menu
+    │   ├── GameFlow.js        # BOOT → MENU ⇄ FREE_ROAM ⇄ PAUSED: owns the state machine, UIManager,
+    │   │                      #   menu panels, which systems tick when; applySettings()
+    │   ├── MenuMode.js        # attract camera behind main menu (slow orbit around the Cloud Core)
     │   ├── FreeRoamMode.js
     │   ├── ChallengeMode.js   # objectives, timer, metrics, results
     │   └── levels/            # level1.js, level2.js, level3.js (data + hooks)
@@ -117,11 +120,12 @@ fouye/
     │   └── sfx.js             # synthesized sound recipes
     │
     ├── ui/
-    │   ├── ControlsHint.js    # TEMPORARY (Phase 2) controls card; replaced by HUD in Phase 5
-    │   ├── UIManager.js       # shows/hides panels, manages pointer-lock handoff
-    │   ├── HUD.js
-    │   ├── panels/            # MainMenu, Pause, Settings, InfoTerminal, FirewallConsole,
-    │   │                      # IAMConsole, Results, Glossary
+    │   ├── UIManager.js       # panel stack, Esc handling, input gating, pointer-lock handoff
+    │   ├── HUD.js             # key prompts, toasts, crosshair, objectives slot, controls strip
+    │   ├── LoadingScreen.js   # drives the BOOT loading screen (markup + critical CSS in index.html)
+    │   ├── panels/            # Panel.js (base dialog), menus.js (main, pause, challenges, controls,
+    │   │                      # credits, glossary), SettingsPanel.js; later InfoTerminal, FirewallConsole,
+    │   │                      # IAMConsole, Results
     │   └── styles/            # base.css, hud.css, panels.css
     │
     ├── content/               # educational text and definitions (data only)
@@ -134,7 +138,7 @@ fouye/
         ├── lowpoly.js         # procedural character kit: sculpt (radius-function surfaces), sculptLimb, ellipsoid,
         │                      #   twistStrand, bake (+atlas uvRect), attachParts (merge per bone & material)
         ├── dispose.js         # deep dispose of Object3D trees
-        └── storage.js         # localStorage wrapper (settings, progress)
+        └── storage.js         # versioned localStorage wrapper (key fouye:v1; never throws on bad data)
 ```
 
 The structure is built up gradually. Each phase in `TASKS.md` creates only the files it needs.
@@ -152,7 +156,8 @@ main.js
         ├── InteractionSystem ──(emits 'interact:*')──► EventBus
         ├── Simulations (pure) ◄──(commands)── UI consoles
         │       └──(results/events)──► Visuals (PacketRenderer, GateFX, DoorFX)
-        ├── StateMachine: BOOT → MENU ⇄ FREE_ROAM / CHALLENGE ⇄ PAUSED → RESULTS
+        ├── GameFlow (StateMachine): BOOT → MENU ⇄ FREE_ROAM / CHALLENGE ⇄ PAUSED → RESULTS
+        ├── Settings ──(settings:changed)──► applySettings (input, camera, renderer quality)
         ├── AudioManager ◄── listens to EventBus
         └── UIManager / HUD ◄── listens to EventBus
 ```
@@ -162,27 +167,35 @@ main.js
    that `setAnimationLoop` passes in. The clamp stops a tab switch from making the player jump
    through walls. (`THREE.Clock` is deprecated in r0.187, so it isn't used.)
 2. Systems update in ascending `order` (constants in `Game.js` → `ORDER`):
-   `input (-100)` → `player (0)` (controller → collision → animator) → `companion (5)` (follows this
+   `input (-100)` → `flow (-90)` (state machine: Esc/pause, menu camera) → `player (0)` (controller → collision → animator) → `companion (5)` (follows this
    frame's player position) → `camera (10)` (incl. camera
-   collision) → `world (20)` (test scene, collision debug sync, controls hint) → `debug (1000)`.
+   collision) → `world (20)` (campus animation, collision debug sync, HUD) → `debug (1000)`.
+   - Systems are registered with a **predicate** (`Game._register(system, order, when)`): `living`
+     (MENU or FREE_ROAM) for player, dog, world and HUD; `gameplay` (FREE_ROAM only) for the
+     third-person camera (MenuMode drives the camera in MENU). In PAUSED nothing but input, flow and
+     rendering runs, so the world is frozen and resumes without a jump.
    - `Input.update()` turns the events collected since the last frame into this frame's values
      (held keys, pressed/released this frame, mouse and wheel deltas) and resets the accumulators,
      so no separate end-of-frame step is needed.
    - The camera runs **after** the player, so it frames this frame's position (no one-frame lag/jitter).
    - Collision is resolved *inside* `PlayerController.update` (it calls `CollisionWorld.moveCharacter`),
      so the animator and camera always see a collision-free position the same frame.
-   - Planned slots: state machine, InteractionSystem, simulations, visuals (later phases).
+   - Planned slots: InteractionSystem, simulations, visuals (later phases).
 3. `renderer.render(scene, camera)`, or `composer.render()` when bloom is on.
 
 ### 4.2 Game states
-| State | Ticks | Pointer lock | UI |
-|---|---|---|---|
-| BOOT | asset loading | no | loading screen |
-| MENU | attract camera, ambient visuals | no | main menu |
-| FREE_ROAM | everything | optional, mouse look only (released when a panel is open) | HUD |
-| CHALLENGE | everything + objectives/timer | optional, mouse look only (released when a panel is open) | HUD + objectives |
-| PAUSED | rendering only (frozen world) | no | pause menu |
-| RESULTS | ambient visuals | no | results screen |
+| State | Ticks | Pointer lock | UI | Built |
+|---|---|---|---|---|
+| BOOT | `Game.init` build steps + shader warm-up (loop not started) | no | loading screen | 5.7 |
+| MENU | menu orbit camera, player/dog idle, ambient visuals | no | main menu | 5.3 |
+| FREE_ROAM | everything | optional, mouse look only (released when a panel is open) | HUD | 5.3 |
+| CHALLENGE | everything + objectives/timer | optional, mouse look only (released when a panel is open) | HUD + objectives | Phase 10 |
+| PAUSED | input + flow + rendering only (frozen world) | no | pause menu | 5.4 |
+| RESULTS | ambient visuals | no | results screen | Phase 10 |
+
+Allowed transitions (enforced by `StateMachine`, which throws on anything else): `BOOT → MENU`,
+`MENU → FREE_ROAM`, `FREE_ROAM → PAUSED | MENU`, `PAUSED → FREE_ROAM | MENU`. Pause triggers: `Esc`
+(the `pause` action) when no panel is open, or losing pointer lock during play with no panel open.
 
 Opening a console panel is a **UI overlay inside** FREE_ROAM/CHALLENGE, not a separate state.
 The player's input is disabled and the simulation keeps running so the effect of edits is visible.
@@ -191,7 +204,9 @@ The player's input is disabled and the simulation keeps running so the effect of
 `state:changed`, `input:pointerlock`, `interact:focus`, `interact:blur`, `interact:use`,
 `panel:open`, `panel:close`, `packet:delivered`, `packet:blocked`, `firewall:rulesChanged`,
 `iam:accessGranted`, `iam:accessDenied`, `objective:progress`, `objective:complete`,
-`level:complete`, `level:failed`, `terminal:discovered`, `settings:changed`.
+`level:complete`, `level:failed`, `terminal:discovered`, `settings:changed`, `hud:toast`
+({ text, kind, duration }), `game:started`. Implemented so far: `state:changed`, `input:pointerlock`,
+`panel:open`, `panel:close`, `settings:changed`, `hud:toast`, `game:started`, `security:indicator`.
 
 ## 5. Subsystem design notes
 
@@ -366,10 +381,18 @@ Wildcard matching supports a trailing `*` only. The evaluation order is explicit
 allow, then implicit deny.
 
 ### 5.8 UI
-- One `#ui-root` overlay above the canvas. Panels are plain classes that build DOM from templates
-  and expose `show()`/`hide()`/`dispose()`.
-- `UIManager` keeps a panel stack. When a panel opens, it calls `document.exitPointerLock()` and
-  disables gameplay input. When the stack empties, it requests pointer lock again on the next click.
+- One `#ui-root` overlay above the canvas. Panels extend `ui/panels/Panel.js`: a `role="dialog"`
+  card (header, body, footer) built with `textContent` (never `innerHTML` for data), exposing
+  `show()`/`hide()`/`dispose()`, `addButton()`, and ↑/↓/Home/End focus navigation between its items.
+- `UIManager` keeps a panel stack. Opening a panel disables gameplay input (`input.setEnabled(false)`,
+  which also exits pointer lock); `Esc` calls the top panel's `onEscape` or closes it. When the stack
+  empties, input is re-enabled; pointer lock returns on the next canvas click (browsers require a
+  user gesture). The main menu is not closable; the pause menu's `Esc` resumes.
+- The HUD is visible only in FREE_ROAM/CHALLENGE. Prompts are built from `promptFor()` so they always
+  show the current key binding.
+- The loading screen's markup and critical CSS are inlined in `index.html` so it paints before the
+  JS bundle arrives; `LoadingScreen` updates progress from `Game.init({ onProgress })` and fades out
+  once the menu is open (or is removed so the fatal-error box can show).
 
 ### 5.9 Audio
 - `AudioManager` creates the `AudioContext` lazily and resumes it on the first user gesture (the
@@ -379,8 +402,19 @@ allow, then implicit deny.
 - `THREE.AudioListener` sits on the camera. `PositionalAudio` is used for server hum and gate zaps.
 
 ### 5.10 Persistence
-`localStorage` key `fouye:v1` stores `{ settings, progress: { levelStars }, discoveredTerminals }`.
-It is read once at boot and written on change, with a version field for migrations.
+`localStorage` key `fouye:v1` stores `{ version: 1, settings, progress: { levelStars }, discoveredTerminals }`
+(only `settings` exists so far, Phase 5). `utils/storage.js` reads once at boot and writes per section on
+change. A corrupt value, a wrong version or blocked storage (private mode) reads as `{}` and the
+defaults apply, so the game never fails to start because of saved data. `core/Settings.js` validates
+every value against `SETTINGS_SCHEMA` (type, min/max, allowed options) on load and on `set`.
+
+Quality presets (`QUALITY_PRESETS`, applied by `applySettings`):
+
+| Preset | Max pixel ratio | Bloom | Shadow map | Shadow radius | Dust particles |
+|---|---|---|---|---|---|
+| low | 1 | off | 1024 | 1.5 | 250 |
+| medium | 1.5 | on | 2048 | 2.5 | 450 |
+| high (default) | 2 | on | 2048 | 3 | 700 |
 
 ## 6. Performance budget
 
@@ -401,7 +435,7 @@ tight shadow camera frustum that follows the player.
 
 | Kind | Scope | How |
 |---|---|---|
-| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/InputManager.js` (fake EventTargets), `content/controls.js`, `player/*` (fake input; three.js math runs in Node), `physics/*`, `companion/*` (fake player), `core/StateMachine.js`, `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
+| Unit | `simulation/*`, `physics/collide.js`, `core/EventBus.js`, `core/Loop.js` (injected fake scheduler), `core/InputManager.js` (fake EventTargets), `content/controls.js`, `player/*` (fake input; three.js math runs in Node), `physics/*`, `companion/*` (fake player), `core/StateMachine.js`, `core/Settings.js` + `utils/storage.js` (in-memory backend), `ui/UIManager.js` and `ui/LoadingScreen.js` (fake DOM), `utils/math.js`, `scoring.js` | `npm test` → `node --test "tests/**/*.test.js"` |
 | Build | Whole app bundles | `npm run build` |
 | Manual | Visual/interactive modules | Acceptance-criteria checklist in `TASKS.md`, run in the browser with `?debug` |
 | Smoke | Regressions | Load → menu → Free Roam → move/look/collide → interact → pause → each level start |
@@ -443,7 +477,7 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Fog and atmospheric depth | Environment | `world/Environment.js` |
 | Parametric curves (Catmull-Rom splines) | Network cables, packet paths | — |
 | GPU instancing | Packets, server racks | `world/props/WorldKit.js` (32 racks + 96 light strips = 2 draw calls); packets in Phase 7 |
-| Particle systems (`Points`) | Data dust | — |
+| Particle systems (`Points`) | Data dust | `world/Environment.js` (`createDust`, GPU-animated; `setDustCount` uses the draw range) |
 | Post-processing (render targets, bloom) | Bloom (Should tier) | `core/Renderer.js` (4.7) |
 | Procedural animation (distance-driven gait, planted feet, idle, jump, landing) | Character walk, pulsing lights | `player/CharacterAnimator.js` |
 | Frustum culling, draw-call batching, geometry merging, vertex colors | Optimization | `player/CharacterModel.js` (~50 parts → 19 meshes via `mergeGeometries`), `CollisionWorld` debug lines (1 call); more in Phase 12 |
@@ -454,6 +488,9 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Key / fill / ambient + image-based lighting, point-light falloff | Lighting | `world/Lighting.js`, `world/reflectionMap.js` |
 | Mipmaps + anisotropic filtering, repeating textures | Floor | `world/Environment.js` (`createFloor`) |
 | Post-processing: render targets + bloom | Renderer | `core/Renderer.js` (`enableBloom`) |
+| Shader warm-up (pre-compiling GLSL programs, `KHR_parallel_shader_compile`) | Boot | `Game.js` (`renderer.compileAsync` behind the loading screen) |
+| Scalable rendering quality (pixel ratio, shadow-map resolution and PCF radius, bloom on/off, particle count) | Settings | `core/Settings.js` (`QUALITY_PRESETS`), `modes/GameFlow.js` (`applySettings`), `world/Lighting.js` (`setShadowQuality`), `world/Environment.js` (`setDustCount`) |
+| Attract-mode camera on a circular orbit (parametric circle, `lookAt`) | Main menu | `modes/MenuMode.js` |
 | Spatial (3D) audio | Positional audio | — |
 
 ## 9. Conventions recap

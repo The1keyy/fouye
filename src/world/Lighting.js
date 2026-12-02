@@ -81,6 +81,21 @@ export class Lighting {
     return this._add(light)
   }
 
+  /**
+   * Changes shadow quality at runtime (graphics presets). The shadow map render target is freed and
+   * rebuilt at the new size on the next frame.
+   */
+  setShadowQuality (mapSize, radius) {
+    const shadow = this.key.shadow
+    if (shadow.mapSize.x !== mapSize) {
+      shadow.mapSize.set(mapSize, mapSize)
+      shadow.map?.dispose()
+      shadow.map = null
+      this.texelSize = (2 * this.config.key.shadowExtent) / mapSize
+    }
+    shadow.radius = radius
+  }
+
   /** Keeps the shadow-casting area centered on the target, snapped to whole texels. */
   update () {
     if (this.followTarget) this.followFocus(this.followTarget.position)

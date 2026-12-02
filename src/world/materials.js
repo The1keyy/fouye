@@ -49,7 +49,8 @@ export function createWorldMaterials () {
   const glow = {}
   for (const [zone, hex] of Object.entries(ZONE_COLORS)) {
     const key = glowKey(zone)
-    const intensity = zone === 'neutral' ? 1.1 : 1.35 // just above 1.0: bloom picks it up without washing out
+    // Just above 1.0: bloom picks it up without washing out. Amber reads brighter to the eye, so it's lower.
+    const intensity = zone === 'neutral' ? 1.1 : zone === 'gateway' ? 0.95 : 1.35
     const material = new MeshBasicMaterial({ color: new Color(hex).multiplyScalar(intensity) })
     materials[key] = material
     glow[key] = { material, base: new Color(hex), intensity }

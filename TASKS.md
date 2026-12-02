@@ -187,26 +187,26 @@ Goal: the Cloud Campus looks futuristic and low-poly, with dynamic lighting.
 ## Phase 5 — Game states, menu, HUD shell (≈2 sessions)
 Goal: a proper game flow from the menu into play, with pausing.
 
-- [ ] **5.1 `core/StateMachine.js`** + unit tests (enter/exit order, invalid transitions)
-- [ ] **5.2 `ui/UIManager.js`** — panel stack, pointer-lock handoff, input gating (`input.setEnabled`)
+- [x] **5.1 `core/StateMachine.js`** + unit tests (enter/exit order, invalid transitions)
+- [x] **5.2 `ui/UIManager.js`** — panel stack, pointer-lock handoff, input gating (`input.setEnabled`)
   - **AC:** opening any panel frees the cursor and freezes movement; closing it restores both;
     panels are fully keyboard-navigable (Tab/Enter/Space work inside menus)
-- [ ] **5.3 Main menu + `MenuMode`** — title, Free Roam, Challenges (locked placeholder),
+- [x] **5.3 Main menu + `MenuMode`** — title, Free Roam, Challenges (locked placeholder),
   **Controls guide** (built from `content/controls.js` via `resolveControls`, grouped by hand, shows
   upcoming controls as "coming soon"), Settings, Credits; slow orbiting camera behind it
   - **AC:** the menu is keyboard- and mouse-navigable and looks professional at 1366×768 and at 1920×1080
-- [ ] **5.4 Pause menu** — Resume, Controls guide, Settings, Glossary (placeholder), Quit to Menu
+- [x] **5.4 Pause menu** — Resume, Controls guide, Settings, Glossary (placeholder), Quit to Menu
   - **AC:** `Esc` (`pause` action) closes the top panel if one is open, otherwise pauses/resumes;
     losing pointer lock during play also pauses (browsers may swallow the Esc keydown that exits
     pointer lock); the world freezes; Quit returns to the menu with no duplicated objects (check
     `renderer.info`)
-- [ ] **5.5 HUD shell** — key-prompt slot (text from `promptFor`), toast system, crosshair, objectives slot;
+- [x] **5.5 HUD shell** — key-prompt slot (text from `promptFor`), toast system, crosshair, objectives slot;
   replaces the temporary `ControlsHint`
-- [ ] **5.6 Settings + `utils/storage.js`** — mouse look on/off, mouse sensitivity, invert Y, keyboard
+- [x] **5.6 Settings + `utils/storage.js`** — mouse look on/off, mouse sensitivity, invert Y, keyboard
   camera speed, quality preset; persisted
   - **AC:** settings survive a page reload
-- [ ] **5.7 Loading screen** (BOOT state) — shown until the world is built
-- [ ] **5.8 Phase 5 review** → request approval
+- [x] **5.7 Loading screen** (BOOT state) — shown until the world is built
+- [x] **5.8 Phase 5 review** → request approval
 
 ---
 

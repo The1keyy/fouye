@@ -1,18 +1,28 @@
 import './ui/styles/base.css'
 import './ui/styles/hud.css'
+import './ui/styles/panels.css'
 import { config } from './config.js'
 import { Game } from './Game.js'
+import { LoadingScreen, nextPaint } from './ui/LoadingScreen.js'
 
 const container = document.getElementById('app')
 const uiRoot = document.getElementById('ui-root')
 const game = new Game({ container, uiRoot, config })
+const loading = new LoadingScreen()
 
 try {
-  await game.init()
-  game.start()
+  await game.init({
+    onProgress: async (fraction, label) => {
+      loading.setProgress(fraction, label)
+      await nextPaint() // let the bar repaint before the next (synchronous) build step
+    }
+  })
+  game.start() // BOOT → MENU: the menu is open underneath, so fade the loading screen away
+  loading.finish()
 } catch (error) {
   console.error('[FOUYE] Failed to start:', error)
   game.dispose()
+  loading.dispose()
   showFatalError(uiRoot, error)
 }
 

@@ -1,0 +1,100 @@
+import { resolveControls } from '../../content/controls.js'
+import { el, Panel } from './Panel.js'
+
+/**
+ * Main menu (left column over the orbiting campus). Not closable with Esc.
+ * @param {{ onFreeRoam: Function, onChallenges: Function, onControls: Function, onSettings: Function, onCredits: Function }} actions
+ */
+export function createMainMenu (actions) {
+  const panel = new Panel({ id: 'main-menu', title: 'FOUYE main menu', variant: 'menu', closable: false })
+  const brand = el('div', 'menu-brand')
+  brand.append(el('h2', 'menu-brand__logo', 'FOUYE'), el('p', 'menu-brand__tag', 'Walk inside the cloud. See the traffic. Configure the defenses.'))
+  panel.body.append(brand)
+  panel.addButton('Free Roam', actions.onFreeRoam, { primary: true, hint: 'Explore the campus' })
+  panel.addButton('Challenges', actions.onChallenges, { hint: '3 levels' })
+  panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
+  panel.settingsButton = panel.addButton('Settings', actions.onSettings, { hint: 'Camera · graphics' })
+  panel.addButton('Credits', actions.onCredits)
+  panel.body.append(el('p', 'menu-footnote', '↑ ↓ to choose · Enter to select'))
+  return panel
+}
+
+/** Pause menu. Esc (onEscape) resumes. */
+export function createPauseMenu (actions) {
+  const panel = new Panel({ id: 'pause-menu', title: 'Paused', subtitle: 'The campus is frozen until you resume.' })
+  panel.onEscape = actions.onResume
+  panel.addButton('Resume', actions.onResume, { primary: true, hint: 'Esc' })
+  panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
+  panel.settingsButton = panel.addButton('Settings', actions.onSettings)
+  panel.addButton('Glossary', actions.onGlossary, { hint: 'Cloud & security terms' })
+  panel.addButton('Quit to Menu', actions.onQuit)
+  return panel
+}
+
+/** Challenge level select (locked placeholders until Phase 10). */
+export function createChallengesPanel (ui) {
+  const panel = new Panel({ id: 'challenges', title: 'Challenges', subtitle: 'Three hands-on missions. Unlocking soon.' })
+  for (const [n, name, topic] of [[1, 'Bring It Online', 'Cloud infrastructure'], [2, 'Hold the Line', 'Firewalls'], [3, 'Least Privilege', 'Identity & access']]) {
+    const card = el('div', 'level-card')
+    const left = el('div')
+    left.append(el('strong', '', `Level ${n} — ${name}`), el('div', 'panel-text', topic))
+    card.append(left, el('span', 'panel-text', '🔒 Coming soon'))
+    panel.body.append(card)
+  }
+  backButton(panel, ui)
+  return panel
+}
+
+/**
+ * Full controls guide built from the live bindings (content/controls.js), grouped by hand.
+ * Controls that aren't implemented yet are listed as "coming soon".
+ */
+export function createControlsGuide (ui, bindings) {
+  const panel = new Panel({ id: 'controls-guide', title: 'Controls', subtitle: 'Keyboard-first: right hand moves, left hand acts. The mouse is optional.', variant: 'wide' })
+  const grid = el('div', 'controls-grid')
+  for (const group of resolveControls(bindings)) {
+    const section = el('section', 'panel-section')
+    section.append(el('h2', 'panel-section__title', group.title))
+    const list = el('ul', 'controls-list')
+    for (const control of group.controls) {
+      const item = el('li', control.available ? '' : 'is-soon')
+      for (const key of control.keys) item.append(el('kbd', '', key))
+      item.append(document.createTextNode(control.label))
+      if (!control.available) item.append(el('span', 'soon', 'coming soon'))
+      list.append(item)
+    }
+    section.append(list)
+    grid.append(section)
+  }
+  panel.body.append(grid)
+  backButton(panel, ui)
+  return panel
+}
+
+/** Credits. All assets are procedural: no third-party models, textures or sounds. */
+export function createCreditsPanel (ui) {
+  const panel = new Panel({ id: 'credits', title: 'Credits' })
+  for (const [title, text] of [
+    ['FOUYE', 'An educational 3D game about cloud computing and cybersecurity, made as a Computer Graphics capstone project.'],
+    ['Built with', 'Three.js (WebGL), Vite, vanilla JavaScript, HTML/CSS and the Web Audio API.'],
+    ['Art', 'Every character, building, texture and effect is generated procedurally in code: no third-party assets.']
+  ]) {
+    const section = el('section', 'panel-section')
+    section.append(el('h2', 'panel-section__title', title), el('p', 'panel-text', text))
+    panel.body.append(section)
+  }
+  backButton(panel, ui)
+  return panel
+}
+
+/** Glossary placeholder (filled with unlocked terms in Phase 12). */
+export function createGlossaryPanel (ui) {
+  const panel = new Panel({ id: 'glossary', title: 'Glossary', subtitle: 'Terms you discover at info terminals will appear here.' })
+  panel.body.append(el('p', 'panel-text', 'No terms unlocked yet. Visit the glowing terminals around the campus.'))
+  backButton(panel, ui)
+  return panel
+}
+
+function backButton (panel, ui) {
+  panel.addButton('Back', () => ui.close(panel), { hint: 'Esc', parent: panel.footer })
+}

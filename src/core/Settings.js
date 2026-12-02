@@ -1,0 +1,84 @@
+/**
+ * Player settings: defaults, validation, persistence, change events. Pure logic (no DOM, no three);
+ * `applySettings()` in GameFlow pushes the values into the running systems.
+ */
+
+/** Graphics quality presets (performance ↔ visual quality). */
+export const QUALITY_PRESETS = {
+  low: { label: 'Low', maxPixelRatio: 1, bloom: false, shadowMapSize: 1024, shadowRadius: 1.5, dustCount: 250 },
+  medium: { label: 'Medium', maxPixelRatio: 1.5, bloom: true, shadowMapSize: 2048, shadowRadius: 2.5, dustCount: 450 },
+  high: { label: 'High', maxPixelRatio: 2, bloom: true, shadowMapSize: 2048, shadowRadius: 3, dustCount: 700 }
+}
+
+/** Setting definitions: default, type and range (used for validation and to build the UI). */
+export const SETTINGS_SCHEMA = {
+  mouseLook: { type: 'boolean', default: true, label: 'Mouse look (optional)' },
+  mouseSensitivity: { type: 'number', default: 0.0022, min: 0.0008, max: 0.005, step: 0.0001, label: 'Mouse sensitivity' },
+  invertY: { type: 'boolean', default: false, label: 'Invert mouse Y' },
+  cameraTurnSpeed: { type: 'number', default: 2.2, min: 1, max: 4.2, step: 0.1, label: 'Keyboard camera speed (Q / R)' },
+  quality: { type: 'enum', default: 'high', options: Object.keys(QUALITY_PRESETS), label: 'Graphics quality' }
+}
+
+export class Settings {
+  /**
+   * @param {object} opts
+   * @param {import('../utils/storage.js').Storage} opts.storage
+   * @param {import('./EventBus.js').EventBus} [opts.events] emits 'settings:changed' { key, value, settings }
+   */
+  constructor ({ storage, events = null }) {
+    this.storage = storage
+    this.events = events
+    this.values = defaults()
+    const saved = storage.read().settings ?? {}
+    for (const [key, value] of Object.entries(saved)) {
+      if (key in SETTINGS_SCHEMA) this.values[key] = validate(key, value)
+    }
+  }
+
+  get (key) {
+    return this.values[key]
+  }
+
+  /**
+   * Validates (clamps / falls back), stores, persists and announces a change.
+   * @returns {any} the value actually stored
+   */
+  set (key, value) {
+    if (!(key in SETTINGS_SCHEMA)) throw new Error(`Settings: unknown setting '${key}'`)
+    const v = validate(key, value)
+    this.values[key] = v
+    this.storage.write('settings', this.values)
+    this.events?.emit('settings:changed', { key, value: v, settings: this.values })
+    return v
+  }
+
+  /** Restores every default (persisted). */
+  reset () {
+    this.values = defaults()
+    this.storage.write('settings', this.values)
+    this.events?.emit('settings:changed', { key: '*', value: null, settings: this.values })
+  }
+
+  /** The active quality preset. */
+  get preset () {
+    return QUALITY_PRESETS[this.values.quality]
+  }
+}
+
+function defaults () {
+  return Object.fromEntries(Object.entries(SETTINGS_SCHEMA).map(([k, s]) => [k, s.default]))
+}
+
+/** Coerces a raw value to the setting's type and range; invalid input falls back to the default. */
+export function validate (key, value) {
+  const s = SETTINGS_SCHEMA[key]
+  switch (s.type) {
+    case 'boolean': return typeof value === 'boolean' ? value : s.default
+    case 'number': {
+      const n = Number(value)
+      return Number.isFinite(n) ? Math.min(s.max, Math.max(s.min, n)) : s.default
+    }
+    case 'enum': return s.options.includes(value) ? value : s.default
+    default: return s.default
+  }
+}

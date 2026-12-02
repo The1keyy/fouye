@@ -44,7 +44,7 @@ export const CONTROL_GROUPS = [
     title: 'Interface',
     controls: [
       { actions: ['objectives'], label: 'Show mission objectives (hold)', type: 'hold', available: false },
-      { actions: ['pause'], label: 'Pause / resume / close panel', type: 'press', available: false },
+      { actions: ['pause'], label: 'Pause / resume / close panel', type: 'press', available: true },
       { actions: ['mute'], label: 'Mute / unmute audio', type: 'press', available: false }
     ]
   }

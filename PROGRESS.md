@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 4 — World building, lighting and shadows (complete, awaiting approval) |
-| **Next task** | 5.1 `core/StateMachine.js` (after approval of Phase 5) |
-| **Branch** | `phase-4/world` (Phase 3 committed as `2f312a6`, pushed to GitHub `The1keyy/fouye`) |
+| **Current phase** | Phase 6 — Interaction system and cloud infrastructure (in progress) |
+| **Next task** | see the Phase 6 log below (updated after every subtask) |
+| **Branch** | `phase-6/interaction` (Phase 5 committed on `phase-5/game-flow` and fast-forwarded into `main`; not pushed yet) |
 | **Last milestone reached** | 🟢 M1 — Walkable world |
 | **Last updated** | 2026-12-01 |
 
@@ -17,9 +17,9 @@
 | 1 | Core engine foundation | ✅ Done (approved, committed `c982102`) |
 | 2 | Input, character, third-person camera | ✅ Done (approved, committed `66510f2`) |
 | 3 | Collision detection | ✅ Done (approved, committed `2f312a6`) |
-| 4 | World, lighting, shadows (M1) | ✅ Done (awaiting approval) |
-| 5 | Game states, menu, HUD shell | ⏳ |
-| 6 | Interaction and cloud infrastructure | ⏳ |
+| 4 | World, lighting, shadows (M1) | ✅ Done (approved, committed `6abd48d`) |
+| 5 | Game states, menu, HUD shell | ✅ Done (approved 2026-12-02, committed) |
+| 6 | Interaction and cloud infrastructure | 🔄 In progress |
 | 7 | Network traffic and Free Roam (M2 / MVP) | ⏳ |
 | 8 | Firewall simulation | ⏳ |
 | 9 | IAM simulation | ⏳ |
@@ -394,6 +394,18 @@ production with 0 warnings/errors.
 **Phase 4 test totals:** 173/173 unit tests · build passes · browser checks in dev and production with 0
 warnings/errors.
 
+### Phase 5 — Game states, menu, HUD shell
+*(updated after every subtask)*
+- **Pre-flight:** Phase 4 verified (committed + pushed `6abd48d`, clean tree, 173/173 tests, build OK; remaining Phase 4 issues are cosmetic). Branch `phase-5/game-flow`.
+- **5.1 ✅ `core/StateMachine.js`:** whitelisted transitions, exit-before-enter, `current` set before enter (chaining allowed), transitions inside exit rejected, config validated. *Tested:* 8 unit tests.
+- **5.2 ✅ `ui/UIManager.js` + `ui/panels/Panel.js` + `styles/panels.css`:** panel stack, gameplay-input gating (`setGameplayActive`), pointer-lock release on open, Esc closes the top panel / `onEscape` / non-closable; Panel base (dialog roles, ↑/↓/Home/End focus ring, Enter/Space via native buttons, focus restore). *Tested:* 7 unit tests; in-browser keyboard/cursor AC verified together with 5.3 (see below).
+- **5.3 ✅ Main menu + `modes/MenuMode.js` + `modes/GameFlow.js`:** game states BOOT → MENU ⇄ FREE_ROAM ⇄ PAUSED; systems registered with state predicates (`living`: player/dog/world animate in MENU + FREE_ROAM; `gameplay`: third-person camera in FREE_ROAM); cinematic orbit camera; panels (`ui/panels/menus.js`): main menu (brand, Free Roam, Challenges, Controls, Settings*, Credits), Challenges (3 locked levels), Controls guide (17 controls from the live bindings, 9 'coming soon'), Credits, Glossary placeholder. *Browser:* boots to MENU with Free Roam focused and gameplay input off; held ↑ doesn't move the player in the menu; menu camera orbits; ↑/↓/Home move focus (wrapping), Tab skips disabled items, Enter opens panels, Esc closes and restores focus, Esc on the main menu is ignored; clicking Free Roam starts play (movement works). Screenshots at 1366×768 and 1920×1080. *Fixed:* guide columns misaligned + 'coming soon' wrapping + guide overflowing at 1366×768 (widened to 4 columns). *Settings button disabled until 5.6. **5.2 AC verified here** (cursor freed, movement frozen, Tab/Enter/arrows in menus).
+- **5.4 ✅ Pause menu:** Resume (Esc), Controls, Settings*, Glossary (placeholder), Quit to Menu; `pause` marked available in the controls guide. *Browser:* Esc while walking → PAUSED with the pause menu; **world frozen** (player position, animation clock, GPU dust time and dog identical 1 s later); Esc → resume with no drift (the held ↑ was released); losing pointer lock during play → PAUSED; opening a panel while the mouse is captured releases it **without** pausing; **3 full menu ⇄ play ⇄ pause cycles leave identical counts** (114 scene objects, 67 geometries, 19 textures, same panels and listeners). Screenshot of the pause menu.
+- **5.5 ✅ `ui/HUD.js` (replaces the deleted `ControlsHint`):** key-prompt slot (`showPrompt/hidePrompt`, labels from `promptFor` → follows rebinding), toasts (`toast()` or the `hud:toast` event; info/success/warning/danger; max 4; aged by frame dt so they pause), crosshair (brighter when mouse look is captured), objectives slot (`setObjectives`), controls strip from the bindings; visible only in FREE_ROAM (CHALLENGE later). Welcome toast on entering Free Roam. **K38 fixed:** gateway glow 1.35 → 0.95. *Browser:* hidden in MENU/PAUSED, visible in play; prompt shows [E]/[W]/[D] with the right labels; objectives with a done item; two toasts stacked, expired after 3.5 s; screenshot.
+- **5.6 ✅ Settings + storage** — `core/Settings.js` (schema, validation, quality presets), `utils/storage.js` (versioned `fouye:v1`, corrupt-safe), `ui/panels/SettingsPanel.js`; `applySettings` drives mouse look/sensitivity/invert-Y, camera turn speed, pixel ratio, bloom, shadow map size/radius (`Lighting.setShadowQuality`) and dust count (`Environment.setDustCount`). Browser-verified (headless Chrome, DPR 2): keyboard nav into Settings, slider ←/→ updates live, Low → pixelRatio 1 / bloom off / shadow 1024 / dust 250, values survive reload, Reset restores defaults; 0 console warnings. 194/194 tests.
+- **5.7 ✅ Loading screen (BOOT)** — static markup + inlined critical CSS in `index.html` (styled before the JS bundle arrives); `ui/LoadingScreen.js` (`setProgress`, `finish` fade-out with reduced-motion fallback, `dispose`, `nextPaint`); `Game.init({ onProgress })` reports 4 steps (renderer → campus → characters → shaders) and yields a paint between them; shader warm-up via `renderer.compileAsync` (removes the first-frame compile hitch). Loading CSS moved out of `panels.css`. Browser-verified (8× CPU throttle): steps 20 → 55 → 80 → 100 % in order, screen removed, menu open with focus on Free Roam, 0 warnings; with WebGL disabled the screen is removed and the fatal-error box shows. +3 unit tests (197/197).
+- **5.8 ✅ Phase 5 review:** full regression on the **production build** (`vite preview`), headless Chrome: Phase 3–4 suite (collision, camera collision, jump tiers, stairs, boundary, dog follow + stuck recovery, simultaneous keys, no page scroll, WASD never moves, Q/R/C camera, E once per press, pendant states + swing, dog sit/walk/gallop blend, dispose leaves no canvas/HUD/panels/listeners); performance tour 60 FPS at 104–120 draw calls, 1080p spawn 60 FPS / 119 calls / 68k tris / 17.8 MB heap; Phase 5 suite (menu, pause freeze + 3-cycle leak check, HUD, pointer-lock pause, controls guide 17 entries in 4 groups fitting 1366×768, settings + reload persistence, loading steps). 0 console warnings/errors in every run. Docs: ARCHITECTURE (modules, states/transitions, gating, persistence + presets, events, concept map), PROGRESS (K15–K20/K38 closed, K39–K43 added, decisions). Reviewed K39–K43: none blocks Phase 6.
+
 ---
 
 ## Known issues and limitations
@@ -414,12 +426,12 @@ warnings/errors.
 | K12 | Keyboard + captured mouse *at the same time* can't be automated (headless Chrome drops pointer lock on synthetic keys) | Test gap (smaller since 2.9: the mouse is now optional) | Manual check |
 | K13 | The character's front is darker than its back: the test sun shines from behind the default camera, and there's no environment lighting yet | Cosmetic | Phase 4 lighting (4.3) and an environment map |
 | K14 | Shadow edges may shimmer slightly while walking (the shadow frustum follows the player without texel snapping) | Cosmetic | Phase 4 (4.3) |
-| K15 | After pressing Esc, Chrome blocks re-capturing the mouse for about 1 s (browser security rule); a click during that window does nothing (logged at `debug` level) | Browser behavior | Phase 5 pause menu will make this natural |
-| K16 | Movement keys work even while the mouse isn't captured | ✅ By design since 2.9 (keyboard-first; mouse optional) | Phase 5 gates gameplay input by game state (menus/pause) |
-| K17 | `ControlsHint` is a temporary overlay | — | Replaced by the menu Controls guide (5.3) and HUD (5.5) |
-| K18 | Bound but not yet implemented: `W` `E` `A` `S` `D` `F`, `Tab`, `Esc` pause, `M` mute (jump ✅ since 3.4). Pressing them does nothing yet (the hint doesn't advertise them) | Expected | Phases 5–11 per the action map |
+| K15 | After pressing Esc, Chrome blocks re-capturing the mouse for about 1 s (browser security rule); a click during that window does nothing (logged at `debug` level) | Browser behavior | ✅ Mitigated in 5.4: Esc now opens the pause menu, so the player clicks Resume first |
+| K16 | Movement keys work even while the mouse isn't captured | ✅ By design since 2.9 (keyboard-first; mouse optional) | ✅ Gated by game state since 5.3 (off in menus/pause/panels) |
+| K17 | `ControlsHint` is a temporary overlay | — | ✅ Deleted in 5.5; replaced by the Controls guide (5.3) and HUD (5.5) |
+| K18 | Bound but not yet implemented: `W` `E` `A` `S` `D` `F`, `Tab`, `M` mute (jump ✅ 3.4, `Esc` pause ✅ 5.4). Pressing them does nothing yet; the Controls guide marks them "coming soon" | Expected | Phases 6–11 per the action map |
 | K19 | Some keyboards can't register certain 4+ simultaneous keys (hardware rollover/ghosting), e.g. `↑`+`←`+`Shift`+`Q`+`E` | Hardware limit | Documented in GAME_DESIGN §4.5; layout keeps the common combos to ≤ 3 keys per hand |
-| K20 | In Chrome, the `Esc` keydown that exits pointer lock may not reach the page | Browser behavior | 5.4 also pauses on pointer-lock loss during play |
+| K20 | In Chrome, the `Esc` keydown that exits pointer lock may not reach the page | Browser behavior | ✅ 5.4 also pauses on pointer-lock loss during play (verified) |
 | K21 | Colliders are axis-aligned: rotated hexagonal pillars use square boxes (small gaps or overhangs of ≤ 0.1 m near corners); the spinning cube uses a rotation-covering box (~0.3 m larger than the cube when its faces are axis-aligned) | Low (approximation by design) | Phase 4 props can add several boxes per shape where it matters |
 | K22 | Camera collision uses a single ray (no sphere cast): when the camera passes a thin edge diagonally, a corner can briefly clip the near plane | Low | Possible upgrade: 3–4 rays or a short sphere cast (Phase 12 polish) |
 | K23 | Step-up onto ≤ 0.3 m ledges is instant (a 1-frame height snap) | Cosmetic | Could smooth the model's visual height in Phase 12 |
@@ -437,7 +449,12 @@ warnings/errors.
 | K35 | Draw calls peak at ~120 of 150 (characters ~45 + shadows + bloom passes + world) | Watch | Phase 12: merge character meshes per bone group or drop dog shadow casting if needed |
 | K36 | Colliders are boxes: the hexagonal pedestals/silos and round terminals use inscribed squares (small corner gaps) | Low | Acceptable at walking scale |
 | K37 | Stars are procedural (hashed) and don't twinkle over time | Cosmetic | Could animate in the shader |
-| K38 | Gateway path strip + cable read as strong yellow lines near the spawn | Cosmetic | Tune with the HUD in Phase 5 |
+| K38 | Gateway path strip + cable read as strong yellow lines near the spawn | Cosmetic | ✅ Fixed in 5.5 (gateway glow 1.35 → 0.95) |
+| K39 | In `?debug`, the Stats panel (top left) overlaps the HUD objectives box | Cosmetic (debug only) | Move Stats or the objectives slot when objectives get content (Phase 10) |
+| K40 | Phase 5 UI verified in headless Chrome only; real-monitor checks of pointer lock + pause, and screen-reader announcements, not done | Test gap | Manual check (instructions in the Phase 5 report); full matrix in 13.1 |
+| K41 | Glossary panel is a placeholder; Challenges are listed but locked | Expected | Glossary content in Phase 6 (terminals); levels in Phase 10 |
+| K42 | Changing quality to Low/High takes effect immediately but the shadow map is re-allocated (a one-frame hitch) | Cosmetic | Acceptable for a settings change |
+| K43 | Shader warm-up pre-compiles scene materials only; shadow-depth and bloom programs may still compile on the first rendered frame (not measured) | Low | Happens behind the loading-screen fade; measure in 12.1 |
 
 ---
 
@@ -502,6 +519,13 @@ warnings/errors.
 | 2026-12-01 | Scene-wide IBL (`scene.environment` at 0.3) from the same PMREM map as the metals | Soft ambient + highlights on every PBR surface; fixed the dark faces (K25) at no extra cost |
 | 2026-12-01 | Glow materials are unlit HDR colors (×1.35) + bloom threshold 0.92 | Neon reads as glowing without washing out the night scene |
 | 2026-12-01 | Dog stuck recovery = reappear in slot after 1.5 s of no progress | Simple and robust with steering-only movement; never fires during normal following (tested) |
+| 2026-12-01 | Game states as a whitelisted `StateMachine` owned by `modes/GameFlow.js`; systems gated by predicates (`living`, `gameplay`) at registration | Pausing = not ticking: no per-system `paused` flags, nothing drifts, and later states (CHALLENGE, RESULTS) are one table entry each |
+| 2026-12-01 | Opening a panel inside play is an overlay, not a state; only Esc / pointer-lock loss pauses | Consoles (Phases 8–9) must keep the simulation running behind them (ARCHITECTURE §4.2) |
+| 2026-12-01 | Player and dog keep animating in the MENU (idle) behind the menu | The menu's orbiting camera shows a living campus; costs nothing extra |
+| 2026-12-01 | HTML/CSS panels with native `<button>`s + `role="dialog"` and arrow-key focus | Keyboard and screen-reader support for free; no WebGL UI |
+| 2026-12-01 | Settings persisted in one versioned `localStorage` key `fouye:v1`, validated against a schema, never throwing | Corrupt or old saves can't stop the game from starting |
+| 2026-12-01 | Three quality presets instead of individual graphics toggles | Simple for players; each preset changes the four most expensive knobs (pixel ratio, bloom, shadow map, particles) |
+| 2026-12-01 | Loading screen markup + critical CSS inlined in `index.html`; shaders pre-compiled with `compileAsync` during BOOT | Visible from the first paint; the first-frame shader-compile hitch moves behind the loading screen |
 
 ---
 
@@ -537,3 +561,10 @@ warnings/errors.
 - Phase 3 committed and pushed to GitHub (private). Phase 4 started on `phase-4/world`; interrupted by
   the usage limit after 4.5; resumed after verifying each file, completed 4.6–4.9.
 - **Next:** wait for user approval → Phase 5, Task 5.1.
+
+### 2026-12-01 — Sessions 7–8 (Phase 5)
+- Phase 4 verified, committed and pushed (`6abd48d`); Phase 5 on `phase-5/game-flow`. Context limit
+  reached after 5.6 code; resumed from the tracker, verified 5.6 in the browser, completed 5.7–5.8.
+- Regression harness updated for the menu (scripts enter Free Roam with Enter, like a player) and the
+  HUD (the deleted `.controls-hint` selectors now point at `.hud`).
+- Phase 5 approved 2026-12-02 ("commit … and begin Phase 6").

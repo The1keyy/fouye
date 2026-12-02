@@ -43,6 +43,11 @@ export class Environment {
     this._addPlatformEdge(batch)
   }
 
+  /** Draws only the first `count` dust particles (graphics presets); no reallocation. */
+  setDustCount (count) {
+    this.dust.geometry.setDrawRange(0, Math.min(count, this.config.dustCount))
+  }
+
   /** @param {number} dt @param {number} elapsed */
   update (dt, elapsed) {
     this.dust.material.uniforms.time.value = elapsed
