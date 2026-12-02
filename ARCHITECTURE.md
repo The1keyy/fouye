@@ -145,7 +145,8 @@ fouye/
     │   │                      # TerminalPanel.js (E on a terminal), SecurityConsole.js (S: tabs Firewall /
     │   │                      # Identity & access), IamTab.js; later Results
     │   ├── NameTags.js        # HTML tags projected above the team's avatars (role + last result)
-    │   └── styles/            # base.css, hud.css, panels.css, network.css, security.css, iam.css
+    │   └── styles/            # tokens.css (design tokens, see DESIGN_SYSTEM.md), base.css, hud.css, panels.css,
+    │                          # network.css, security.css, iam.css
     │
     ├── content/               # educational text and definitions (data only)
     │   ├── controls.js        # controls guide data + key labels + HUD prompt helper

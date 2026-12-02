@@ -1,0 +1,156 @@
+# FOUYE — Design System (Phase 11A)
+
+The single reference for how FOUYE's interface looks, reads and behaves. Phase 11B applies it to every
+screen; 11C–11G build on it. Tokens live in `src/ui/styles/tokens.css` (CSS custom properties, prefix `--fy-`).
+Findings that motivate each rule are in `UI_UX_AUDIT.md` (IDs in brackets).
+
+## 1. Principles
+
+1. **The world explains itself.** Every important place has a readable name; every effect has a cause
+   the player can see. Panels add detail; they are not the only way to learn. [N2, I1]
+2. **Recognition over recall.** Show the keys and verbs that work *right now*; never require memorizing
+   the nine action keys. [X2]
+3. **Calm HUD, loud world.** The HUD is quiet and stable; important events happen in the world (gate,
+   doors, packets) and are echoed briefly in the HUD. Default HUD shows at most 5 regions. [L1]
+4. **Color + shape + words.** Meaning is never carried by color alone: every status has an icon shape and
+   a word. [N3, A1]
+5. **Progressive disclosure.** Beginners see the essential controls; advanced fields appear on request. [L4]
+6. **Keyboard-first, mouse-friendly.** Everything works from the keyboard (incl. zoom and tilt); every target
+   is big enough to click. [C1, A6]
+7. **Short, kind, precise text.** Verb first, ≤ 20 words per toast, define jargon on first use, vendor-neutral.
+
+## 2. Tokens
+
+### 2.1 Color
+
+| Token | Value | Use |
+|---|---|---|
+| `--fy-bg` | `#05070d` | page / void |
+| `--fy-surface-1` | `rgba(10, 16, 28, 0.86)` | HUD cards |
+| `--fy-surface-2` | `#101a2c` | panels, consoles |
+| `--fy-surface-3` | `rgba(255, 255, 255, 0.05)` | rows, inputs |
+| `--fy-border` | `rgba(140, 180, 255, 0.18)` | default borders |
+| `--fy-border-strong` | `rgba(140, 180, 255, 0.36)` | hover / selected |
+| `--fy-text` | `#e6eefa` | primary text (≥ 13 : 1 on surfaces) |
+| `--fy-text-muted` | `#a3b1c6` | secondary text (≥ 7 : 1; replaces `#7d8ba1`) [R2] |
+| `--fy-text-subtle` | `#8695ab` | captions only, ≥ 4.5 : 1 |
+| `--fy-accent` | `#3ee6ff` | focus ring, primary actions, links |
+| Zone: hub / compute / security / identity / gateway | `#39f5b0` / `#3ee6ff` / `#ff5a4d` / `#b26bff` / `#ffc24a` | zone identity (signs, borders), never status |
+
+**Semantic status colors — always paired with a shape and a word:**
+
+| Status | Color (default) | Color (color-vision-safe mode) | Shape | Words |
+|---|---|---|---|---|
+| success / allowed / online | `#39f5b0` | `#56b4e9` (blue) | ● filled circle / ✓ | "Allowed", "Online" |
+| warning / idle / over-privileged | `#ffb340` | `#f0e442` (yellow) | ▲ triangle | "Idle", "Over-privileged" |
+| danger / denied / failed / attack | `#ff5d6c` | `#e69f00` (orange) | ✕ cross / padlock | "Denied", "Failed", "Attack" |
+| neutral / offline | `#8a96a8` | `#8a96a8` | ○ hollow circle | "Offline" |
+| info / traffic | `#5fb8ff` | `#ffffff` | ◆ diamond | "Traffic", "Info" |
+
+The color-vision-safe column follows the Okabe–Ito palette (distinguishable under deuteranopia/protanopia).
+*Measured (Phase 11A):* every status color ≥ 5.8 : 1 on both surfaces; text 14.9–15.9 : 1, muted 8.0–8.6 : 1,
+subtle 5.7–6.1 : 1. Under a simulated deuteranopia (Machado 2009), default success vs danger differ by 0.51
+(linear-RGB distance) and the safe pair by 0.88 — about 1.7× easier to tell apart.
+In the world the same rule applies: allowed = ring/doorway + ✓ glyph, denied = shards/padlock + ✕ glyph.
+
+### 2.2 Typography
+
+System UI stack for text, monospace for numbers, keys and code. **Modular scale 1.25 (major third), base 16 px.**
+Seven sizes only [R1]:
+
+| Token | Size | Line height | Use |
+|---|---|---|---|
+| `--fy-text-caption` | 12 px (0.75 rem), uppercase, +0.08em tracking | 1.3 | section labels only |
+| `--fy-text-sm` | 14 px | 1.4 | HUD body, table cells, secondary text (**HUD minimum**) |
+| `--fy-text-md` | 16 px | 1.5 | panel body, prompts |
+| `--fy-text-lg` | 20 px | 1.35 | card titles, toast titles |
+| `--fy-text-xl` | 25 px | 1.25 | panel titles |
+| `--fy-text-2xl` | 31 px | 1.2 | zone banner |
+| `--fy-text-display` | 48–80 px (clamp) | 1 | logo, loading |
+
+Weights: 400 body, 600 labels/buttons, 700 titles. Numbers use tabular figures (`font-variant-numeric: tabular-nums`).
+A user text-size setting (100 / 125 / 150 %) scales the root font size (11F).
+
+### 2.3 Space, shape, depth, motion
+
+| Group | Tokens |
+|---|---|
+| Spacing (4-pt grid) | `--fy-space-1..8` = 4, 8, 12, 16, 24, 32, 48, 64 px |
+| Radius | `--fy-radius-sm` 4 px (chips, keys) · `--fy-radius-md` 8 px (cards, buttons) · `--fy-radius-lg` 12 px (panels) · `--fy-radius-pill` 999 px |
+| Elevation | `--fy-shadow-1` (HUD cards) · `--fy-shadow-2` (panels) · `--fy-glow-accent` (focus/selected) |
+| Motion | `--fy-dur-fast` 120 ms · `--fy-dur` 200 ms · `--fy-dur-slow` 320 ms · `--fy-ease` cubic-bezier(.2,.7,.2,1); reduced-motion = 0 ms, no shake, no pulsing |
+| Layers (z-index) | world labels 10 · HUD 20 · toasts 30 · panels 40 · loading 50 |
+| Targets | buttons ≥ 32 px tall; icon buttons ≥ 32 × 32 px; never < 24 × 24 px (Fitts's law, WCAG 2.5.8) |
+
+## 3. HUD layout (safe zones)
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [Guide / objectives]          [Zone banner · compass]       [Minimap]     │
+│  (TL, collapsible)              (TC, 2 s on zone entry)      [Counter]    │
+│                                                               (TR)        │
+│                                                          [Context card]   │
+│                               ◦ (crosshair)               (R, D card)     │
+│                                                                           │
+│ [Notifications ≤ 2]        [Action bar: E Read · W Inspect · D Info]     │
+│  (BL)                       (BC, verbs available now)  [Help strip / legend]
+└──────────────────────────────────────────────────────────────────────────┘
+```
+Rules: one element per zone; the context card and the legend never overlap the minimap; default HUD =
+guide, minimap, action bar, notifications, help strip. Everything else appears on demand. [L1]
+
+## 4. Components
+
+| Component | Spec |
+|---|---|
+| **KeyCap** | `<kbd>` with `--fy-radius-sm`, mono 13–14 px, 1.75em min width; the *only* key-hint style (replaces "[E] …" text) [D2] |
+| **ActionBar** | Bottom center. Lists the verbs available for the current target as KeyCap + verb; dims verbs that exist but aren't available; shows "Face it to interact" on near-miss [X1, X2] |
+| **Button** | primary / secondary / ghost / danger; 32–40 px tall; label 14–16 px 600; focus ring 2 px accent + 2 px offset |
+| **IconButton** | 32 × 32 px; always has `aria-label` and tooltip |
+| **StatusBadge** | shape + word + color (table 2.1); one component for infrastructure, firewall and IAM states [D3] |
+| **Chip** | removable policy/rule tag; ✕ target 24 × 24 px [A6] |
+| **Notification (toast v2)** | severity icon + title (≤ 6 words) + optional one line; max 2 visible; trivia (status changes you caused) goes to a log, not a toast; warnings stay until seen [L2] |
+| **Card** | header (title + StatusBadge) / body / footer; accent = **left** border in the zone color everywhere [D4] |
+| **Panel / Dialog** | title xl, subtitle sm muted; footer actions right-aligned; body scrolls, header/footer pinned |
+| **Tabs** | underline style; arrow keys move between tabs (ARIA tabs pattern) |
+| **Table / Grid** | 14 px, zebra rows, sticky header; cells carry shape + text, not color only |
+| **Legend** | ≤ 6 rows per group, grouped ("Web traffic", "Firewall traffic"), each row = shape + color + word [L3] |
+| **WorldLabel** | HTML label pinned in 3D; min 13 px after scaling; overlap avoidance (stack/hide farther) [R3, K63] |
+| **ZoneBanner** | 31 px title + 14 px purpose line, top center, 2 s on zone entry [N5] |
+| **Waypoint** | world beacon (light pillar) + screen-edge arrow when off-screen + distance in meters [N4] |
+
+## 5. In-world wayfinding (Lynch: paths, edges, districts, nodes, landmarks)
+
+| Element | FOUYE implementation (phase) |
+|---|---|
+| **Landmark** | The blue monument at the hub plaza (11E), visible from every zone; the zone landmarks (load-balancer tower, firewall gate, vault building, gateway arch) get nameplates (11C) |
+| **Districts** | Each zone keeps its color but also gets a gateway sign with its **name and purpose** at its entrance (11C) |
+| **Paths** | Floor chevrons pointing toward each zone from the hub, animated slowly in the path direction (11C) |
+| **Nodes** | Hub signposts with text + arrows: "← Compute zone · Servers & data", etc. (11C) |
+| **Edges** | Railings + boundary already exist; minimap shows them (11F) |
+
+Sign text is rendered to canvas textures (no fonts to download), unlit and **excluded from bloom-strength
+glow** so it stays readable; all signs are batched into one or two draw calls. [P1]
+
+## 6. Camera & comfort (11D)
+
+Keyboard zoom and tilt (proposed **Z/X** zoom, **T/G** tilt — not yet bound; needs approval since controls are
+user-approved), zoom range 2.5–14 m with three presets, an overview view (hold **V**, proposed), smarter
+collision (fade occluders instead of pulling closer than ~1.6 m), FOV and camera-smoothing settings, and no
+forced camera turns faster than 90°/s.
+
+## 7. Accessibility targets (WCAG 2.2 AA where applicable)
+
+Contrast ≥ 4.5 : 1 text, ≥ 3 : 1 UI parts · no meaning by color alone · text size 100/125/150 % · reduced-motion
+setting (also honors the OS setting) · color-vision-safe palette option · full keyboard operation incl. camera ·
+focus always visible · target sizes ≥ 24 px · screen-reader-friendly panels; the action bar announces only on
+target change (not every frame) [A1–A6].
+
+## 8. Constraints
+
+- **Real-world inspiration, not branding:** the plaza and blue monument are *inspired by* UMass Boston's campus
+  (11E). No university name, seal, logo, wordmark, mascot or official color claims appear in the game
+  (CLAUDE.md: no real brands). Reference photos from the user will guide shapes and proportions.
+- Dependencies stay `three` + `vite`; icons are inline SVG/Unicode; text textures are generated at runtime.
+- Draw-call budget 150 (hub is at 136): every 11B–11G addition must be batched or instanced; the minimap is
+  a 2D canvas drawn from layout data.

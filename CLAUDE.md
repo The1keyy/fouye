@@ -20,6 +20,8 @@ WebGL + Web Audio API**, versioned with Git. See `GAME_DESIGN.md` for the game a
 | `ARCHITECTURE.md` | Structure, systems, conventions, CG concept map | When a module is added or an interface changes |
 | `TASKS.md` | Phased checklist and acceptance criteria | Tick boxes as tasks finish; add tasks you discover |
 | `PROGRESS.md` | Current status, completed work, known issues, decision log | **After every completed task** |
+| `UI_UX_AUDIT.md` | Phase 11A usability findings (IDs, severity, fixing phase) | When a finding is fixed or new issues are found |
+| `DESIGN_SYSTEM.md` | Visual/interaction rules, tokens, components, wayfinding, accessibility | When a token or component rule changes (tokens live in `src/ui/styles/tokens.css`) |
 
 ## Workflow rules
 

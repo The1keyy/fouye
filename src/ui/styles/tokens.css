@@ -1,0 +1,86 @@
+/*
+ * FOUYE design tokens (Phase 11A). The single source for color, type, space, shape, depth and motion.
+ * Spec and rationale: DESIGN_SYSTEM.md. Phase 11B migrates every stylesheet onto these variables;
+ * until then nothing reads them, so adding this file changes no visuals.
+ */
+:root {
+  /* Color: surfaces and text (contrast measured on surface-1/-2: text ≥ 14.9:1, muted ≥ 8.0:1, subtle ≥ 5.7:1) */
+  --fy-bg: #05070d;
+  --fy-surface-1: rgba(10, 16, 28, 0.86);
+  --fy-surface-2: #101a2c;
+  --fy-surface-3: rgba(255, 255, 255, 0.05);
+  --fy-border: rgba(140, 180, 255, 0.18);
+  --fy-border-strong: rgba(140, 180, 255, 0.36);
+  --fy-text: #e6eefa;
+  --fy-text-muted: #a3b1c6;
+  --fy-text-subtle: #8695ab;
+  --fy-accent: #3ee6ff;
+
+  /* Zone identity (never status) */
+  --fy-zone-hub: #39f5b0;
+  --fy-zone-compute: #3ee6ff;
+  --fy-zone-security: #ff5a4d;
+  --fy-zone-identity: #b26bff;
+  --fy-zone-gateway: #ffc24a;
+
+  /* Semantic status: always paired with a shape and a word (DESIGN_SYSTEM §2.1) */
+  --fy-success: #39f5b0;
+  --fy-warning: #ffb340;
+  --fy-danger: #ff5d6c;
+  --fy-neutral: #8a96a8;
+  --fy-info: #5fb8ff;
+
+  /* Typography: modular scale 1.25, base 16 px; seven sizes only */
+  --fy-font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --fy-font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --fy-text-caption: 0.75rem;
+  --fy-text-sm: 0.875rem;
+  --fy-text-md: 1rem;
+  --fy-text-lg: 1.25rem;
+  --fy-text-xl: 1.5625rem;
+  --fy-text-2xl: 1.9375rem;
+  --fy-text-display: clamp(3rem, 7vw, 5rem);
+
+  /* Space (4-pt grid), shape, depth */
+  --fy-space-1: 4px;
+  --fy-space-2: 8px;
+  --fy-space-3: 12px;
+  --fy-space-4: 16px;
+  --fy-space-5: 24px;
+  --fy-space-6: 32px;
+  --fy-space-7: 48px;
+  --fy-space-8: 64px;
+  --fy-radius-sm: 4px;
+  --fy-radius-md: 8px;
+  --fy-radius-lg: 12px;
+  --fy-radius-pill: 999px;
+  --fy-shadow-1: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --fy-shadow-2: 0 24px 70px rgba(0, 0, 0, 0.55);
+  --fy-glow-accent: 0 0 0 3px rgba(62, 230, 255, 0.18);
+  --fy-target-min: 32px;
+
+  /* Motion */
+  --fy-dur-fast: 120ms;
+  --fy-dur: 200ms;
+  --fy-dur-slow: 320ms;
+  --fy-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Layers */
+  --fy-z-world-labels: 10;
+  --fy-z-hud: 20;
+  --fy-z-toasts: 30;
+  --fy-z-panels: 40;
+  --fy-z-loading: 50;
+}
+
+/* Color-vision-safe semantic palette (Okabe–Ito), switched on by a setting in 11F. */
+:root[data-color-vision='safe'] {
+  --fy-success: #56b4e9;
+  --fy-warning: #f0e442;
+  --fy-danger: #e69f00;
+  --fy-info: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fy-dur-fast: 0ms; --fy-dur: 0ms; --fy-dur-slow: 0ms; }
+}

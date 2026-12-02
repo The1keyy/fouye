@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 11A — UI/UX audit and design system (Phase 10 deferred) |
+| **Current phase** | Phase 11A — UI/UX audit and design system ✅ complete, **awaiting approval** (Phase 10 deferred) |
 | **Next task** | see the Phase 7 log below (updated after every subtask) |
-| **Next action** | Phase 11A: finish `UI_UX_AUDIT.md` + `DESIGN_SYSTEM.md`, add `src/ui/styles/tokens.css`, write 11A–11G subtasks with AC in TASKS.md, report and STOP (11B needs approval) |
-| **Branch** | `phase-11a/ux-audit` (Phase 9 committed on `phase-9/iam`, fast-forwarded into `main`; not pushed) |
+| **Next action** | Wait for approval of Phase 11A, the new key bindings (Z/X, T/G, V, N) and the Phase 10 numbering question; then 11B.1 (apply tokens) |
+| **Branch** | `phase-11a/ux-audit` (Phases 5–11A committed, fast-forwarded into `main` and pushed to GitHub `The1keyy/fouye`) |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
 | **Last updated** | 2026-12-01 |
 
@@ -26,7 +26,8 @@
 | 9 | IAM simulation | ✅ Done (committed) |
 | 10 | Challenge mode, 3 levels (M3) | ⏸ Deferred (roadmap revision 2026-12-02; see TASKS.md) |
 | 11 | Audio | ⏸ Deferred (the user's "Phase 10 — Sound and Audio"; numbering to confirm) |
-| 11A–11G | UI/UX audit, redesign, signage, camera comfort, UMass Boston-inspired plaza, minimap/onboarding/accessibility, usability polish | ⏳ Next after Phase 9 (subtasks written at 11A approval) |
+| 11A | UI/UX audit and design system | ✅ Done (awaiting approval) |
+| 11B–11G | Redesign, signage, camera comfort, UMass Boston-inspired plaza, minimap/onboarding/accessibility, usability polish | ⏳ Planned (TASKS.md); 11B needs approval |
 | 12 | Polish and optimization | ⏳ Folded into 11A–11G by the roadmap revision |
 | 13 | Testing, deployment, submission (M4) | ⏳ Becomes the new Phase 12 |
 
@@ -440,6 +441,29 @@ warnings/errors.
 - **9.4 ✅ `visuals/VaultDoorFX.js` + pendant** — each vault door's disc is now its own movable leaf (one vertex-colored mesh per door, grouped with its ring and spokes; own ring/spoke materials) recorded in `anchors.doors`. **Granted:** ring turns green, the door unlocks (quarter turn) and slides aside revealing a **glowing green doorway**, holds 2.2 s, closes (smoothstep-eased, procedural). **Denied:** ring red, damped shake (A·e^(−kt)·sin ωt), a large **red padlock** pops up above the door. Colors use the weighted crossfade (no pink/white wash) and hold while the door is open / locked. `IAMController`: every attempt decided by `IAMEngine` at the door, `iam:accessGranted` / `iam:accessDenied` with the explanation, pendant **secure / threat** within 22 m of the vault or with the console open, **name tags** (`ui/NameTags.js`: role + last result "✓ logs:Read" / "✗ db:Read" for 3 s). *Tested:* 2 door FX unit tests (granted: slides ≥ 1.4 m, doorway visible, ring green, other door untouched, closes again; denied: lock visible and large, ring red, shake settles, cleanup) → 277. *Browser (dev):* **AC: 8 attempts (5 granted, 3 denied), 0 mismatches between the event, an independent `IAMEngine.evaluate` with the live attachments, and the door effect**; explanations cover allow / explicit deny ("DENIED by NoDatabase (an explicit deny always wins)") / implicit deny; pendant threat + secure near the vault; screenshots of a granted and a denied door from ~13 m; 0 warnings. *Fixed during testing:* the padlock was small and the ring flash washed out to pink/white; the open door only revealed a dark frame → glowing doorway, larger padlock, crossfade; the ring faded back to purple while still open (caught by the new unit test) → color held while open.
 - **9.5 ✅ Sandbox integration in Free Roam + Phase 9 review** — the team works in the menu too (living); one-time least-privilege hint within 14 m of the vault when anyone is over-privileged (Progress flag); attachments persist; pause freezes routine, doors and tags; pendant gated to the vault area / open console. *Browser (dev):* hint at 10 m once, not repeated, not after reload; **60.5 FPS / 125 draw calls / 66.6k tris at the vault with the team, tags and doors**; paused 1 s = frozen; **leak check over 6 cycles** (menu → play → Identity tab attach/detach/test → vault → pause → menu): 139 objects / 83 geometries / 19 textures / 42 programs / 21 listeners constant; UI nodes 361 → 367 then **constant through cycle 6** = the IAM log (3 → 5) and firewall feed (1 → 5) filling to their 5-entry caps (bounded, not a leak). **Review — full Phase 3–9 regression on the production build, 0 console warnings/errors in every run:** Phase 3–4 suite + tour with traffic, firewall and team live: hub 60 FPS / **136** calls / 72.7k tris, compute 60 / 118, security 60 / 117, identity 59.9 / 126, edge 60 / **138** (≤ 150; little headroom left, noted for Phase 11); 1080p 60 FPS / 134 calls / 72.6k tris / 26.6 MB; Phase 5 (pause freeze, 3 cycles identical 139/80/19), Phase 6, Phase 7 (300 packets, web2 rerouted in 636 ms, probes, first steps, leak cycles identical), Phase 8 (console, gate 117 shards, types, sandbox), Phase 9 (Identity tab + reload, team routine + cost, sandbox); **AC 9.4 re-verified on the dev server: 8 attempts, 0 mismatches** (the production run of that script can't import `/src` modules — a test-script limitation, like tdisp). Docs: ARCHITECTURE §5.7 rewritten + modules + events + pendant + persistence + concept map +3; GAME_DESIGN identity sandbox; K61–K65 classified. 277 tests.
 
+### Phase 11A — UI/UX audit and design system
+- **Pre-flight:** Phase 9 verified (full Phase 3–9 production regression, AC 9.4 0 mismatches) and committed
+  (`d826f33`, fast-forwarded into `main`); branch `phase-11a/ux-audit`. Phase 10 stays deferred (not started).
+  No earlier "Phase 11 master redesign plan" existed in the repository or session; the master plan below is
+  built from the user's roadmap revision (2026-12-02) and the Phase 11A brief.
+- **11A.1 ✅ `UI_UX_AUDIT.md`** — heuristic evaluation (Nielsen H1–H10, severity 0–4), cognitive walkthrough of
+  a first-time player's first 5 minutes, HCI principles (Fitts, Hick, Gestalt, progressive disclosure,
+  recognition over recall, Lynch wayfinding). **Measured:** 23 distinct font sizes (10.6–21.6 px); contrast
+  failures in the controls strip (3.4 : 1) and IAM "not allowed" cells (2.2 : 1); up to 10 HUD regions at once;
+  11 legend colors; draw calls 136/138 at hub/edge (≈ 12 headroom); smallest target 21.6 px; zoom mouse-only.
+  **37 findings + 1 planning constraint: 11 major (sev 3), 20 minor, 6 cosmetic, 0 catastrophic**; K61–K65 classified (1, 0, 1, 0, deferred).
+- **11A.2 ✅ `DESIGN_SYSTEM.md`** — principles; color tokens (text 14.9–15.9 : 1, muted 8.0–8.6 : 1, every status
+  color ≥ 5.8 : 1, measured); semantic statuses as color + shape + word, with an Okabe–Ito color-vision-safe
+  palette (1.7× more separable under simulated deuteranopia); 7-step type scale; 4-pt spacing; radii,
+  elevation, motion, layers; HUD safe zones; 14 component specs; in-world wayfinding (landmark, districts,
+  paths, nodes, edges); camera comfort; accessibility targets; constraints (UMass Boston-*inspired* only: no
+  names, seals, logos; draw-call budget).
+- **11A.3 ✅ `src/ui/styles/tokens.css`** — all tokens as `--fy-*` custom properties (+ `data-color-vision="safe"`
+  palette, reduced-motion durations), imported first; no visual change. *Tested:* 277 tests, build, load smoke
+  test 0 warnings.
+- **11A.4 ✅ Master plan 11B–11G** in TASKS.md with acceptance criteria; decisions needing approval are marked
+  (new keys Z/X zoom, T/G tilt, V overview, N full map; reference photos and the cloud core's fate for 11E).
+
 ---
 
 ## Known issues and limitations
@@ -508,7 +532,7 @@ warnings/errors.
 | K60 | On short screens (≤ 720 px tall) the console body scrolls a few lines (footer always visible) | Cosmetic | — |
 | K61 | Team avatars walk fixed waypoint paths and pass through the player and the dog (no character collision) | Low | Fine for ambient NPCs; revisit if it bothers playtesters (11G) |
 | K62 | IAM is simplified: trailing `*` wildcards only; no conditions, groups, permission boundaries or temporary sessions | By design (stated in the console) | — |
-| K63 | Name tags can overlap when two avatars stand at the same door | Cosmetic | Simple stacking could be added in 11B |
+| K63 | Name tags can overlap when two avatars stand at the same door | Cosmetic (sev 1) | Fix in 11B.3 (world-label overlap avoidance, with R3) |
 | K64 | The team only tries the doors its jobs need, so denials appear only after the player removes a needed policy, adds `NoDatabase`, or runs an access test | By design (sandbox) | The breach phase belongs to Level 3 (deferred Phase 10) |
 | K65 | Level 3 "stolen Intern credentials" breach and the Challenge-mode wiring of the consoles are not built | Deferred | Phase 10 (deferred by the roadmap revision) |
 
