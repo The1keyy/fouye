@@ -24,6 +24,5 @@ export function buildHub (kit) {
   kit.terminal({ id: 'hub-zones', zone: 'hub', x: 8.5, z: 3, yaw: -Math.PI / 2, title: 'Campus map' })
   // Internet Gateway: where all outside traffic enters (south edge).
   gatewayArch(kit, { x: 0, z: 46 })
-  kit.cable([[1.2, 0.12, 45], [1.2, 0.12, 30], [1.2, 0.12, 12.5]], { zone: 'gateway' })
   kit.anchors.spots.spawn = { x: 0, z: 18 }
 }

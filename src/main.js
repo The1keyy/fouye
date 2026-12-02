@@ -1,6 +1,7 @@
 import './ui/styles/base.css'
 import './ui/styles/hud.css'
 import './ui/styles/panels.css'
+import './ui/styles/network.css'
 import { config } from './config.js'
 import { Game } from './Game.js'
 import { LoadingScreen, nextPaint } from './ui/LoadingScreen.js'

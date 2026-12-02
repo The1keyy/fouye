@@ -29,7 +29,8 @@ test('availableOnly hides controls that are not implemented yet', () => {
   const shown = resolveControls(config.input.bindings, { availableOnly: true }).flatMap((g) => g.controls)
   assert.ok(shown.every((c) => c.available))
   assert.ok(shown.some((c) => c.label.startsWith('Interact')), 'interact is available since 6.1')
-  assert.ok(!shown.some((c) => c.label.startsWith('Run simulation')), 'execute (F) arrives in Phase 7')
+  assert.ok(shown.some((c) => c.label.startsWith('Send a test')), 'execute (F) is available since 7.3')
+  assert.ok(!shown.some((c) => c.label.startsWith('Open security')), 'the Security Console (S) arrives in Phase 8')
 })
 
 test('promptFor builds HUD prompts from bindings', () => {

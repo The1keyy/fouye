@@ -36,6 +36,7 @@ export class WorldKit {
     this.objects = []
     this._racks = []
     this._rackLights = []
+    this._rackLightGroups = []
   }
 
   /** Registers a solid AABB collider (world space). */
@@ -156,9 +157,10 @@ export class WorldKit {
 
   /**
    * Server rack (instanced later): body + front light strips. Colliders are added per row by the caller.
+   * `group` tags its light strips with the server they belong to (status colors).
    * @param {number} yaw facing of the rack front
    */
-  rack ({ x, z, yaw = 0, h = 2.2 }) {
+  rack ({ x, z, yaw = 0, h = 2.2, group = null }) {
     _dummy.position.set(x, h / 2, z)
     _dummy.rotation.set(0, yaw, 0)
     _dummy.scale.set(0.9, h, 1.1)
@@ -171,6 +173,7 @@ export class WorldKit {
       _dummy.scale.set(0.7, 0.05, 0.02)
       _dummy.updateMatrix()
       this._rackLights.push(_dummy.matrix.clone())
+      this._rackLightGroups.push(group)
     }
     return this
   }
@@ -209,6 +212,7 @@ export class WorldKit {
       lights.computeBoundingSphere()
       out.push(this.addObject(lights))
       this.anchors.rackLights = lights // status colors (Phase 6.4)
+      this.anchors.rackLightGroups = this._rackLightGroups // instance i belongs to server group[i] (Phase 7)
     }
     return out
   }

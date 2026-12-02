@@ -8,6 +8,7 @@ import { buildCompute } from './zones/ComputeZone.js'
 import { buildHub } from './zones/HubZone.js'
 import { buildIdentity } from './zones/IdentityZone.js'
 import { buildSecurity } from './zones/SecurityZone.js'
+import { CABLE_Y, NETWORK_LINKS, NETWORK_NODES } from './network/campusNetwork.js'
 
 export const WORLD_TAG = 'world'
 
@@ -19,8 +20,8 @@ export const WORLD_TAG = 'world'
  * StaticBatch, colliders into the CollisionWorld, anchors are recorded) → bounds → instancing →
  * merge the batch into one mesh per material.
  *
- * `anchors` exposes positions later phases need: `nodes` (network components for packets in Phase 7),
- * `terminals` (info terminals for Phase 6), `spots.spawn`.
+ * `anchors` exposes positions later phases need: `nodes` (network components), `terminals` (info
+ * terminals), `spots.spawn`. `network` holds every cable's curve (Phase 7): packets ride the same curves.
  */
 export class World {
   /**
@@ -49,6 +50,7 @@ export class World {
     buildCompute(kit)
     buildSecurity(kit)
     buildIdentity(kit)
+    this.network = this._buildNetwork(kit)
     this._buildBounds(kit)
     this.instanced = kit.finalizeInstances()
 
@@ -118,6 +120,27 @@ export class World {
     for (const material of Object.values(this.materials)) material.dispose()
     this.environment.dispose()
     this.lighting.dispose()
+  }
+
+  /**
+   * Draws every network cable (one tube per link, merged into the zone glow batch) and keeps its
+   * curve, its arc length and the node positions for the traffic simulation and the packet renderer.
+   * @private
+   */
+  _buildNetwork (kit) {
+    const curves = new Map()
+    const lengths = {}
+    for (const link of NETWORK_LINKS) {
+      const points = link.points.map(([x, z]) => [x, CABLE_Y, z])
+      const approx = points.reduce((len, p, i) => (i ? len + Math.hypot(p[0] - points[i - 1][0], p[2] - points[i - 1][2]) : 0), 0)
+      const curve = kit.cable(points, { zone: link.zone, segments: Math.max(12, Math.round(approx * 1.5)) })
+      curve.arcLengthDivisions = Math.max(200, Math.round(approx * 8)) // precise constant-speed lookup
+      curve.updateArcLengths()
+      curves.set(link.id, curve)
+      lengths[link.id] = curve.getLength()
+    }
+    const nodes = Object.fromEntries(NETWORK_NODES.map((n) => [n.id, new Vector3(n.at[0], CABLE_Y, n.at[1])]))
+    return { curves, lengths, nodes }
   }
 
   /**

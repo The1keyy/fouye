@@ -236,20 +236,20 @@ Goal: the player can walk up to things and learn from them.
 ## Phase 7 — Animated network traffic + Free Roam (≈3 sessions) 🟡 M2
 Goal: data visibly flows through the infrastructure, and Free Roam is complete.
 
-- [ ] **7.1 `simulation/network/NetworkGraph.js`** — nodes, links, `findPath(from, to)` + unit tests
-- [ ] **7.2 `visuals/PacketRenderer.js`** — `InstancedMesh` packets moving along Catmull-Rom links,
+- [x] **7.1 `simulation/network/NetworkGraph.js`** — nodes, links, `findPath(from, to)` + unit tests
+- [x] **7.2 `visuals/PacketRenderer.js`** — `InstancedMesh` packets moving along Catmull-Rom links,
   per-instance color by type, pooled (no allocation per packet)
   - **AC:** 300 packets at 60 FPS in 1–2 draw calls; packets follow cables exactly
-- [ ] **7.3 `simulation/network/trafficGen.js`** — ambient traffic schedules; reacts to component state
+- [x] **7.3 `simulation/network/trafficGen.js`** — ambient traffic schedules; reacts to component state
   (offline server → no packets routed to it); `F` (`execute`) sends a visible test request along
   the current path
   - **AC:** turning off a web server reroutes traffic to the others within 1 s; `F` launches exactly
     one highlighted request per press; emits `security:indicator` `traffic` while packets flow near the
     player (pendant glows blue)
-- [ ] **7.4 `modes/FreeRoamMode.js`** — wires world, terminals, ambient traffic, sandbox consoles (placeholder);
+- [x] **7.4 `modes/FreeRoamMode.js`** — wires world, terminals, ambient traffic, sandbox consoles (placeholder);
   `A` (`toggleNetworkView`) shows/hides the traffic overlay (packet flows, link labels, legend)
   - **AC:** Menu → Free Roam → explore every zone → Pause → Menu works repeatedly without leaks
-- [ ] **7.5 MVP checkpoint:** full smoke test, performance check, update the concept map → request approval
+- [x] **7.5 MVP checkpoint:** full smoke test, performance check, update the concept map → request approval
 
 ---
 

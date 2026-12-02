@@ -96,14 +96,15 @@ fouye/
     │   ├── Highlighter.js       # one shared HDR ring + floating marker (additive), moved to the target
     │   ├── worldInteractables.js # info terminals from the world anchors
     │   ├── TerminalReader.js    # E on a terminal → discover + Info Terminal panel
-    │   └── InfrastructureController.js # 5 components: E power, D live card; model ↔ visuals ↔ HUD
+    │   ├── InfrastructureController.js # 8 components (4 web servers): E power, D live card; model ↔ visuals ↔ HUD
+    │   └── TrafficController.js # traffic sim ↔ PacketRenderer; F test request + result toast; pendant 'traffic'
     │
     ├── simulation/            # PURE LOGIC — no three, no DOM
     │   ├── infrastructure/
     │   │   └── CloudInfrastructure.js # request chain, online/offline/failed, live metrics (6.4)
     │   ├── network/
-    │   │   ├── NetworkGraph.js  # nodes + links, path finding for packets
-    │   │   └── trafficGen.js    # packet spawn schedules / waves
+    │   │   ├── NetworkGraph.js  # nodes + links with lengths, Dijkstra findPath (directed hops)
+    │   │   └── trafficGen.js    # TrafficSimulation: pooled packets, per-arrival decisions, probe (F), prewarm
     │   ├── firewall/
     │   │   └── FirewallEngine.js # ordered rules, first-match, default deny
     │   ├── iam/
@@ -112,7 +113,7 @@ fouye/
     │
     ├── visuals/               # 3D presentation of simulations
     │   ├── InfrastructureVisuals.js # instanced status beacons, rack-strip colors, landmark lights
-    │   ├── PacketRenderer.js  # InstancedMesh packets moving along CatmullRom curves
+    │   ├── PacketRenderer.js  # ONE pooled InstancedMesh of packets on the cable curves (arc-length)
     │   ├── FirewallGateFX.js  # pass-through / shatter effects
     │   └── VaultDoorFX.js     # door open / deny animations
     │
@@ -120,7 +121,7 @@ fouye/
     │   ├── GameFlow.js        # BOOT → MENU ⇄ FREE_ROAM ⇄ PAUSED: owns the state machine, UIManager,
     │   │                      #   menu panels, which systems tick when; applySettings()
     │   ├── MenuMode.js        # attract camera behind main menu (slow orbit around the Cloud Core)
-    │   ├── FreeRoamMode.js
+    │   ├── FreeRoamMode.js    # A network view, first-steps checklist, (S console placeholder)
     │   ├── ChallengeMode.js   # objectives, timer, metrics, results
     │   └── levels/            # level1.js, level2.js, level3.js (data + hooks)
     │
@@ -133,17 +134,19 @@ fouye/
     │   ├── HUD.js             # key prompts, toasts, crosshair, objectives slot, controls strip
     │   ├── LoadingScreen.js   # drives the BOOT loading screen (markup + critical CSS in index.html)
     │   ├── ResourceCard.js    # live resource info card (D), part of the HUD
+    │   ├── NetworkOverlay.js  # network view (A): node labels projected from 3D + packet legend
     │   ├── panels/            # Panel.js (base dialog), menus.js (main, pause, challenges, controls,
     │   │                      # credits, glossary), SettingsPanel.js, InspectPanel.js (W),
     │   │                      # TerminalPanel.js (E on a terminal); later FirewallConsole,
     │   │                      # IAMConsole, Results
-    │   └── styles/            # base.css, hud.css, panels.css
+    │   └── styles/            # base.css, hud.css, panels.css, network.css
     │
     ├── content/               # educational text and definitions (data only)
     │   ├── controls.js        # controls guide data + key labels + HUD prompt helper
     │   ├── terminals.js       # 16 info terminals: title, summary, body, see-it hint, glossary terms
     │   ├── infrastructure.js  # the 5 interactive components: names, types, inspect text
-    │   └── zones.js           # zone display names
+    │   ├── zones.js           # zone display names
+    │   └── freeRoam.js        # first-steps checklist text
     │
     └── utils/
         ├── math.js            # clamp, lerp, smoothstep, dampFactor/damp, wrap/lerp/dampAngle
@@ -181,7 +184,9 @@ main.js
 2. Systems update in ascending `order` (constants in `Game.js` → `ORDER`):
    `input (-100)` → `flow (-90)` (state machine: Esc/pause, menu camera) → `player (0)` (controller → collision → animator) → `companion (5)` (follows this
    frame's player position) → `camera (10)` (incl. camera
-   collision) → `world (20)` (campus animation, collision debug sync, HUD) → `debug (1000)`.
+   collision) → `world (20)` (campus animation, collision debug sync, HUD, infrastructure model + visuals,
+   traffic simulation + packets, Free Roam view) → `debug (1000)`. Infrastructure and traffic tick in MENU too
+   (`living`: the attract camera shows live traffic); FreeRoamMode only in FREE_ROAM; in PAUSED packets freeze.
    - Systems are registered with a **predicate** (`Game._register(system, order, when)`): `living`
      (MENU or FREE_ROAM) for player, dog, world and HUD; `gameplay` (FREE_ROAM only) for the
      third-person camera (MenuMode drives the camera in MENU). In PAUSED nothing but input, flow and
@@ -221,7 +226,8 @@ The player's input is disabled and the simulation keeps running so the effect of
 `infra:stateChanged` ({ id, from, to }). Implemented so far: `state:changed`, `input:pointerlock`,
 `panel:open`, `panel:close`, `settings:changed`, `hud:toast`, `game:started`, `security:indicator`,
 `interact:focus`/`interact:blur` ({ id, kind }), `interact:use` ({ id, kind, target }), `interact:inspect`,
-`interact:resourceInfo` ({ target }), `terminal:discovered` ({ id, count, total }), `infra:stateChanged`.
+`interact:resourceInfo` ({ target }), `terminal:discovered` ({ id, count, total }), `infra:stateChanged`,
+`traffic:probe` ({ id }), `network:view` ({ visible }).
 
 ## 5. Subsystem design notes
 
@@ -356,7 +362,8 @@ The player's input is disabled and the simulation keeps running so the effect of
 
   | Source event (future) | Pendant state | Task |
   |---|---|---|
-  | packets flowing near the player / `F` sends a request | `traffic` (timed ~1 s, refreshed while flowing) | 7.3 |
+  | packets flowing near the player / `F` sends a request | `traffic` (timed ~1 s, refreshed while flowing) | 7.3 ✅ |
+  | `F` test request answered / blocked | `secure` / `threat` (2 s) | 7.3 ✅ |
   | firewall allows legitimate traffic / rule set correct | `secure` (timed 2 s) | 8.3 |
   | malicious packet reaches a service / denied by rule while player inspects | `threat` (timed 2 s) | 8.3 |
   | `iam:accessGranted` / `iam:accessDenied` / breach reaches a door | `secure` / `threat` | 9.4, 10.5 |
@@ -387,13 +394,27 @@ The player's input is disabled and the simulation keeps running so the effect of
   database/storage. A component serves traffic only if it and everything upstream is online;
   `blockedBy(id)` names the first broken link, which the resource card turns into a sentence.
 
-### 5.5 Network traffic visualization
-- Links are `CatmullRomCurve3` paths between node anchors, drawn as tube or line meshes with an
-  emissive material.
-- Packets use one `InstancedMesh` per packet shape (max ~500 instances). Each packet has
-  `{linkId, t, speed, type, state}`. Each frame, `curve.getPointAt(t)` gives its position and
-  `setMatrixAt` + `setColorAt` update the instance. Then `instanceMatrix.needsUpdate = true`.
-- Packets cost one draw call per shape regardless of count, which is the key performance idea.
+### 5.5 Network traffic (built in Phase 7)
+- **Layout** (`world/network/campusNetwork.js`, pure data): 13 nodes (internet, gateway, load balancer,
+  front switch, web1–web4 = the four rack rows, private switch, database, replica, storage) and 14 cable
+  routes as point lists. `World._buildNetwork` draws each link as a Catmull-Rom tube (static glow batch) and
+  keeps the curve + arc length; the graph uses those lengths. One source → packets follow cables exactly.
+- **Graph** (`NetworkGraph`, pure): Dijkstra by cable length → nodes + directed hops (`dir −1` walks a link
+  backwards for responses).
+- **Simulation** (`TrafficSimulation`, pure): packets `{ type, leg, route, hop, s, state }` from a pool of 400.
+  Spawn rate = demand ÷ 150 requests per packet. Decisions happen on **arrival**: down component → drop
+  (red burst there); load balancer → round-robin over healthy servers (requests still at the switch are
+  retried); overloaded server → drops its excess share (`CloudInfrastructure.dropFraction`); served →
+  response (green) or error (orange, a needed backend is down) + data packets (blue); every 3rd DB write
+  replicates. `sendProbe()` (F) follows one request end to end and reports trace / where + why blocked.
+  `prewarm(25 s)` at boot fills the cables before the first frame.
+- **Rendering** (`PacketRenderer`): one pooled `InstancedMesh` (`mesh.count` = live packets, dynamic
+  matrix + color buffers), positions by `curve.getPointAt(s)` (arc-length → constant speed), color/size by
+  type. 300 packets = 1 draw call (measured: +1 call, 60 FPS).
+- **Model** (`CloudInfrastructure`): gateway → load balancer → web1–4 (load split over online servers,
+  420 req/s each) → database (45 %) / storage (25 %); live load, throughput, drops, connections.
+- **Network view** (A, `NetworkOverlay`): node labels projected to the screen each frame (NDC → pixels),
+  text refreshed 4×/s, plus the color legend.
 
 ### 5.6 Firewall engine (pure)
 ```js
@@ -514,8 +535,12 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Flat vs smooth shading, normals | Low-poly materials | `world/materials.js` (flat world), `utils/lowpoly.js` (smooth characters) |
 | Emissive materials, tone mapping, sRGB color space | Materials, renderer | `core/Renderer.js` (sRGB, ACES, exposure); emissive used lightly in `DevTestScene.js` |
 | Fog and atmospheric depth | Environment | `world/Environment.js` |
-| Parametric curves (Catmull-Rom splines) | Network cables, packet paths | — |
-| GPU instancing | Packets, server racks | `world/props/WorldKit.js` (32 racks + 96 light strips = 2 draw calls); packets in Phase 7 |
+| Parametric curves (Catmull-Rom splines) | Network cables, packet paths | `world/World.js` (`_buildNetwork`: tubes along `CatmullRomCurve3`), `world/network/campusNetwork.js` |
+| Arc-length parameterization (constant speed along a curve) | Packets | `visuals/PacketRenderer.js` (`getPointAt`, high-resolution `arcLengthDivisions`) |
+| Shortest path on a weighted graph (Dijkstra) | Packet routing | `simulation/network/NetworkGraph.js` (`findPath`), unit tested |
+| Projecting 3D points to the screen (view-projection, NDC → pixels) | Network view labels | `ui/NetworkOverlay.js` |
+| Fixed-step simulation, prewarming | Traffic | `simulation/network/trafficGen.js` (`prewarm`) |
+| GPU instancing | Packets, server racks | `world/props/WorldKit.js` (32 racks + 96 light strips = 2 draw calls), `visuals/PacketRenderer.js` (≤ 400 pooled packets = 1 draw call) |
 | Particle systems (`Points`) | Data dust | `world/Environment.js` (`createDust`, GPU-animated; `setDustCount` uses the draw range) |
 | Post-processing (render targets, bloom) | Bloom (Should tier) | `core/Renderer.js` (4.7) |
 | Procedural animation (distance-driven gait, planted feet, idle, jump, landing) | Character walk, pulsing lights | `player/CharacterAnimator.js` |

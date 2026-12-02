@@ -1,0 +1,76 @@
+/* Network view (A, Phase 7): node labels pinned in 3D + packet legend. Part of the HUD. */
+
+.net-overlay { position: absolute; inset: 0; pointer-events: none; }
+.net-overlay[hidden], .net-label[hidden] { display: none; }
+
+.net-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  padding: 0.22rem 0.5rem;
+  background: rgba(8, 13, 24, 0.78);
+  border: 1px solid rgba(62, 230, 255, 0.35);
+  border-radius: 6px;
+  white-space: nowrap;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.net-label::after { /* pointer toward the node */
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  border-right: inherit;
+  border-bottom: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.net-label__name { font-size: 0.78rem; font-weight: 650; color: var(--text); }
+.net-label__state { font: 600 0.68rem var(--mono); color: var(--text-dim); }
+.net-label[data-look='serving'] { border-color: rgba(57, 245, 176, 0.6); }
+.net-label[data-look='serving'] .net-label__state { color: #39f5b0; }
+.net-label[data-look='idle'] { border-color: rgba(255, 179, 64, 0.6); }
+.net-label[data-look='idle'] .net-label__state { color: #ffb340; }
+.net-label[data-look='offline'] .net-label__state { color: var(--text-dim); }
+.net-label[data-look='failed'] { border-color: rgba(255, 74, 61, 0.75); }
+.net-label[data-look='failed'] .net-label__state { color: #ff6a5d; }
+.net-label[data-look='overloaded'] { border-color: rgba(255, 138, 61, 0.75); }
+.net-label[data-look='overloaded'] .net-label__state { color: #ff8a3d; }
+
+.net-legend {
+  position: absolute;
+  left: 1.2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15.5rem;
+  padding: 0.7rem 0.9rem;
+  background: rgba(10, 16, 28, 0.84);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+.net-legend__title { margin: 0 0 0.45rem; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.net-legend ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.28rem; }
+.net-legend li { display: flex; align-items: center; gap: 0.5rem; }
+.net-legend__dot { width: 0.7rem; height: 0.7rem; border-radius: 2px; transform: rotate(45deg); box-shadow: 0 0 8px currentColor; flex: none; }
+.net-legend__note { margin: 0.5rem 0 0; color: var(--text-dim); font-size: 0.72rem; }
+.net-legend__hint { margin: 0.35rem 0 0; color: var(--text-dim); font: 0.7rem var(--mono); text-align: right; }
+
+/* Free Roam "first steps" checklist reuses the HUD objectives box (top left). */
+.hud-objectives li { margin: 0.12rem 0; }
+.hud-objectives kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.3em;
+  font: 600 0.72rem/1.35 var(--mono);
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}

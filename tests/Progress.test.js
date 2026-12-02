@@ -55,3 +55,14 @@ test('unlocked glossary terms come only from read terminals, sorted, with their 
   p.reset()
   assert.equal(p.count, 0)
 })
+
+test('milestone flags persist and are validated', () => {
+  const backend = memoryBackend()
+  const p = new Progress({ storage: new Storage({ backend }), terminals: TERMINALS })
+  assert.equal(p.setFlag('firstSteps:inspect'), true)
+  assert.equal(p.setFlag('firstSteps:inspect'), false)
+  const again = new Progress({ storage: new Storage({ backend }), terminals: TERMINALS })
+  assert.equal(again.hasFlag('firstSteps:inspect'), true)
+  backend.setItem('fouye:v1', JSON.stringify({ version: 1, progress: { flags: [1, 'ok', null] } }))
+  assert.deepEqual([...new Progress({ storage: new Storage({ backend }), terminals: TERMINALS }).flags], ['ok'])
+})

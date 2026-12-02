@@ -16,11 +16,29 @@ export const INFRASTRUCTURE = {
     zone: 'compute',
     summary: 'Receives requests from the gateway and spreads them across the web servers. Switch it off and the servers sit idle even though they are running.'
   },
-  webServers: {
-    name: 'Web Servers',
-    type: 'Server fleet (32 instances)',
+  web1: {
+    name: 'Web Server 1',
+    type: 'Web server · rack row of 8 machines',
     zone: 'compute',
-    summary: 'The application code runs here and answers each request. The servers read and write data in the database and fetch files from object storage.'
+    summary: 'One of four identical servers behind the load balancer. Switch it off and the load balancer sends its share of requests to the others, which become busier; with too few servers left, some requests are dropped.'
+  },
+  web2: {
+    name: 'Web Server 2',
+    type: 'Web server · rack row of 8 machines',
+    zone: 'compute',
+    summary: 'One of four identical servers behind the load balancer. Switch it off and the load balancer sends its share of requests to the others, which become busier; with too few servers left, some requests are dropped.'
+  },
+  web3: {
+    name: 'Web Server 3',
+    type: 'Web server · rack row of 8 machines',
+    zone: 'compute',
+    summary: 'One of four identical servers behind the load balancer. Switch it off and the load balancer sends its share of requests to the others, which become busier; with too few servers left, some requests are dropped.'
+  },
+  web4: {
+    name: 'Web Server 4',
+    type: 'Web server · rack row of 8 machines',
+    zone: 'compute',
+    summary: 'One of four identical servers behind the load balancer. Switch it off and the load balancer sends its share of requests to the others, which become busier; with too few servers left, some requests are dropped.'
   },
   database: {
     name: 'Database',
@@ -35,6 +53,9 @@ export const INFRASTRUCTURE = {
     summary: 'Holds images, uploads and backups as objects. The web servers fetch files from it over HTTP.'
   }
 }
+
+/** Name used when "all four web servers" is the reason something is idle. */
+export const GROUP_NAMES = { webServers: 'Web Servers' }
 
 /** Short human labels for component states. */
 export const STATUS_LABELS = { online: 'Online', offline: 'Offline', failed: 'Failed' }

@@ -20,6 +20,9 @@ import { TERMINALS } from './content/terminals.js'
 import { Progress } from './core/Progress.js'
 import { TerminalReader } from './interaction/TerminalReader.js'
 import { InfrastructureController } from './interaction/InfrastructureController.js'
+import { PacketRenderer } from './visuals/PacketRenderer.js'
+import { TrafficController } from './interaction/TrafficController.js'
+import { FreeRoamMode } from './modes/FreeRoamMode.js'
 import { applySettings, GameFlow } from './modes/GameFlow.js'
 
 /**
@@ -119,6 +122,9 @@ export class Game {
 
     await onProgress(0.55, 'Waking up the engineer and Byte…')
 
+    // Network packets (Phase 7): one InstancedMesh riding the world's cable curves.
+    ctx.packets = this._own(new PacketRenderer({ scene, curves: world.network.curves, config: config.network.packets }))
+
     // Bloom post-processing: HDR glow around the neon (>1.0 emissive colors).
     renderer.enableBloom(scene, config.renderer.bloom)
 
@@ -182,6 +188,16 @@ export class Game {
       scene, events, interaction, hud: ctx.hud, player: player.controller, anchors: world.anchors,
       rackColor: ZONE_COLORS.compute, bindings: config.input.bindings, config: config.interaction.resourceCard
     }), ORDER.world, living)
+    // Network traffic (7.3): packets follow the infrastructure's state; F sends a test request.
+    ctx.traffic = this._register(new TrafficController({
+      events, input, infra: ctx.infrastructure.model, renderer: ctx.packets, lengths: world.network.lengths,
+      player: player.controller, isPlaying: gameplay, config: config.network
+    }), ORDER.world, living)
+    // Free Roam (7.4): network view (A), first-steps checklist; runs only while playing.
+    ctx.freeRoam = this._register(new FreeRoamMode({
+      events, input, hud: ctx.hud, progress: ctx.progress, camera, viewport: renderer.canvas,
+      infrastructure: ctx.infrastructure, bindings: config.input.bindings, config: config.network.overlay
+    }), ORDER.world, gameplay)
 
     // CG CONCEPT: Shader warm-up (pre-compilation).
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
@@ -263,6 +279,9 @@ function isDebugEnabled (flag) {
  * @property {Progress} [progress]
  * @property {TerminalReader} [terminals]
  * @property {InfrastructureController} [infrastructure]
+ * @property {PacketRenderer} [packets]
+ * @property {TrafficController} [traffic]
+ * @property {FreeRoamMode} [freeRoam]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

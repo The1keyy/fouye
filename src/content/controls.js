@@ -33,10 +33,10 @@ export const CONTROL_GROUPS = [
     controls: [
       { actions: ['inspect'], label: 'Inspect nearby infrastructure', type: 'press', available: true },
       { actions: ['interact'], label: 'Interact with nearby object', type: 'press', available: true },
-      { actions: ['toggleNetworkView'], label: 'Toggle network visualization', type: 'press', available: false },
+      { actions: ['toggleNetworkView'], label: 'Toggle network view (labels + legend)', type: 'press', available: true },
       { actions: ['openSecurity'], label: 'Open security configuration', type: 'press', available: false },
       { actions: ['resourceInfo'], label: 'Display resource information', type: 'press', available: true },
-      { actions: ['execute'], label: 'Run simulation / send network request', type: 'press', available: false }
+      { actions: ['execute'], label: 'Send a test network request', type: 'press', available: true }
     ]
   },
   {

@@ -1,6 +1,7 @@
-import { INFRASTRUCTURE } from '../content/infrastructure.js'
+import { GROUP_NAMES, INFRASTRUCTURE } from '../content/infrastructure.js'
 import { ZONE_NAMES } from '../content/zones.js'
-import { CloudInfrastructure, COMPONENTS } from '../simulation/infrastructure/CloudInfrastructure.js'
+import { CloudInfrastructure, COMPONENTS, WEB_SERVERS } from '../simulation/infrastructure/CloudInfrastructure.js'
+import { SERVER_ROWS } from '../world/network/campusNetwork.js'
 import { ResourceCard } from '../ui/ResourceCard.js'
 import { InfrastructureVisuals } from '../visuals/InfrastructureVisuals.js'
 import { Interactable } from './Interactable.js'
@@ -9,9 +10,12 @@ import { Interactable } from './Interactable.js'
 const SHAPES = {
   gateway: { node: 'gateway', footprint: 1.2, range: 3, markerHeight: 10.6, focusY: 5 }, // walk under the arch
   loadBalancer: { node: 'loadBalancer', footprint: 1.6, range: 1.6, markerHeight: 9.4, focusY: 3.5 },
-  webServers: { node: 'webServers', x: -39, z: 0, footprint: 1, range: 2.5, markerHeight: 3.2, focusY: 1.4 }, // east end of the server aisle
   database: { node: 'databasePrimary', footprint: 1.4, range: 1.6, markerHeight: 5.6, focusY: 2 },
   storage: { node: 'storage', footprint: 1.6, range: 1.6, markerHeight: 3.3, focusY: 1 }
+}
+// Web servers: one per rack row, used at the row's east end (where its cable arrives).
+for (const [id, z] of Object.entries(SERVER_ROWS)) {
+  SHAPES[id] = { x: -37.9, z, footprint: 0.55, range: 1.4, markerHeight: 2.9, focusY: 1.2, focusX: -41.5 }
 }
 const INTERACT_LABEL = { online: 'Power off', offline: 'Power on', failed: 'Restart' }
 
@@ -50,7 +54,7 @@ export class InfrastructureController {
     this.interactables = {}
     for (const id of Object.keys(COMPONENTS)) {
       const shape = SHAPES[id]
-      const node = anchors.nodes[shape.node]
+      const node = shape.node ? anchors.nodes[shape.node] : {}
       const x = shape.x ?? node.x
       const z = shape.z ?? node.z
       const def = INFRASTRUCTURE[id]
@@ -64,7 +68,7 @@ export class InfrastructureController {
         footprint: shape.footprint,
         range: shape.range,
         markerHeight: shape.markerHeight,
-        focus: { x: node.x ?? x, y: shape.focusY, z: node.z ?? z },
+        focus: { x: shape.focusX ?? node.x ?? x, y: shape.focusY, z: node.z ?? z },
         verbs: { interact: INTERACT_LABEL.online, inspect: true, resourceInfo: true },
         inspectInfo: { title: def.name, subtitle: `${def.type} · ${ZONE_NAMES[def.zone]}`, text: def.summary }
       }))
@@ -143,12 +147,23 @@ export class InfrastructureController {
 
   /** Plain-language reason for the current state (the lesson). @private */
   _note (info, look) {
-    const name = (id) => INFRASTRUCTURE[id].name
+    const name = (id) => INFRASTRUCTURE[id]?.name ?? GROUP_NAMES[id]
     const downstream = info.downstream.map(name).join(' and ')
-    if (look === 'serving') return info.load >= 0.85 ? 'Serving traffic, close to capacity.' : 'Serving traffic normally.'
-    if (look === 'idle') return `Running, but no traffic arrives: the ${name(info.blockedBy)} is ${this.model.status(info.blockedBy)}.`
-    if (look === 'offline') return downstream ? `Powered off. The ${downstream} behind it get no traffic.` : 'Powered off. Requests that need it now fail.'
-    return 'Failed. Restart it (E) to restore service.'
+    const servers = info.onlineServers
+    if (look === 'serving') {
+      if (info.dropped > 0.5) return `Overloaded: about ${Math.round((info.dropped / (info.throughput + info.dropped)) * 100)} % of requests are dropped. Turn another web server on.`
+      if (info.id === 'loadBalancer') return `Serving traffic, spread across ${servers} of ${WEB_SERVERS.length} web servers.`
+      return info.load >= 0.85 ? 'Serving traffic, close to capacity.' : 'Serving traffic normally.'
+    }
+    if (look === 'idle') {
+      if (info.blockedBy === 'webServers') return 'Running, but no traffic arrives: every web server is down.'
+      return `Running, but no traffic arrives: the ${name(info.blockedBy)} is ${this.model.status(info.blockedBy)}.`
+    }
+    if (look === 'offline') {
+      if (info.group === 'web') return servers ? `Powered off. The load balancer sends its share to the other ${servers} server${servers === 1 ? '' : 's'}.` : 'Powered off. With every web server down, no request can be answered.'
+      return downstream ? `Powered off. The ${downstream} behind it get no traffic.` : 'Powered off. Requests that need it now fail.'
+    }
+    return info.group === 'web' ? 'Failed. Its traffic goes to the other servers; restart it (E).' : 'Failed. Restart it (E) to restore service.'
   }
 
   /** @private */

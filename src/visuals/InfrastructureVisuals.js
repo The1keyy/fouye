@@ -1,4 +1,5 @@
 import { Color, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D } from 'three'
+import { WEB_SERVERS } from '../simulation/infrastructure/CloudInfrastructure.js'
 
 /** Beacon colors per display state (sRGB) and HDR multipliers (> 1 blooms). */
 const LOOK = {
@@ -11,7 +12,6 @@ const LOOK = {
 const BEACONS = [
   { id: 'gateway', node: 'gateway', y: 9.9 },
   { id: 'loadBalancer', node: 'loadBalancer', y: 8.7 },
-  { id: 'webServers', node: 'webServers', y: 5.4 }, // well above the racks: the camera is ~3 m high in the aisle
   { id: 'database', node: 'databasePrimary', y: 4.9 },
   { id: 'database', node: 'databaseReplica', y: 4.9 },
   { id: 'storage', node: 'storage', y: 2.6 }
@@ -24,7 +24,7 @@ const _color = new Color()
 /**
  * Makes the infrastructure's state visible in the world:
  *  - a floating status beacon above every component (green serving, amber idle, dark off, red blinking failed);
- *  - the 96 server-rack light strips take the web servers' state (cyan → dim → off → red);
+ *  - each rack row's 24 light strips show its web server's state (cyan → dim → off → red blinking);
  *  - each component's landmark point light dims, goes dark, or flickers red.
  *
  * CG CONCEPT: Per-instance attributes (instancing).
@@ -61,13 +61,18 @@ export class InfrastructureVisuals {
     scene.add(this.mesh)
 
     this.rackLights = anchors.rackLights
+    this.rackGroups = anchors.rackLightGroups ?? []
     this.rackColor = new Color(rackColor)
-    this._rackKey = ''
+    this._rackKeys = {}
     this.lights = Object.entries(anchors.lights).map(([id, light]) => ({ id, light, color: light.color.clone(), intensity: light.intensity }))
   }
 
-  /** Display state of a component: serving / idle / offline / failed. */
+  /** Display state of a component: serving / idle / offline / failed. 'webServers' = the group. */
   look (id) {
+    if (id === 'webServers') {
+      const looks = WEB_SERVERS.map((w) => this.look(w))
+      return looks.includes('serving') ? 'serving' : looks.includes('idle') ? 'idle' : looks.includes('failed') ? 'failed' : 'offline'
+    }
     const status = this.model.status(id)
     if (status !== 'online') return status
     return this.model.isServing(id) ? 'serving' : 'idle'
@@ -98,7 +103,9 @@ export class InfrastructureVisuals {
         l.light.intensity = l.intensity * (blinkOn ? 0.9 : 0.15)
       } else {
         l.light.color.copy(l.color)
-        l.light.intensity = l.intensity * (look === 'serving' ? 1 : look === 'idle' ? 0.35 : 0)
+        // The server-room light dims with each server that stops serving.
+        const share = l.id === 'webServers' ? WEB_SERVERS.filter((w) => this.look(w) === 'serving').length / WEB_SERVERS.length : 1
+        l.light.intensity = l.intensity * (look === 'serving' ? Math.max(0.35, share) : look === 'idle' ? 0.35 : 0)
       }
     }
   }
@@ -110,18 +117,22 @@ export class InfrastructureVisuals {
     this.mesh.dispose()
   }
 
-  /** Rack strips follow the web servers; rewritten only when their look changes (or blinks). @private */
+  /** Each rack row follows its server; a row is rewritten only when its look changes (or blinks). @private */
   _updateRacks (blinkOn) {
     if (!this.rackLights) return
-    const look = this.look('webServers')
-    const key = look === 'failed' ? `failed-${blinkOn}` : look
-    if (key === this._rackKey) return
-    this._rackKey = key
-    if (look === 'serving') _color.copy(this.rackColor)
-    else if (look === 'idle') _color.copy(this.rackColor).multiplyScalar(0.25)
-    else if (look === 'offline') _color.setRGB(0.02, 0.025, 0.03)
-    else _color.setHex(LOOK.failed.color).multiplyScalar(blinkOn ? 1 : 0.1)
-    for (let i = 0; i < this.rackLights.count; i++) this.rackLights.setColorAt(i, _color)
-    this.rackLights.instanceColor.needsUpdate = true
+    let dirty = false
+    for (const id of WEB_SERVERS) {
+      const look = this.look(id)
+      const key = look === 'failed' ? `failed-${blinkOn}` : look
+      if (key === this._rackKeys[id]) continue
+      this._rackKeys[id] = key
+      dirty = true
+      if (look === 'serving') _color.copy(this.rackColor)
+      else if (look === 'idle') _color.copy(this.rackColor).multiplyScalar(0.25)
+      else if (look === 'offline') _color.setRGB(0.02, 0.025, 0.03)
+      else _color.setHex(LOOK.failed.color).multiplyScalar(blinkOn ? 1 : 0.1)
+      for (let i = 0; i < this.rackGroups.length; i++) if (this.rackGroups[i] === id) this.rackLights.setColorAt(i, _color)
+    }
+    if (dirty) this.rackLights.instanceColor.needsUpdate = true
   }
 }

@@ -21,6 +21,8 @@ export class Progress {
     const ids = Array.isArray(saved.discoveredTerminals) ? saved.discoveredTerminals : []
     /** @type {Set<string>} */
     this.discovered = new Set(ids.filter((id) => typeof id === 'string' && id in terminals))
+    /** Small persisted milestones, e.g. completed Free Roam first steps. @type {Set<string>} */
+    this.flags = new Set((Array.isArray(saved.flags) ? saved.flags : []).filter((f) => typeof f === 'string'))
   }
 
   get count () {
@@ -61,15 +63,29 @@ export class Progress {
     return list.sort((a, b) => a.term.localeCompare(b.term))
   }
 
-  /** Forgets all discoveries (debug / a future "reset progress" setting). */
+  /** @param {string} flag */
+  hasFlag (flag) {
+    return this.flags.has(flag)
+  }
+
+  /** Records a milestone (persisted). @returns {boolean} true if it was new */
+  setFlag (flag) {
+    if (this.flags.has(flag)) return false
+    this.flags.add(flag)
+    this._save()
+    return true
+  }
+
+  /** Forgets all discoveries and milestones (debug / a future "reset progress" setting). */
   reset () {
     this.discovered.clear()
+    this.flags.clear()
     this._save()
     this.events?.emit('terminal:discovered', { id: null, count: 0, total: this.total })
   }
 
   /** @private */
   _save () {
-    this.storage.write('progress', { ...(this.storage.read().progress ?? {}), discoveredTerminals: [...this.discovered] })
+    this.storage.write('progress', { ...(this.storage.read().progress ?? {}), discoveredTerminals: [...this.discovered], flags: [...this.flags] })
   }
 }

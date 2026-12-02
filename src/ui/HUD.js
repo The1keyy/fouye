@@ -85,14 +85,23 @@ export class HUD {
     return node
   }
 
-  /** @param {{ text: string, done?: boolean }[]} list */
-  setObjectives (list) {
+  /**
+   * @param {{ text: string, done?: boolean }[]} list a leading "[E] " in a text is shown as a key cap
+   * @param {string} [title]
+   */
+  setObjectives (list, title = 'Objectives') {
     this.objectives.replaceChildren()
     this.objectives.hidden = list.length === 0
     if (!list.length) return
-    this.objectives.append(el('h2', 'hud-objectives__title', 'Objectives'))
+    this.objectives.append(el('h2', 'hud-objectives__title', title))
     const ul = el('ul')
-    for (const o of list) ul.append(el('li', o.done ? 'is-done' : '', o.text))
+    for (const o of list) {
+      const li = el('li', o.done ? 'is-done' : '')
+      const m = o.text.match(/^\[(.+?)\] (.*)$/)
+      if (m) li.append(el('kbd', '', m[1]), document.createTextNode(' ' + m[2]))
+      else li.textContent = o.text
+      ul.append(li)
+    }
     this.objectives.append(ul)
   }
 

@@ -210,9 +210,15 @@ under a starry night sky with horizon fog. North is −Z.
 
 - **Info terminals:** 16 total (4 per area, incl. the hub). Each has a title, a 2–4 sentence explanation, a
   "see it in the world" hint, glossary terms it unlocks, and (Could) a one-question check.
-- **Interactive infrastructure:** the gateway, load balancer, web servers, database and object storage can be
-  powered off/on (`E`), inspected (`W`) and monitored live (`D`). Switching one off starves everything
-  downstream, which the info card explains in plain words.
+- **Interactive infrastructure:** the gateway, load balancer, four web servers (one per rack row), database and
+  object storage can be powered off/on (`E`), inspected (`W`) and monitored live (`D`). Switching one off starves
+  everything downstream; switching a web server off makes the load balancer reroute to the others, which get
+  busier (and drop requests when overloaded). The info card explains each state in plain words.
+- **Live traffic (Phase 7):** packets ride the cables: requests (white), responses (green), database/storage
+  data (blue), errors (orange), blocked/lost (red burst). `F` sends a gold test request and reports its path or
+  where it was blocked. `A` shows the network view (labels with live numbers + legend).
+- **First steps:** a short checklist (read, inspect, info card, network view, test request, reroute) teaches each
+  verb once to newcomers, then disappears for good.
 - **Glossary:** reachable from the pause menu. It lists every term the player has unlocked.
 - **Tone:** friendly, precise, no jargon without a definition.
 - All text lives in `src/content/` as data, which makes it easy to review for accuracy.

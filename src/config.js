@@ -66,6 +66,15 @@ export const config = {
     resourceCard: { range: 14, refreshHz: 5 } // D card: nearest resource within 14 m; DOM refresh rate
   },
 
+  /** Network traffic (Phase 7). */
+  network: {
+    packets: { capacity: 400, size: 0.13, lift: 0.17 }, // pooled instances; octahedron radius; height above the cable
+    traffic: { speed: 9, requestsPerPacket: 150, processDelay: 0.25, fadeTime: 0.5 },
+    prewarmSeconds: 25, // simulate this much traffic at boot so packets fill every cable immediately
+    pendantRange: 3.5, // packets this close to the player make the pendant glow blue ("traffic")
+    overlay: { maxDistance: 75, refreshHz: 4 }
+  },
+
   /** HUD (Phase 5). */
   hud: { maxToasts: 4, toastDuration: 3.5 },
 

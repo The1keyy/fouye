@@ -10,8 +10,9 @@ export function buildCompute (kit) {
   loadBalancer(kit, { x: -27, z: 0 })
 
   // Web servers: four rows of 8 racks (hot/cold aisles: fronts face the 4.5 m aisles).
-  for (const [z, yaw] of [[-9, Math.PI], [-4.5, 0], [4.5, Math.PI], [9, 0]]) {
-    for (let i = 0; i < 8; i++) kit.rack({ x: -45 + i, z, yaw })
+  // Each row is one web server (web1…web4) in the network (world/network/campusNetwork.js).
+  for (const [z, yaw, group] of [[-9, Math.PI, 'web1'], [-4.5, 0, 'web2'], [4.5, Math.PI, 'web3'], [9, 0, 'web4']]) {
+    for (let i = 0; i < 8; i++) kit.rack({ x: -45 + i, z, yaw, group })
     kit.solid(-45.5, 0, z - 0.6, -37.5, 2.2, z + 0.6) // one collider per row
     kit.batch.add('metal', new BoxGeometry(8.2, 0.12, 1.3), PALETTE.metal, [-41.5, 2.26, z]) // cable tray on top
   }
@@ -26,11 +27,7 @@ export function buildCompute (kit) {
   databaseSilo(kit, { x: -54, z: -6, id: 'databasePrimary' })
   databaseSilo(kit, { x: -54, z: 6, id: 'databaseReplica' })
 
-  // Cables: load balancer → server aisle; server aisle → private subnet → databases.
-  kit.cable([[-25.3, 0.12, 0.6], [-31, 0.12, 0.6], [-37, 0.12, 0.6]])
-  kit.cable([[-46, 0.12, 0.6], [-49, 0.12, 0.6], [-52, 0.12, -3], [-53, 0.12, -4.6]])
-  kit.cable([[-49, 0.12, 0.8], [-52, 0.12, 3], [-53, 0.12, 4.6]])
-  kit.cable([[-12, 0.12, 1.2], [-20, 0.12, 1.2], [-25.6, 0.12, 1.2]])
+  // Network cables are built for the whole campus from world/network/campusNetwork.js (Phase 7).
 
   // Object storage (jumpable crates) and a mezzanine with stairs (1 m platform).
   storageStack(kit, { x: -32, z: -12 })
