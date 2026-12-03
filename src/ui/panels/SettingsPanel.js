@@ -1,4 +1,4 @@
-import { CAMERA_VIEWS, NAV_ASSIST, QUALITY_PRESETS, SETTINGS_SCHEMA } from '../../core/Settings.js'
+import { CAMERA_VIEWS, COLOR_VISION, NAV_ASSIST, QUALITY_PRESETS, SETTINGS_SCHEMA, TEXT_SIZES } from '../../core/Settings.js'
 import { el, Panel } from './Panel.js'
 
 /** Settings restored by "Reset camera settings" (the camera section + mouse camera). */
@@ -14,8 +14,8 @@ const CAMERA_KEYS = ['cameraView', 'cameraDistance', 'cameraTurnSpeed', 'reduceC
 export function createSettingsPanel (ui, settings) {
   const panel = new Panel({ id: 'settings', title: 'Settings', subtitle: 'Changes apply instantly and are saved on this device.', variant: 'settings' })
   const rows = {}
-  // Groups (Gestalt: proximity) in two columns so every setting fits on screen without scrolling.
-  const columns = [el('div', 'settings-column'), el('div', 'settings-column')]
+  // Groups (Gestalt: proximity) in three columns so every setting fits on screen without scrolling.
+  const columns = [el('div', 'settings-column'), el('div', 'settings-column'), el('div', 'settings-column')]
   panel.body.append(...columns)
   let group = null
   const section = (title, column) => {
@@ -65,18 +65,27 @@ export function createSettingsPanel (ui, settings) {
   slider('cameraDistance', (v) => `${v.toFixed(1)} m`)
   slider('cameraTurnSpeed', (v) => `${Math.round((v * 180) / Math.PI)}°/s`)
   checkbox('reduceCameraMotion')
+  section('Graphics', 0)
+  select('quality', QUALITY_PRESETS, (v) => (v === 'low' ? 'Fastest' : v === 'medium' ? 'Balanced' : 'Best'))
+  section('Navigation', 1)
+  // Navigation help (Phase 11C): the value line says what the chosen level shows.
+  select('navAssist', NAV_ASSIST, (v) => NAV_ASSIST[v].summary)
+  checkbox('showMinimap') // Phase 11F
+  checkbox('tutorialHints')
   section('Mouse (optional)', 1)
   checkbox('mouseLook')
   slider('mouseSensitivity', (v) => `${(v / SETTINGS_SCHEMA.mouseSensitivity.default).toFixed(2)}×`)
   checkbox('invertY')
-  section('Graphics', 1)
-  select('quality', QUALITY_PRESETS, (v) => (v === 'low' ? 'Fastest' : v === 'medium' ? 'Balanced' : 'Best'))
-  section('Navigation', 0)
-  // Navigation help (Phase 11C): the value line says what the chosen level shows.
-  select('navAssist', NAV_ASSIST, (v) => NAV_ASSIST[v].summary)
+  // Accessibility + comfort (Phase 11F.5). Status is never colour alone; these make it easier still.
+  section('Accessibility', 2)
+  select('textSize', TEXT_SIZES, (v) => TEXT_SIZES[v].summary)
+  checkbox('highContrast')
+  select('colorVision', COLOR_VISION, (v) => COLOR_VISION[v].summary)
+  slider('hudOpacity', (v) => `${Math.round(v * 100)} %`)
+  checkbox('showHelpStrip')
 
   panel.addButton('Reset camera settings', () => { settings.resetKeys(CAMERA_KEYS); refresh() }, { parent: panel.footer })
-  panel.addButton('Reset to defaults', () => { settings.reset(); refresh() }, { parent: panel.footer })
+  panel.addButton('Reset all settings', () => { settings.reset(); refresh() }, { parent: panel.footer })
   panel.addButton('Back', () => ui.close(panel), { hint: 'Esc', parent: panel.footer })
 
   const refresh = () => {

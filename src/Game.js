@@ -35,6 +35,11 @@ import { SIGNS } from './content/signage.js'
 import { NavigationSystem } from './navigation/NavigationSystem.js'
 import { LocationHud } from './ui/LocationHud.js'
 import { CameraHud } from './ui/CameraHud.js'
+import { Minimap } from './ui/Minimap.js'
+import { createCampusMapPanel } from './ui/panels/CampusMapPanel.js'
+import { Tutorial } from './modes/Tutorial.js'
+import { TutorialCard } from './ui/TutorialCard.js'
+import { KeyHelp } from './modes/KeyHelp.js'
 import { createNavigatePanel } from './ui/panels/NavigatePanel.js'
 import { NavigationVisuals } from './visuals/NavigationVisuals.js'
 import { WaypointMarker } from './ui/WaypointMarker.js'
@@ -216,7 +221,8 @@ export class Game {
     // After the player (uses this frame's position) and before the camera (inspect framing).
     const interaction = new InteractionSystem({
       scene, input, events, hud: ctx.hud, ui: flow.ui, player: player.controller, cameraRig,
-      config: config.interaction, bindings: config.input.bindings, colors: ZONE_COLORS
+      config: config.interaction, bindings: config.input.bindings, colors: ZONE_COLORS,
+      onTry: () => ctx.traffic?.sendProbe() // inspect card "Try it" (Phase 11F)
     })
     createTerminalInteractables(world.anchors.terminals, TERMINALS).forEach((it) => interaction.add(it))
     ctx.interaction = this._register(interaction, ORDER.interaction, gameplay)
@@ -262,7 +268,8 @@ export class Game {
     // Free Roam (7.4): network view (A), first-steps checklist; runs only while playing.
     ctx.freeRoam = this._register(new FreeRoamMode({
       events, input, hud: ctx.hud, progress: ctx.progress, camera, viewport: renderer.canvas,
-      infrastructure: ctx.infrastructure, firewall: ctx.firewall, bindings: config.input.bindings, config: config.network.overlay
+      infrastructure: ctx.infrastructure, firewall: ctx.firewall, bindings: config.input.bindings, config: config.network.overlay,
+      isTutorialActive: () => ctx.tutorial?.active ?? false
     }), ORDER.world, gameplay)
 
     // Navigation (Phase 11C): district tracking (zone banner + "You are here"), destinations chosen in the
@@ -287,8 +294,28 @@ export class Game {
     ctx.navVisuals = this._register(new NavigationVisuals({ scene, events, player: player.controller, colors: ZONE_COLORS, getAssist, reducedMotion }), ORDER.world, gameplay)
     ctx.waypoint = this._register(new WaypointMarker({ hud: ctx.hud, events, camera, viewport: renderer.canvas, getAssist }), ORDER.camera + 1, gameplay)
     // Camera feedback (Phase 11D): overview indicator, district labels and the "You" marker.
-    ctx.cameraHud = this._register(new CameraHud({ hud: ctx.hud, events, camera, viewport: renderer.canvas, player: player.controller, bindings: config.input.bindings, progress: ctx.progress }), ORDER.camera + 1, gameplay)
+    ctx.cameraHud = this._register(new CameraHud({ hud: ctx.hud, events, camera, viewport: renderer.canvas, player: player.controller, bindings: config.input.bindings, progress: ctx.progress, isTutorialActive: () => ctx.tutorial?.active ?? false }), ORDER.camera + 1, gameplay)
     cameraRig.onLimit = (kind) => events.emit('camera:limit', { kind, mode: ctx.cameraModes.mode })
+    // Minimap (Phase 11F): 2D canvas from the world/nav data, top of the status column.
+    ctx.minimap = this._register(new Minimap({
+      hud: ctx.hud, events, player: player.controller, collision, terminals: world.anchors.terminals,
+      platformSize: config.world.platformSize, isVisible: () => settings.get('showMinimap')
+    }), ORDER.camera + 1, gameplay)
+    // Full campus map (Phase 11F): N in play (or Esc → Campus map), same model as the minimap.
+    const mapPanel = createCampusMapPanel(flow.ui, {
+      nav: ctx.nav, model: ctx.minimap.model, player: player.controller, bindings: config.input.bindings, onGuide: () => flow.returnToPlay()
+    })
+    flow.setMapPanel(mapPanel)
+    this._register({ update: () => { if (input.wasActionPressed('campusMap')) flow.ui.open(mapPanel) }, dispose: () => mapPanel.dispose() }, ORDER.flow + 1, gameplay)
+    // First-time tutorial (Phase 11F): starts on the first Free Roam; Esc → Replay / Skip tutorial.
+    ctx.tutorial = this._register(new Tutorial({
+      events, input, player: player.controller, cameraRig, nav: ctx.nav, progress: ctx.progress, hintsOn: () => settings.get('tutorialHints')
+    }), ORDER.flow + 2, gameplay)
+    this._own(new TutorialCard({ hud: ctx.hud, events, tutorial: ctx.tutorial, bindings: config.input.bindings }))
+    // Contextual key help (Phase 11F.6): W A S D pressed to walk → 'Move with the arrow keys'. After interaction.
+    this._register(new KeyHelp({
+      input, events, player: player.controller, getTarget: () => ctx.interaction.target, bindings: config.input.bindings, isTutorialActive: () => ctx.tutorial.active
+    }), ORDER.interaction + 1, gameplay)
 
     // CG CONCEPT: Shader warm-up (pre-compilation).
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
@@ -382,6 +409,8 @@ function isDebugEnabled (flag) {
  * @property {NavigationVisuals} [navVisuals]
  * @property {WaypointMarker} [waypoint]
  * @property {CameraHud} [cameraHud]
+ * @property {Minimap} [minimap]
+ * @property {Tutorial} [tutorial]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

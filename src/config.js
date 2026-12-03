@@ -145,7 +145,9 @@ export const config = {
       // Interface
       objectives: ['Tab'], // held to show                   Phase 10 (10.1)
       pause: ['Escape'], // press                            Phase 5 (5.4)
-      mute: ['KeyM'] // press                                Phase 11 (11.1)
+      mute: ['KeyM'], // press                               Phase 12 (audio, deferred)
+      confirm: ['Enter'], // press: next tutorial step         Phase 11F (gameplay never used Enter)
+      back: ['Backspace'] // press: previous tutorial step     Phase 11F
     },
     /** Optional mouse look: click the canvas to capture the mouse and orbit with it. */
     mouseLook: true,

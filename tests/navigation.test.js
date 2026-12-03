@@ -5,7 +5,7 @@ import { World } from '../src/world/World.js'
 import { CollisionWorld } from '../src/physics/CollisionWorld.js'
 import { config } from '../src/config.js'
 import { NAV_EDGES, NAV_NODES, PLAZA_ANCHOR, zoneAt } from '../src/navigation/campusNav.js'
-import { NavGraph, obstaclesFrom, pathLength, sampleAlong, segmentClear } from '../src/navigation/pathfinding.js'
+import { NavGraph, obstaclesFrom, pathLength, sampleAlong, segmentClear, snapToWalkable } from '../src/navigation/pathfinding.js'
 
 let cached = null
 function campus () {
@@ -78,4 +78,17 @@ test('sampleAlong spaces samples evenly around corners and points them along the
 test('the Phase 11E plaza anchor is the hub center and its approach waypoint exists', () => {
   assert.deepEqual([PLAZA_ANCHOR.x, PLAZA_ANCHOR.z], [0, 0])
   assert.ok(NAV_NODES[PLAZA_ANCHOR.approach])
+})
+
+test('snapToWalkable: a free point stays; points inside buildings, props or the water move just outside', () => {
+  const { obstacles } = campus()
+  assert.deepEqual(snapToWalkable([0, 20], obstacles), [0, 20])
+  const inside = [[-27, 0, 'load balancer'], [-40, 33, 'academic hall'], [45, 50, 'water'], [0, 0, 'Beacon']]
+  for (const [x, z, what] of inside) {
+    const s = snapToWalkable([x, z], obstacles, { maxRadius: 12 })
+    assert.ok(s, `${what}: snapped`)
+    assert.ok(segmentClear(s, [s[0] + 0.01, s[1]], obstacles, 0.4), `${what}: snapped point is walkable`)
+  }
+  const off = snapToWalkable([90, -90], obstacles)
+  assert.ok(Math.abs(off[0]) <= 58 && Math.abs(off[1]) <= 58, 'clamped to the platform')
 })

@@ -389,3 +389,43 @@
 /* Settings → Reduce camera motion (Phase 11D): no slides or fades in the HUD either. */
 :root[data-reduced-motion] .hud-zone-banner, :root[data-reduced-motion] .hud-toast { transition: none; }
 :root[data-reduced-motion] .hud-zone-banner.is-in, :root[data-reduced-motion] .hud-zone-banner.is-out { transform: translate(-50%, 0); }
+
+/* ---- Minimap (Phase 11F): top of the status column; north-up, you are the white arrow ---- */
+.minimap { position: relative; margin: 0; width: 176px; border: 1px solid var(--fy-border-strong); border-radius: var(--fy-radius-md); overflow: hidden; background: #05070d; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); }
+.minimap[hidden] { display: none; }
+.minimap__canvas { display: block; width: 176px; height: 176px; }
+.minimap__north { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font: 700 var(--fy-text-caption) / 1 var(--fy-font-sans); color: var(--fy-text); background: rgba(5, 7, 13, 0.8); padding: 2px 5px; border-radius: 4px; }
+/* Short viewports (e.g. 1280×720 minus browser chrome): a smaller minimap keeps the status column above the help strip. */
+@media (max-height: 700px) {
+  .minimap { width: 120px; }
+  .minimap__canvas { width: 120px; height: 120px; }
+}
+
+/* ---- Tutorial card (Phase 11F): the guide area (top left) while the tutorial runs ---- */
+.hud-objectives.is-tutorial { display: none; }
+.tutorial-card {
+  position: absolute;
+  left: 1.2rem;
+  top: 1.2rem;
+  width: min(25rem, 40vw);
+  display: grid;
+  gap: var(--fy-space-2);
+  padding: var(--fy-space-3) var(--fy-space-4) var(--fy-space-3);
+  background: rgba(10, 16, 28, 0.9);
+  border: 1px solid var(--fy-border-strong);
+  border-left: 3px solid var(--fy-accent);
+  border-radius: var(--fy-radius-md);
+  pointer-events: auto; /* its buttons are clickable (the rest of the HUD lets clicks through) */
+}
+.tutorial-card[hidden] { display: none; }
+.tutorial-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--fy-space-2); }
+.tutorial-card__count { margin: 0; }
+.tutorial-card__bar { height: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
+.tutorial-card__fill { height: 100%; background: var(--fy-accent); transition: width var(--fy-dur-slow) ease; }
+.tutorial-card__title { margin: 0; font: 700 var(--fy-text-lg) / 1.25 var(--fy-font-sans); color: var(--fy-text); }
+.tutorial-card__text { margin: 0; font-size: var(--fy-text-md); line-height: 1.45; color: var(--fy-text); }
+.tutorial-card__keys { display: flex; gap: var(--fy-space-1); }
+.tutorial-card__keys .fy-key { font-size: var(--fy-text-md); }
+.tutorial-card__hint { margin: 0; padding: var(--fy-space-1) var(--fy-space-2); font-size: var(--fy-text-sm); color: var(--fy-text); border: 1px dashed var(--fy-border-strong); border-radius: var(--fy-radius-sm); }
+.tutorial-card__praise { display: flex; align-items: center; gap: var(--fy-space-2); margin: 0; font-weight: 700; color: var(--fy-text); }
+.tutorial-card__nav { display: flex; justify-content: flex-end; gap: var(--fy-space-2); }

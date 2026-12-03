@@ -50,3 +50,27 @@ Kept in the repository because the test scratch folder is temporary. One folder 
 | `08-plaza-bench.jpg`, `09-gathering-grove.jpg` | Plaza seating and a Gathering Grove lawn |
 | `10-academic-hall-sw.jpg`, `11-campus-center-ne.jpg` | Corner academic buildings (brick base, blue-glass curtain wall, lit floors) |
 | `12-harborwalk.jpg`, `13-overlook-pier.jpg` | The Harborwalk (water, quay, boardwalk, benches, lamps) and the Overlook pier |
+
+## phase-11f — Interactive map, onboarding and accessibility
+
+Captured at 1280×720 by `tests/browser/*.mjs` (debug overlays hidden). Readings of 30 FPS in this run come from
+the Mac's Low Power Mode on battery (a blank page also ran at 31 FPS), not from the game.
+
+| File | Shows |
+|---|---|
+| `00-contact-sheet.jpg` | All views below on one sheet |
+| `01-minimap-hud.jpg` | Minimap at the top of the status column: zones, plaza + Beacon, paths, player arrow |
+| `02-campus-map-overview.jpg` | Full campus map (N) at whole-campus zoom: districts, plaza, halls, Harborwalk, places with distances |
+| `03-map-marked-spot.jpg` | A spot marked in the water snapped onto the Overlook pier, with its walking distance and Guide me |
+| `04-minimap-route.jpg` | Back in play: the minimap shows the dashed route to the marked spot |
+| `05-inspect-beginner-card.jpg` | Inspect card: what it is / does / why it matters / how to use it / if it changes, More detail, Try it |
+| `06-blocked-request-help.jpg` | Blocked request: what happened, why, and "Fix: walk to it and press E…" |
+| `07-settings-accessibility.jpg` | Settings in three groups incl. Accessibility (150 % text, high contrast, colour-vision safe) |
+| `08-high-contrast-150.jpg` | Gameplay HUD with high contrast and 150 % text, no overlapping panels |
+| `09-tutorial-welcome.jpg` | Tutorial step 1 of 16 with progress bar, Next (Enter) and Skip |
+| `10-tutorial-map-open.jpg` | Tutorial map step: the full map opened with N |
+| `11-tutorial-follow-arrows.jpg` | Tutorial step 10: follow the floor arrows to the Load Balancer (minimap shows the route) |
+| `12-tutorial-function.jpg` | Tutorial: what a load balancer does |
+| `13-tutorial-result.jpg` | Tutorial: the test request's result explained |
+| `14-map-destination.jpg` | Map: Central Hub (UMass Boston Plaza + Beacon) selected, 44 m walk, Guide me |
+| `15-arrived-beacon.jpg` | Arrived at the Beacon after following the arrows |

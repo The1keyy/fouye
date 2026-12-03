@@ -185,6 +185,34 @@ setting (also honors the OS setting) · color-vision-safe palette option · full
 focus always visible · target sizes ≥ 24 px · screen-reader-friendly panels; the action bar announces only on
 target change (not every frame) [A1–A6].
 
+**Implemented in 11F.5 (Settings → Accessibility):** text size 100/125/150 % (`data-text-size`), high-contrast
+interface (`data-contrast`: opaque surfaces, white borders, 3 px yellow focus ring), status colours Standard /
+Colour-vision safe (Okabe–Ito in the UI *and* in the world via `visuals/statusColors.js`), HUD panel opacity
+50–100 % (alerts and the action bar stay solid), show/hide key help and minimap, tutorial hints. All persisted.
+Measured, not claimed: no formal WCAG audit has been done; 11G adds human testing.
+
+## 7b. HCI principles → where they live in the code (11F.6)
+
+| Principle | Implemented as |
+|---|---|
+| Nielsen 1 · Visibility of system status | Minimap arrow + route, "You are here / Going to", live status badges, tutorial progress bar "n of 16" |
+| Nielsen 2 · Match with the real world | Campus map with real places (Plaza, Harborwalk, halls); beginner card "what it is / what it does" (`content/learning.js`) |
+| Nielsen 3 · User control and freedom | Tutorial Skip / Back / Replay; N or Esc closes the map; Remove waypoint; Reset camera / Reset all settings |
+| Nielsen 4 · Consistency and standards | One key table (`config.input.bindings`) feeds every key cap; zone colours identical in world, minimap, map, HUD |
+| Nielsen 5 · Error prevention | Map points snap to walkable ground (`snapToWalkable`); opacity slider can't hide the HUD (min 50 %) |
+| Nielsen 6 · Recognition rather than recall | Help strip, key caps on every button, map legend with shapes + words, place list with distances |
+| Nielsen 7 · Flexibility and efficiency | Keyboard-only and mouse paths; experienced players skip the tutorial (saved); Guide me from the map |
+| Nielsen 8 · Aesthetic and minimalist design | Inspect card: beginner lines first, technical text behind "More detail" (progressive disclosure) |
+| Nielsen 9 · Recognise, diagnose, recover from errors | Blocked request = what happened · why · "Fix: …" (`nextStepFor`), failure + breach help; W A S D → "Move with the arrow keys" (`modes/KeyHelp.js`) |
+| Nielsen 10 · Help and documentation | Interactive tutorial, idle hints, controls guide, info terminals, beginner card |
+| Fitts's law | Large primary buttons (≥ 32 px), "Guide me" next to the selection, list rows full-width |
+| Hick's law | Tutorial teaches one action per step; the map's side panel shows one selection with ≤ 2 actions |
+| Gestalt (proximity, similarity) | Settings in labelled groups; same shape = same kind on the map (squares = terminals, pictograms = places) |
+| Cognitive load | 2–4 sentence panels; the first-steps list steps aside during the tutorial; key help can be hidden |
+| Spatial orientation | North-up minimap + facing arrow, district names on the map, "Center on me" (C) |
+| Immediate feedback | "Nice!" on each completed tutorial step, toasts for every request result, camera limit chips |
+| Accessible interaction | Every panel keyboard-operable, visible focus, status = colour + shape + word |
+
 ## 8. Constraints
 
 - **UMass Boston interpretation (11E, user-approved 2026-12-02):** a futuristic interpretation of the campus,

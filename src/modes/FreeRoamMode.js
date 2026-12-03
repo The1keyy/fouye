@@ -35,7 +35,8 @@ export class FreeRoamMode {
    * @param {Record<string, string[]>} opts.bindings
    * @param {typeof import('../config.js').config.network.overlay} opts.config
    */
-  constructor ({ events, input, hud, progress, camera, viewport, infrastructure, firewall = null, bindings, config }) {
+  constructor ({ events, input, hud, progress, camera, viewport, infrastructure, firewall = null, bindings, config, isTutorialActive = () => false }) {
+    this.isTutorialActive = isTutorialActive
     this.firewall = firewall
     this.events = events
     this.input = input
@@ -50,6 +51,8 @@ export class FreeRoamMode {
 
     this._offs = [
       events.on('state:changed', ({ to }) => this._onState(to)),
+      events.on('tutorial:ended', () => { this._step = undefined; this._renderSteps() }),
+      events.on('tutorial:started', () => { this._step = undefined; this._renderSteps() }),
       events.on('terminal:discovered', ({ id }) => { if (id) this.completeStep('read') }),
       events.on('interact:use', ({ kind }) => { if (kind === 'terminal') this.completeStep('read') }),
       events.on('interact:inspect', ({ kind }) => { if (kind === 'resource') this.completeStep('inspect') }),
@@ -111,7 +114,7 @@ export class FreeRoamMode {
 
   /** The checklist's next step changed: navigation can lead to where it happens (Phase 11C). @private */
   _announceStep () {
-    const next = this.firstStepsDone ? null : (FIRST_STEPS.find((s) => !this.progress.hasFlag(STEP_FLAG(s.id)))?.id ?? null)
+    const next = this.firstStepsDone || this.isTutorialActive() ? null : (FIRST_STEPS.find((s) => !this.progress.hasFlag(STEP_FLAG(s.id)))?.id ?? null)
     if (next === this._step) return
     this._step = next
     this.events.emit('freeRoam:step', { id: next })
@@ -120,6 +123,7 @@ export class FreeRoamMode {
   /** @private */
   _renderSteps () {
     this._announceStep()
+    if (this.isTutorialActive()) return this.hud.setObjectives([]) // the tutorial card has the guide area (Phase 11F)
     if (this.firstStepsDone && !(this._hideStepsTimer > 0)) return this.hud.setObjectives([])
     this.hud.setObjectives(FIRST_STEPS.map((s) => ({
       text: promptFor(this.bindings, s.action, s.text),

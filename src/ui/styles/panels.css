@@ -328,10 +328,46 @@
 @media (max-width: 1100px) { .nav-picker__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Settings groups (Phase 11D): Camera / Mouse / Graphics / Navigation. */
-.panel--settings { width: min(94vw, 54rem); }
-.panel--settings .panel__body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fy-space-5, 1.5rem); align-items: start; }
+.panel--settings { width: min(96vw, 76rem); }
+/* Three groups side by side (Phase 11F added Accessibility) so everything fits a 720-px window at 100 % text. */
+.panel--settings .panel__body { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--fy-space-5, 1.5rem); align-items: start; }
 .settings-column { display: grid; gap: var(--fy-space-4); align-content: start; }
 .settings-group { display: grid; gap: 0.2rem; }
-.panel--settings .setting { padding: 0.45rem 0.2rem; }
+.panel--settings .setting { padding: 0.3rem 0.2rem; }
 .settings-section { margin: 0 0 var(--fy-space-1); }
+@media (max-width: 1100px) { .panel--settings .panel__body { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .panel--settings .panel__body { grid-template-columns: 1fr; } }
+
+/* ---- Campus map (Phase 11F) ---- */
+.panel--map { width: min(96vw, 80rem); }
+.campus-map { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--fy-space-4); height: min(66vh, 46rem); }
+.campus-map__stage { position: relative; min-height: 0; border: 1px solid var(--fy-border-strong); border-radius: var(--fy-radius-md); overflow: hidden; background: #05070d; }
+.campus-map__canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.campus-map__canvas:active { cursor: grabbing; }
+.campus-map__canvas:focus-visible { outline: 3px solid var(--fy-accent); outline-offset: -3px; }
+.campus-map__cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none;
+  background: linear-gradient(var(--fy-text-muted), var(--fy-text-muted)) center / 2px 100% no-repeat, linear-gradient(var(--fy-text-muted), var(--fy-text-muted)) center / 100% 2px no-repeat; opacity: 0.6; }
+.campus-map__zoom { position: absolute; right: var(--fy-space-2); top: var(--fy-space-2); display: flex; gap: var(--fy-space-1); }
+.campus-map__side { display: grid; align-content: start; gap: var(--fy-space-2); min-height: 0; overflow: auto; }
+.campus-map__selection { padding: var(--fy-space-2) var(--fy-space-3); background: var(--fy-surface-3); border: 1px solid var(--fy-border-strong); border-radius: var(--fy-radius-md); }
+.campus-map__sel-name { display: block; font-size: var(--fy-text-md); }
+.campus-map__sel-text { margin: 2px 0 var(--fy-space-2); font-size: var(--fy-text-sm); color: var(--fy-text-muted); }
+.campus-map__sel-actions { display: flex; flex-wrap: wrap; gap: var(--fy-space-2); }
+.campus-map__list { display: grid; gap: 2px; }
+.campus-map__place { display: flex; align-items: center; gap: var(--fy-space-2); padding: 5px var(--fy-space-2); font: inherit; font-size: var(--fy-text-sm); text-align: left; color: var(--fy-text); background: transparent; border: 1px solid transparent; border-left: 3px solid var(--zone-color, var(--fy-accent)); border-radius: var(--fy-radius-sm); cursor: pointer; }
+.campus-map__place:hover, .campus-map__place:focus-visible { background: rgba(62, 230, 255, 0.1); border-color: rgba(62, 230, 255, 0.6); outline: none; }
+.campus-map__place .fy-icon { color: var(--zone-color, var(--fy-accent)); }
+.campus-map__place-name { flex: 1; }
+.campus-map__place-dist { font: 600 var(--fy-text-sm) var(--fy-font-mono); color: var(--fy-text-muted); }
+.campus-map__legend { display: grid; grid-template-columns: 2.2rem 1fr; gap: 2px var(--fy-space-2); margin: 0; font-size: var(--fy-text-sm); color: var(--fy-text-muted); }
+.campus-map__legend dt { font-weight: 700; color: var(--fy-text); text-align: center; }
+.campus-map__legend dd { margin: 0; }
+@media (max-width: 900px) { .campus-map { grid-template-columns: 1fr; height: auto; } .campus-map__stage { height: 50vh; } }
+
+/* ---- Inspect card, beginner sections (Phase 11F) ---- */
+.inspect-learn { display: grid; grid-template-columns: 8.5rem 1fr; gap: var(--fy-space-1) var(--fy-space-3); margin: 0; font-size: var(--fy-text-sm); }
+.inspect-learn[hidden] { display: none; }
+.inspect-learn dt { font-weight: 700; color: var(--fy-text-muted); }
+.inspect-learn dd { margin: 0; color: var(--fy-text); line-height: 1.4; }
+.inspect-actions { display: flex; flex-wrap: wrap; gap: var(--fy-space-2); }
+.inspect-actions .fy-btn[hidden] { display: none; }

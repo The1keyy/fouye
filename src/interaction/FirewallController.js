@@ -1,4 +1,5 @@
 import { explainVerdict, OPEN_GATE_HINT, PRESETS, SANDBOX_START, TRAFFIC_TYPES } from '../content/firewall.js'
+import { breachHelp } from '../content/learning.js'
 import { ZONE_NAMES } from '../content/zones.js'
 import { FUNCTIONS } from '../content/wayfinding.js'
 import { AttackScheduler } from '../simulation/firewall/attackPatterns.js'
@@ -188,7 +189,7 @@ export class FirewallController {
       }
       if (near && this.time - this._lastBreachToast > 8) {
         this._lastBreachToast = this.time
-        this.events.emit('hud:toast', { title: 'Attack got through', text: `${TRAFFIC_TYPES[p.type].label} reached the app. Fix the rules (S).`, kind: 'danger', duration: 5 })
+        this.events.emit('hud:toast', { title: 'Attack got through', text: breachHelp(TRAFFIC_TYPES[p.type].label), kind: 'danger', duration: 7 })
       }
     } else if (event === 'delivered' && near && this.isPlaying() && this.time - this._lastThreat > 2.5 && this.time - this._lastSecure > 1.5) {
       this._lastSecure = this.time

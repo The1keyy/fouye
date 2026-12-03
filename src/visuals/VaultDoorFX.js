@@ -1,9 +1,10 @@
 import { AdditiveBlending, BoxGeometry, Color, Mesh, MeshBasicMaterial, PlaneGeometry, TorusGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { damp } from '../utils/math.js'
+import { STATUS_COLORS } from './statusColors.js'
 
-const GRANTED = new Color(0x39f5b0)
-const DENIED = new Color(0xff2a1a)
+const GRANTED = STATUS_COLORS.allow // shared + switchable (Settings → Colour vision, Phase 11F)
+const DENIED = STATUS_COLORS.deny
 const OPEN_TIME = 2.2 // s a granted door stays open
 const DENY_TIME = 1.3 // s of red flash, shake and lock icon
 const SLIDE = 1.55 // m the door leaf slides aside when open
@@ -80,6 +81,7 @@ export class VaultDoorFX {
     d.deny = DENY_TIME
     d.flash = 1
     d.flashColor.copy(DENIED)
+    this.lockMaterial.color.copy(DENIED).multiplyScalar(2) // follows the colour-vision palette
     this.stats.denied++
   }
 

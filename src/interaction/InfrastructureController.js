@@ -1,4 +1,5 @@
 import { GROUP_NAMES, INFRASTRUCTURE } from '../content/infrastructure.js'
+import { failureHelp } from '../content/learning.js'
 import { ZONE_NAMES } from '../content/zones.js'
 import { FUNCTIONS } from '../content/wayfinding.js'
 import { CloudInfrastructure, COMPONENTS, WEB_SERVERS } from '../simulation/infrastructure/CloudInfrastructure.js'
@@ -186,7 +187,7 @@ export class InfrastructureController {
     const text = to === 'offline' ? `${name} powered off` : to === 'failed' ? `${name} failed` : `${name} back online`
     // Switching power is the player's own action: confirm it in the action bar + log (routine), but a
     // failure is news: show it.
-    this.events.emit('hud:toast', { title: text, text: to === 'failed' ? 'Restart it with E.' : '', kind: to === 'online' ? 'success' : to === 'failed' ? 'danger' : 'warning', routine: to !== 'failed' })
+    this.events.emit('hud:toast', { title: text, text: to === 'failed' ? failureHelp(name) : '', kind: to === 'online' ? 'success' : to === 'failed' ? 'danger' : 'warning', routine: to !== 'failed' })
     this.events.emit('infra:stateChanged', { id, from, to })
     this._refreshTimer = 0
   }

@@ -21,6 +21,18 @@ export const ZONE_REGIONS = [
 export const ZONE_PAD = 1.5
 
 /**
+ * District footprints for maps and labels [minX, minZ, maxX, maxZ] (m): the drawn extent of each district
+ * (the hub is the plaza circle, `PLAZA_ANCHOR`). Shared by the overview labels (ui/CameraHud.js) and the
+ * minimap / campus map (ui/map/mapModel.js).
+ */
+export const DISTRICT_RECTS = {
+  compute: [-58, -17, -22, 17],
+  security: [22, -17, 58, 17],
+  identity: [-17, -58, 17, -22],
+  gateway: [-8, 34, 8, 58]
+}
+
+/**
  * District at a floor position.
  * @param {number} x
  * @param {number} z

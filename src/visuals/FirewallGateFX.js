@@ -1,9 +1,10 @@
 import {
   AdditiveBlending, Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, RingGeometry, TetrahedronGeometry, Vector3
 } from 'three'
+import { STATUS_COLORS } from './statusColors.js'
 
-const ALLOW_COLOR = new Color(0x39f5b0)
-const DENY_COLOR = new Color(0xff2a1a)
+const ALLOW_COLOR = STATUS_COLORS.allow // shared + switchable (Settings → Colour vision, Phase 11F)
+const DENY_COLOR = STATUS_COLORS.deny
 const SHARDS_PER_BURST = 22
 const RING_HEIGHT = 1.7 // rings pulse in the middle of the energy field, not at cable level
 const BURST_HEIGHT = 0.9

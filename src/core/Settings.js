@@ -10,6 +10,19 @@ export const QUALITY_PRESETS = {
   high: { label: 'High', maxPixelRatio: 2, bloom: true, shadowMapSize: 2048, shadowRadius: 3, dustCount: 700 }
 }
 
+/** Interface text sizes (Phase 11F.5): scales every rem-based UI text; the 3D world is unaffected. */
+export const TEXT_SIZES = {
+  100: { label: '100 %', summary: 'Default' },
+  125: { label: '125 %', summary: 'Larger' },
+  150: { label: '150 %', summary: 'Largest' }
+}
+
+/** Status colour palettes (Phase 11F.5): status is always also shown with a shape and a word. */
+export const COLOR_VISION = {
+  standard: { label: 'Standard', summary: 'Green = allowed, red = blocked' },
+  safe: { label: 'Colour-vision safe', summary: 'Blue = allowed, orange = blocked' }
+}
+
 /** Setting definitions: default, type and range (used for validation and to build the UI). */
 export const SETTINGS_SCHEMA = {
   mouseLook: { type: 'boolean', default: true, label: 'Mouse look (optional)' },
@@ -20,7 +33,15 @@ export const SETTINGS_SCHEMA = {
   cameraDistance: { type: 'number', default: 5.5, min: 2.2, max: 16, step: 0.1, label: 'Camera distance (C returns here)' }, // Phase 11D
   reduceCameraMotion: { type: 'boolean', default: false, label: 'Reduce camera motion' }, // Phase 11D (also on with the OS setting)
   quality: { type: 'enum', default: 'high', options: Object.keys(QUALITY_PRESETS), label: 'Graphics quality' },
-  navAssist: { type: 'enum', default: 'full', options: ['full', 'minimal', 'off'], label: 'Navigation help' } // Phase 11C
+  navAssist: { type: 'enum', default: 'full', options: ['full', 'minimal', 'off'], label: 'Navigation help' }, // Phase 11C
+  showMinimap: { type: 'boolean', default: true, label: 'Show minimap' }, // Phase 11F
+  tutorialHints: { type: 'boolean', default: true, label: 'Tutorial hints when stuck' }, // Phase 11F
+  // Accessibility + comfort (Phase 11F.5)
+  textSize: { type: 'enum', default: '100', options: Object.keys(TEXT_SIZES), label: 'Text size' },
+  highContrast: { type: 'boolean', default: false, label: 'High-contrast interface' },
+  colorVision: { type: 'enum', default: 'standard', options: Object.keys(COLOR_VISION), label: 'Status colours' },
+  hudOpacity: { type: 'number', default: 1, min: 0.5, max: 1, step: 0.05, label: 'HUD panel opacity' },
+  showHelpStrip: { type: 'boolean', default: true, label: 'Show key help (bottom right)' }
 }
 
 /** Camera views (Phase 11D; distances and angles in config.thirdPerson.presets). */

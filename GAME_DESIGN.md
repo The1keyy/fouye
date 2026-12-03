@@ -104,7 +104,8 @@ than straight movement. The character turns smoothly to face its direction of tr
 | `T` / `G` | Tilt camera up / down (−30°…60°) | hold |
 | `V` | Toggle the elevated overview (district labels, "You" marker; V again returns to your view) | press |
 | `C` | Reset the camera behind you at your chosen view (also leaves the overview) | press |
-| `N` | Toggle the full campus map — reserved, listed as "coming soon" until 11F | press |
+| `N` | Toggle the full campus map (zoom Z/X, pan with arrows, C centers on you, Enter marks a spot, Guide me) | press |
+| `Enter` / `Backspace` | Tutorial: next / previous instruction (info steps only; gameplay never used them) | press |
 Arrows still move, Space jumps, QWER/ASDF keep their actions; WASD never moves. Camera views (Settings): Close
 3.2 m · Standard 5.5 m · Wide 10 m, fine-tuned with "Camera distance"; "Reduce camera motion" makes every
 automatic camera move near-instant (also on with the OS setting). When an obstacle would pull the camera into the
@@ -388,6 +389,21 @@ footstep sounds (11.6), naming the dog.
   and beacon only; Off = signs only. No new keys: Navigate lives in the pause menu and at the directories; the full
   campus map stays on `N` (11F).
 - **Style:** dark glassmorphism panels, monospace accents, and the zone accent color for highlights.
+
+### 10.2 Map, tutorial, learning help and accessibility (Phase 11F)
+- **Minimap** (top right, north-up): zones, plaza + Beacon, paths, the player's arrow, the current route and
+  destination. **Full campus map (N)**: every district, the plaza, halls, Harborwalk + Overlook, terminals and
+  places with walking distances; select a place or mark a spot (snapped to walkable ground) and press Guide me.
+- **First-time tutorial** (16 steps, ~3 minutes): welcome → plaza → walk → jump → Q/R → Z/X → T/G → V → minimap + N
+  → follow the arrows to the Load Balancer → inspect → what it does → F test request → watch it → answered vs
+  blocked → explore. Each step completes only when the action is detected. Skip any time; Replay from the pause
+  menu; never forced on returning players.
+- **Learning help**: the inspect card (W) explains what it is, what it does, why it matters, how to use it and
+  what happens if it changes; "More detail" for the technical version; "Try it" sends a request. Every failure
+  says what happened, why, and what to do next.
+- **Accessibility** (Settings): text size 100/125/150 %, high-contrast interface, colour-vision-safe status
+  colours (UI and world), HUD opacity, key help and minimap on/off, tutorial hints, plus the 11D camera comfort
+  settings. All saved on the device.
 
 ## 11. Scope tiers
 

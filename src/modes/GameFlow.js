@@ -2,6 +2,7 @@ import { StateMachine } from '../core/StateMachine.js'
 import { UIManager } from '../ui/UIManager.js'
 import { createActivityPanel, createChallengesPanel, createControlsGuide, createCreditsPanel, createGlossaryPanel, createMainMenu, createPauseMenu } from '../ui/panels/menus.js'
 import { MenuMode } from './MenuMode.js'
+import { setStatusPalette } from '../visuals/statusColors.js'
 
 /**
  * Pushes the current settings into the running systems. Called at startup and on every change.
@@ -21,12 +22,30 @@ export function applySettings (settings, ctx) {
   ctx.reducedMotion = reduced
   if (ctx.cameraRig) ctx.cameraRig.reducedMotion = reduced
   globalThis.document?.documentElement.toggleAttribute('data-reduced-motion', reduced) // CSS transitions off
+  applyAccessibility(v)
   // Graphics quality preset.
   ctx.renderer.config.maxPixelRatio = preset.maxPixelRatio
   if (ctx.renderer.bloomConfig) ctx.renderer.bloomConfig.enabled = preset.bloom
   ctx.renderer.resize()
   ctx.world?.lighting.setShadowQuality(preset.shadowMapSize, preset.shadowRadius)
   ctx.world?.environment.setDustCount(preset.dustCount)
+}
+
+/**
+ * Accessibility + comfort (Phase 11F.5): attributes on <html> that the stylesheets read (text size, high
+ * contrast, colour-vision-safe statuses, HUD opacity, help strip), plus the in-world status palette.
+ * @param {Record<string, any>} v settings values
+ */
+export function applyAccessibility (v) {
+  setStatusPalette(v.colorVision)
+  const root = globalThis.document?.documentElement
+  if (!root) return
+  root.dataset.textSize = v.textSize
+  root.toggleAttribute('data-contrast', v.highContrast)
+  if (v.colorVision === 'safe') root.dataset.colorVision = 'safe'
+  else delete root.dataset.colorVision
+  root.style.setProperty('--fy-hud-opacity', String(v.hudOpacity))
+  root.toggleAttribute('data-hide-help', !v.showHelpStrip)
 }
 
 /**
@@ -66,6 +85,8 @@ export class GameFlow {
       pause: createPauseMenu({
         onResume: () => this.resume(),
         onNavigate: () => this.panels.navigate && ui.open(this.panels.navigate),
+        onMap: () => this.panels.map && ui.open(this.panels.map),
+        onTutorial: () => this.toggleTutorial(),
         onReturnHub: () => this.returnToHub(),
         onResetPosition: () => this.resetPosition(),
         onControls: () => ui.open(this.panels.controls),
@@ -80,7 +101,8 @@ export class GameFlow {
       glossary: createGlossaryPanel(ui, () => ctx.progress?.unlockedTerms() ?? []),
       activity: createActivityPanel(ui, () => ctx.hud?.log ?? []),
       settings: null, // added by setSettingsPanel (Task 5.6)
-      navigate: null // added by setNavigatePanel (Phase 11C)
+      navigate: null, // added by setNavigatePanel (Phase 11C)
+      map: null // added by setMapPanel (Phase 11F)
     }
     this._syncSettingsButtons()
 
@@ -108,7 +130,12 @@ export class GameFlow {
           exit: () => ui.setGameplayActive(false)
         },
         PAUSED: {
-          enter: () => ui.open(this.panels.pause),
+          enter: () => {
+            // The tutorial entry says what it will do: skip while it runs, replay otherwise.
+            const t = this.ctx.tutorial
+            this.panels.pause.tutorialButton.querySelector('.menu-btn__label').textContent = t?.active ? 'Skip tutorial' : 'Replay tutorial'
+            ui.open(this.panels.pause)
+          },
           exit: () => ui.closeAll()
         }
       },
@@ -197,6 +224,21 @@ export class GameFlow {
     this.ctx.events.emit('hud:toast', { title: 'Moved to an open spot', text: '', kind: 'success', routine: true })
   }
 
+  /** Pause menu: skip the running tutorial, or replay it from the start (Phase 11F). */
+  toggleTutorial () {
+    const t = this.ctx.tutorial
+    if (!t) return
+    this.returnToPlay()
+    if (t.active) t.skip()
+    else { this.resetPlayer(); this._placeCameraBehindPlayer(); t.start() }
+  }
+
+  /** Registers the campus map (Phase 11F). */
+  setMapPanel (panel) {
+    this.panels.map = panel
+    this.panels.pause.mapButton.disabled = !panel
+  }
+
   /** Closes the menus and returns to play (after choosing a destination, from the pause menu or a directory). */
   returnToPlay () {
     if (this.machine.is('PAUSED')) this.resume()
@@ -240,5 +282,6 @@ export class GameFlow {
       p.settingsButton.disabled = !this.panels.settings
     }
     this.panels.pause.navigateButton.disabled = !this.panels.navigate
+    this.panels.pause.mapButton.disabled = !this.panels.map
   }
 }

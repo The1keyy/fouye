@@ -23,7 +23,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11C | Navigation, signage and wayfinding | done (committed `3f70ec1`) |
 | 11D | Camera zoom, tilt, presets, overview, movement, comfort (keys Z/X/T/G/V approved) | done |
 | 11E | UMass Boston campus identity: Beacon monument with the floating cloud, plaza, architecture, waterfront | done |
-| 11F | Minimap + full campus map (key N approved), onboarding, accessibility | planned |
+| 11F | Interactive map (minimap + N), tutorial, learning help, accessibility | done (awaiting approval) |
 | 11G | Usability testing and visual polish | planned |
 | 10 | Challenge Mode, 3 levels | ⏸ deferred |
 | 12 | Audio (formerly numbered 11) | ⏸ deferred |
@@ -430,20 +430,34 @@ sign and simulation; keep 11C navigation accurate.
 - [x] **11E.5 Acceptance + performance + regression:** monument visibility from each entrance (projection +
   screenshots), legibility, navigation walks, perf vs 11D (≤ 150 calls, 60 FPS), full regression, docs, screenshots
 
-### Phase 11F — Minimap, onboarding and accessibility
-- [ ] **11F.1 Minimap** (top right, 2D canvas from layout data: zones, paths, buildings, edges; player arrow,
-  Byte, waypoint; north-up or rotating; **N toggles the full campus map** (*approved*)) [N1, C4]
-  - **AC:** no extra 3D render pass; ≤ 0.5 ms per frame; matches the world layout (unit-tested from the same data)
-- [ ] **11F.2 Guided onboarding:** a short, skippable, replayable guide (move with arrows → camera → zoom →
-  read a terminal → inspect → network view → fix the firewall → apply least privilege) using 11C waypoints;
-  the first-steps list becomes a recallable Guide (pause menu + HUD) [F1, F2, F3]
-- [ ] **11F.3 Contextual hints:** wrong-key detection (WASD → "Use the arrow keys to move"), idle hint after
-  ~20 s without progress, near-miss targeting hint [X3, X1]
-- [ ] **11F.4 Accessibility settings:** text size 100/125/150 %, color-vision-safe palette (`data-color-vision`),
-  reduce motion (in-world: no glow breathing, no shake, no chevron scroll; honors the OS setting), HUD opacity;
-  optional key remapping; prompt bar announces only on target change [A1–A5]
-  - **AC (11F):** all settings persist; reduced motion removes non-essential motion; allowed/denied remain
-    distinguishable under simulated deuteranopia (measured); the whole onboarding completes keyboard-only
+### Phase 11F — Interactive map, onboarding and accessibility (approved 2026-12-03)
+Brief: make FOUYE understandable without outside help. Reuse world coordinates and the 11C navigation data (no
+second navigation system, no second 3D render pass). Keys: **N** opens/closes the full campus map (approved);
+**Enter** advances an information step of the tutorial (gameplay never used Enter; menus keep it). Never WASD movement.
+- [x] **11F.1 Minimap** (status column, top right): a 2D canvas whose static layer (platform, zone regions, plaza,
+  buildings, water, walkable paths from the waypoint graph) is drawn once from world/nav data; per update only the
+  player arrow, destination flag, route, Beacon and nearby markers; north-up; Settings → Show minimap [N1, C4]
+  - **AC:** ≤ 0.5 ms per update, ≤ 20 updates/s; layout unit-tested from the same data; no HUD overlap
+- [x] **11F.2 Full campus map (N):** panel with the same layers at full size: zones, plaza + Beacon, buildings,
+  Harborwalk + Overlook, infrastructure, terminals, player + facing, destinations, walkable paths; zoom, pan,
+  recenter, select a destination or mark a point, walking distance (A*), Guide me / remove waypoint, Esc/N closes
+  - **AC:** marked points snap to walkable ground (never inside buildings or water); keyboard + mouse operable
+- [x] **11F.3 First-time tutorial:** one action at a time (welcome → campus → move → jump → Q/R → Z/X → T/G → V →
+  minimap + N → navigation → walk to a machine → inspect/interact → its function → test request → success/blocked →
+  Free Roam); objective + key caps + progress, completion detected, Back/Next (Enter) on info steps, Skip,
+  Replay (pause menu), saved completion; experienced players are not forced through it [F1, F2, F3]
+- [x] **11F.4 Learning assistance:** inspect card = what it is / what it does / why it matters / how to use it /
+  what happens if it changes, beginner first, "More detail" on demand, a "Try it" demonstration; failures explain
+  what happened, why, and what to do next
+- [x] **11F.5 Accessibility + comfort settings:** text size, high contrast, colour-vision-safe status colours (UI
+  and in-world: doors, firewall gate, beacons), HUD visibility (minimap, help strip, opacity), tutorial hints,
+  existing camera/navigation/reduced-motion settings; all persisted; focus indicators everywhere [A1–A4]
+- [x] **11F.6 Contextual help (HCI):** wrong-key detection (W A S D pressed to move → "Move with the arrow keys"),
+  idle hints in the tutorial, error recovery hints; principles applied in code, listed in DESIGN_SYSTEM
+- [x] **11F.7 Acceptance + performance + regression:** scripted first-time-player run (open → Free Roam → tutorial
+  complete/skip → camera → minimap → N map → destination → arrows → Beacon → infrastructure → request + result →
+  recover → accessibility → reload keeps preferences), perf vs 11E, full regression, screenshots, docs; automated
+  checks and heuristic evaluation are not human usability testing (that is 11G)
 
 ### Phase 11G — Usability testing and visual polish
 - [ ] **11G.1 Test plan:** 5 participants (≥ 2 new to cloud computing), think-aloud; tasks: reach each zone,

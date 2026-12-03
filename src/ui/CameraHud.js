@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import { ZONES } from '../content/wayfinding.js'
+import { DISTRICT_RECTS } from '../navigation/campusNav.js'
 import { keyCapsFor } from './components.js'
 import { iconSvg } from './icons.js'
 import { layoutLabels } from './labelLayout.js'
@@ -12,7 +13,8 @@ const _v = new Vector3()
  * floats over the point of its footprint nearest to the player (its center once you are inside), so it reads
  * "Compute Zone is this way" even when the district's heart is beyond the edge of the view.
  */
-const DISTRICTS = { hub: [0, 0, 0, 0], compute: [-54, -13, -26, 13], security: [26, -13, 54, 13], identity: [-13, -54, 13, -26], gateway: [-6, 38, 6, 50] }
+const inset = ([x0, z0, x1, z1], m) => [x0 + m, z0 + m, x1 - m, z1 - m]
+const DISTRICTS = { hub: [0, 0, 0, 0], ...Object.fromEntries(Object.entries(DISTRICT_RECTS).map(([k, r]) => [k, inset(r, k === 'gateway' ? 2 : 4)])) }
 const LABEL_Y = 4
 const YOU_HEIGHT = 2.6 // m above the player's feet
 const LIMIT_TIME = 1.6 // s a limit message stays
@@ -45,8 +47,10 @@ export class CameraHud {
    * @param {{ position: { x: number, y: number, z: number } }} opts.player
    * @param {Record<string, string[]>} opts.bindings
    * @param {{ hasFlag: (f: string) => boolean, setFlag: (f: string) => boolean }} [opts.progress] one-time tip flag
+   * @param {() => boolean} [opts.isTutorialActive] no separate camera tip while the tutorial teaches the keys
    */
-  constructor ({ hud, events, camera, viewport, player, bindings, progress = null }) {
+  constructor ({ hud, events, camera, viewport, player, bindings, progress = null, isTutorialActive = () => false }) {
+    this.isTutorialActive = isTutorialActive
     this.hud = hud
     this.events = events
     this.progress = progress
@@ -112,7 +116,7 @@ export class CameraHud {
   /** @param {number} dt */
   update (dt) {
     if (this._limitLife > 0 && (this._limitLife -= dt) <= 0) this.limit.hidden = true
-    if (this.progress && this._tipTimer > 0 && (this._tipTimer -= dt) <= 0 && this.progress.setFlag('tip:camera')) {
+    if (this.progress && this._tipTimer > 0 && !this.isTutorialActive() && (this._tipTimer -= dt) <= 0 && this.progress.setFlag('tip:camera')) {
       this.events.emit('hud:toast', { title: 'Camera', text: 'Z/X zoom · T/G tilt · V overview of the campus · C reset', kind: 'info', duration: 7 })
     }
     if (!this.overview) return

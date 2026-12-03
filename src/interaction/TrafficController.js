@@ -1,4 +1,5 @@
 import { createCampusGraph, NETWORK_NODES } from '../world/network/campusNetwork.js'
+import { nextStepFor } from '../content/learning.js'
 import { TrafficSimulation } from '../simulation/network/trafficGen.js'
 import { WEB_SERVERS } from '../simulation/infrastructure/CloudInfrastructure.js'
 
@@ -94,12 +95,15 @@ export class TrafficController {
       const out = path.slice(0, path.indexOf('Database') + 1 || path.length)
       this.events.emit('hud:toast', { title: `Answered in ${seconds.toFixed(1)} s`, text: out.join(' → '), kind: 'success', duration: 6 })
       this.events.emit('security:indicator', { state: 'secure', duration: 2 })
+      this.events.emit('traffic:answered', { seconds, path: out }) // Phase 11F (tutorial)
       return
     }
     const why = reason === 'no healthy servers'
       ? 'no web server is online'
       : reason === 'overloaded' ? 'the server was overloaded and dropped it' : `it is ${reason}`
-    this.events.emit('hud:toast', { title: `Blocked at the ${LABELS[blockedAt] ?? blockedAt}`, text: `${why[0].toUpperCase()}${why.slice(1)}.`, kind: 'danger', duration: 6 })
+    // What happened (title), why (first sentence) and what to do next (Phase 11F).
+    this.events.emit('hud:toast', { title: `Blocked at the ${LABELS[blockedAt] ?? blockedAt}`, text: `${why[0].toUpperCase()}${why.slice(1)}. ${nextStepFor(reason)}`, kind: 'danger', duration: 8 })
     this.events.emit('security:indicator', { state: 'threat', duration: 2 })
+    this.events.emit('traffic:blocked', { at: blockedAt, reason }) // Phase 11F (tutorial)
   }
 }

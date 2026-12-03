@@ -160,3 +160,23 @@ explained feedback in both consoles; explanations in plain language; recognition
 | Hub identity | ✅ built | UMASS BOSTON letters 41 px tall at 25 m (768-px screen), readable from the spawn (kiosks moved out to frame it) |
 | N1 orientation | ◐ improved | landmark + overview district labels; the full map stays in 11F |
 | Exploration incentive | ✅ new | Harborwalk + Overlook pier as a Navigate destination with its own sign |
+
+## 11. Status after Phase 11F (map, onboarding, learning help, accessibility)
+
+Evidence: automated browser checks (`tests/browser/`, production build) and a heuristic review. **No human
+usability sessions yet** — those are Phase 11G; these results show the features work, not that people find
+them easy.
+
+| Finding | Status | How |
+|---|---|---|
+| N1 orientation | ✅ fixed | Minimap (top right, north-up, facing arrow, route) + full campus map on N with places, distances, Guide me |
+| C4 no overview | ✅ fixed | Full map complements the V overview |
+| F1 first frame | ✅ fixed | 16-step tutorial on the first Free Roam, starting with the arrow keys; one action at a time |
+| F2 sandbox problems | ◐ improved | Tutorial walks the player through a request and its result; firewall/IAM remain proximity hints + console (Phase 10 levels) |
+| F3 recallable guide | ✅ fixed | Pause menu → Replay tutorial; the first-steps list returns after it |
+| X3 W vs WASD | ✅ mitigated | Tutorial wrong-key hint + Free Roam `KeyHelp` ("Move with the arrow keys…") + "Nothing to inspect here" |
+| A1 colour-only meaning | ✅ fixed | Colour-vision-safe palette in the UI and in the world (gate, doors); shapes + words unchanged |
+| A3 text size / contrast | ✅ fixed | Text size 100/125/150 %, high-contrast interface; 0 HUD overlaps at all three sizes (1280×720) |
+| A4 key remapping UI | ⏸ not done | Optional in the plan; the bindings table supports it (11G or later if testers ask) |
+| New: learning | ✅ added | Inspect card: what / does / why / how / if it changes, More detail, Try it; failures say what, why, what next |
+| New (K76) | open | At 1280×720 the docked inspect card's bottom row overlaps the help strip (cosmetic) |

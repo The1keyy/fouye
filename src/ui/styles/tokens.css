@@ -86,3 +86,36 @@
 }
 /* Settings → Reduce camera motion (Phase 11D) turns UI transitions off too, OS setting or not. */
 :root[data-reduced-motion] { --fy-dur-fast: 0ms; --fy-dur: 0ms; --fy-dur-slow: 0ms; }
+
+/* ---- Accessibility settings (Phase 11F.5) ---- */
+/* Text size: every UI size token is in rem, so scaling the root scales all interface text (not the 3D world). */
+:root[data-text-size='125'] { font-size: 125%; }
+:root[data-text-size='150'] { font-size: 150%; }
+
+/* High contrast: opaque surfaces, brighter secondary text, solid borders, thicker focus ring. */
+:root[data-contrast] {
+  --fy-surface-1: #000000;
+  --fy-surface-2: #000000;
+  --fy-surface-3: rgba(255, 255, 255, 0.12);
+  --fy-border: rgba(255, 255, 255, 0.6);
+  --fy-border-strong: #ffffff;
+  --fy-text: #ffffff;
+  --fy-text-muted: #e2e8f0;
+  --fy-text-subtle: #cbd5e1;
+  --fy-hud-opacity: 1;
+}
+:root[data-contrast] :focus-visible { outline: 3px solid #ffe14a !important; outline-offset: 2px !important; }
+
+/* HUD opacity (Settings → HUD panel opacity): information panels only; alerts and the action bar stay solid. */
+.hud > :not(.hud-toasts):not(.hud-actionbar):not(.hud-crosshair) { opacity: var(--fy-hud-opacity, 1); }
+:root[data-contrast] .hud > * { opacity: 1 !important; } /* solid beats the opacity slider */
+/* Settings → Show key help. */
+:root[data-hide-help] .hud-strip { display: none; }
+/* High contrast: HUD surfaces that set their own translucent background become solid black. */
+:root[data-contrast] :is(.camera-indicator, .camera-limit, .hud-objectives, .hud-prompt, .hud-status__card, .hud-strip, .hud-toast,
+  .hud-zone-banner, .overview-label, .resource-card, .tutorial-card, .waypoint, .net-legend, .panel, .hud-actionbar) {
+  background: #000000 !important;
+  border-color: #ffffff !important;
+}
+/* Enlarged text: the first-steps / objectives box wraps instead of growing into the zone banner (top centre). */
+:root:is([data-text-size='125'], [data-text-size='150']) .hud-objectives { max-width: 30vw; }

@@ -35,7 +35,7 @@ export class InteractionSystem {
    * @param {Record<string, string[]>} opts.bindings
    * @param {Record<string, number>} opts.colors zone → color (highlight tint)
    */
-  constructor ({ scene, input, events, hud, ui, player, cameraRig, config, bindings, colors }) {
+  constructor ({ scene, input, events, hud, ui, player, cameraRig, config, bindings, colors, onTry = null }) {
     this.input = input
     this.events = events
     this.hud = hud
@@ -48,7 +48,7 @@ export class InteractionSystem {
     /** @type {import('./Interactable.js').Interactable|null} */
     this.target = null
     this.highlighter = new Highlighter({ scene, colors, config: config.highlight })
-    this.inspectPanel = new InspectPanel({ ui, bindings, onClosed: () => this.cameraRig.focusOn(null) })
+    this.inspectPanel = new InspectPanel({ ui, bindings, onClosed: () => this.cameraRig.focusOn(null), onTry })
     this._promptRevision = -1
     this._offs = [
       // Leaving play (quit to menu): drop the focus so nothing stays highlighted behind the menu.

@@ -58,6 +58,39 @@ export function segmentClear (a, b, boxes, radius = 0.35) {
   return true
 }
 
+// CG CONCEPT: Closest-point search against axis-aligned boxes (Minkowski-expanded by the player radius).
+// Every collider is a 2D AABB; growing it by the body radius turns "does a circle fit here?" into "is the
+// point outside every box?". A marked spot is clamped to the platform; if it is blocked, rings of candidate
+// points (every 0.5 m, ~8 per meter of radius) spread outward and the closest free one wins, so routes never
+// end inside buildings or water.
+/**
+ * Nearest walkable floor point to `p` (Phase 11F: a spot marked on the campus map): `p` itself if a walker fits
+ * there, else the closest free point on growing rings around it (inside buildings, props or the water → just
+ * outside them), within the platform `bounds`. null if nothing free within `maxRadius`.
+ * @param {number[]} p [x, z]
+ * @param {Box2[]} boxes
+ * @param {{ radius?: number, maxRadius?: number, bounds?: number }} [opts]
+ * @returns {number[] | null}
+ */
+export function snapToWalkable (p, boxes, { radius = 0.45, maxRadius = 8, bounds = 58 } = {}) {
+  const free = (x, z) => Math.abs(x) <= bounds && Math.abs(z) <= bounds && segmentClear([x, z], [x + 0.001, z], boxes, radius)
+  const x0 = Math.max(-bounds, Math.min(bounds, p[0]))
+  const z0 = Math.max(-bounds, Math.min(bounds, p[1]))
+  if (free(x0, z0)) return [x0, z0]
+  for (let r = 0.5; r <= maxRadius; r += 0.5) {
+    const n = Math.max(8, Math.round(r * 8))
+    let best = null
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      const x = x0 + Math.cos(a) * r
+      const z = z0 + Math.sin(a) * r
+      if (free(x, z) && (!best || Math.hypot(x - p[0], z - p[1]) < Math.hypot(best[0] - p[0], best[1] - p[1]))) best = [x, z]
+    }
+    if (best) return best
+  }
+  return null
+}
+
 /** Length of a polyline [[x, z], …] in meters. */
 export function pathLength (points) {
   let len = 0

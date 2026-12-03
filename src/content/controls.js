@@ -50,7 +50,9 @@ export const CONTROL_GROUPS = [
     controls: [
       { actions: ['objectives'], label: 'Show mission objectives (hold)', type: 'hold', available: false },
       { actions: ['pause'], label: 'Pause / resume / close panel', type: 'press', available: true },
-      { actions: ['campusMap'], label: 'Full campus map', type: 'press', available: false },
+      { actions: ['campusMap'], label: 'Full campus map (zoom, pan, choose where to go)', type: 'press', available: true },
+      { actions: ['confirm'], label: 'Tutorial: next (information steps)', type: 'press', available: true },
+      { actions: ['back'], label: 'Tutorial: back', type: 'press', available: true },
       { actions: ['mute'], label: 'Mute / unmute audio', type: 'press', available: false }
     ]
   }

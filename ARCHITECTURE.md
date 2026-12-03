@@ -244,7 +244,8 @@ The player's input is disabled and the simulation keeps running so the effect of
 `iam:policiesChanged`, `hud:activity` ({ kind, title, text, routine }, 11B), and in 11C `nav:zone` ({ zone, from, initial }),
 `nav:route` ({ id, name, zone, icon, target, radius, points, length, distance, source } | null), `nav:arrived`
 ({ id, name, source }), `freeRoam:step` ({ id | null }), and in 11D `camera:mode` ({ mode }), `camera:limit`
-({ kind, mode }), `player:stuck` ({ x, z }).
+({ kind, mode }), `player:stuck` ({ x, z }), and in 11F `traffic:answered` ({ seconds, path }), `traffic:blocked`
+({ at, reason }), `tutorial:started`, `tutorial:ended` ({ completed }), `tutorial:step` (card view model: index, total, step, phase, hint, praise, result).
 
 ## 5. Subsystem design notes
 
@@ -543,6 +544,29 @@ evaluate(principal, action, resource, policies)
   then the resource card. `Interactable.purpose` / `status` feed the ActionBar's function line and live badge;
   near-misses preview the object with `available: false`.
 
+### 5.8c Map, tutorial, learning help and accessibility (Phase 11F)
+
+No second navigation system and no second 3D render: everything reads the world's colliders, anchors and the
+11C waypoint graph.
+
+| Module | Role |
+|---|---|
+| `ui/map/mapModel.js` (pure) | Map layers from world data: buildings/props (colliders inside the platform), districts (`DISTRICT_RECTS`), plaza + Beacon, halls, Harborwalk water, walkable paths (waypoint-graph edges), destinations, terminals; `mapTransform` (north-up world ↔ pixels), `districtAt` |
+| `ui/map/mapPainter.js` | Shared canvas painter: static layers once, then route, flag, player arrow |
+| `ui/Minimap.js` | 176 px canvas at the top of the status column; static layer rasterized once offscreen, each update blits a 64 m window + draws the dynamic marks; ≤ 15 updates/s and only when something changed |
+| `ui/panels/CampusMapPanel.js` | Full map (N / Esc → Campus map): zoom, pan, recenter, mark a spot (snapped), A* walking distance (`nav.preview`), Guide me / Remove waypoint, place list, legend |
+| `navigation/pathfinding.js` → `snapToWalkable` | Marked spots move to the nearest free ground; `NavigationSystem.setCustomDestination / snap / preview` |
+| `content/tutorial.js` + `modes/Tutorial.js` + `ui/TutorialCard.js` | 16-step first-time tutorial (info steps: Enter/Backspace; action steps detected from player, camera, nav and traffic events), idle + wrong-key hints, saved flag `tutorial:done`, Replay/Skip in the pause menu |
+| `content/learning.js` | Beginner explanations (`LEARN`, `learnFor`), failure help (`nextStepFor`, `failureHelp`, `breachHelp`), key help text |
+| `ui/panels/InspectPanel.js` | W card: five beginner sections, More detail (progressive disclosure), Try it (test request) |
+| `modes/KeyHelp.js` | Free Roam wrong-key detection (W A S D used to walk) and "nothing to inspect here" |
+| `visuals/statusColors.js` | One switchable allow/deny colour pair for the firewall gate and vault doors |
+| `modes/GameFlow.js` → `applyAccessibility` | `<html>` attributes `data-text-size`, `data-contrast`, `data-color-vision`, `data-hide-help`, `--fy-hud-opacity`; in-world palette |
+
+Browser checks live in `tests/browser/` (headless Chrome via the DevTools protocol, no dependency; not part of
+`npm test`): `t11fmap`, `t11flearn`, `t11fa11y`, `t11faccept`, `t11freg`. Run `node tests/browser/<name>.mjs [url]`
+against `npx vite --port 5199` (default) or `vite preview`.
+
 ### 5.9 Audio
 - `AudioManager` creates the `AudioContext` lazily and resumes it on the first user gesture (the
   menu click). It has three `GainNode` buses (master → music, sfx).
@@ -664,6 +688,9 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Procedural water (wave field + glints in a fragment shader, with three's fog chunks) | Harborwalk | `world/props/campusBuildings.js` (`waterMaterial`) |
 | Geometry by transforming primitives (tilt + turn baked into vertices) and pixel-font meshes | Beacon monument, UMASS BOSTON letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
 | Graph search (A*) on a waypoint graph + segment–AABB slab tests for line of sight | Navigation | `navigation/pathfinding.js` |
+| 2D raster compositing (offscreen layer + blit) instead of a second 3D render | Minimap | `ui/Minimap.js`, `ui/map/mapPainter.js` |
+| Orthographic top-down projection as a 2D viewport transform (and its inverse for picking) | Minimap, campus map | `ui/map/mapModel.js` (`mapTransform`) |
+| Closest free point against radius-expanded AABBs (ring search) | Map waypoints never inside buildings/water | `navigation/pathfinding.js` (`snapToWalkable`) |
 | Spatial (3D) audio | Positional audio | — |
 
 ## 9. Conventions recap

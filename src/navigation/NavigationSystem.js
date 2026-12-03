@@ -1,7 +1,7 @@
 import { DESTINATIONS, FUNCTIONS, NAV_TEXT } from '../content/wayfinding.js'
 import { Interactable } from '../interaction/Interactable.js'
 import { NAV_EDGES, NAV_NODES, zoneAt } from './campusNav.js'
-import { NavGraph, obstaclesFrom } from './pathfinding.js'
+import { NavGraph, obstaclesFrom, snapToWalkable } from './pathfinding.js'
 
 const ZONE_CHECK = 0.25 // s between district checks
 const ROUTE_REFRESH = 0.4 // s between route recomputations (the player moves ~2.5 m at a sprint)
@@ -103,6 +103,31 @@ export class NavigationSystem {
     if (!d || !this.enabled) return false
     this._start({ ...d, source: 'player' })
     return true
+  }
+
+  /**
+   * Starts guidance to a spot marked on the campus map (Phase 11F). The spot is snapped to walkable ground
+   * first (never inside a building, a prop or the water).
+   * @param {number[]} point [x, z]
+   * @param {string} [name]
+   * @returns {number[] | null} the snapped target, or null if refused (help off / nothing walkable nearby)
+   */
+  setCustomDestination (point, name = 'Marked spot') {
+    if (!this.enabled) return null
+    const target = this.snap(point)
+    if (!target) return null
+    this._start({ id: 'custom', name, zone: 'hub', icon: 'flag', purpose: 'A spot you marked on the campus map', target, radius: 1.5, source: 'player' })
+    return target
+  }
+
+  /** Nearest walkable point to a floor point (or null). */
+  snap (point) {
+    return snapToWalkable(point, this.graph.obstacles, { maxRadius: 20 }) // 20 m reaches the quay from anywhere in the water
+  }
+
+  /** Route and walking distance from the player to a point, without starting guidance (map previews). */
+  preview (target) {
+    return this.graph.route([this.player.position.x, this.player.position.z], target)
   }
 
   /**
