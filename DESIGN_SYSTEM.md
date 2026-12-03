@@ -141,6 +141,32 @@ beside paths or ≥ 2.1 m overhead (overhead panels are camera-solid); navigatio
 their colliders.
 Guidance elements follow the same rule: shape first (chevron, arrow, pictogram), words second, zone color third.
 
+## 5b. UMass Boston campus interpretation (11E design brief)
+
+**References read 2026-12-03** (umb.edu): the **Quad** — a "central, green connector" that turned an inward-facing
+campus outward, 500+ trees, 30 benches and 50 tables, named places (Upper Lawn, Gathering Grove, The Overlook, a
+campus plaza); **University Hall** — a four-story academic building beside the Campus Center; **Harborwalk** — a
+paved walkway on a stone-stabilized shoreline with granite blocks, benches, lighting, native plants and
+interpretive signs. The Project Beacon blog returned HTTP 410 (gone). No official palette is published on these
+pages, so FOUYE uses **its own blue** (`#2f7bff` family), never a logo or seal.
+
+**Interpretation, not replica.** The hub becomes "UMass Boston Plaza": a circular, open, green connector whose
+center is the landmark everyone orients by.
+
+| Element | Design | Wayfinding role (Lynch) |
+|---|---|---|
+| **Beacon monument** (hub center) | three-tier octagonal blue pedestal; four tapered blue fins rising to a glowing **lantern ring** (~10.5 m); the existing **floating cloud and its rings crown the beacon** (~12.5 m); a slow, dim sweeping light beam; anchor `cloudCore` kept | Landmark: visible from every zone entrance and in the overview; the tallest, brightest blue object |
+| **UMASS BOSTON letters** | standing letters (one line, ~14 m, 1.5 m tall) on a low plinth south of the monument, facing the spawn: chunky "LED-pixel" letters from merged boxes (no font download), white-blue faces | Node identity: "you are at the campus center"; legible at 25 m |
+| **Plaza** | paving rings (inner dark band, outer light ring), ring benches around four trees on the diagonals, benches facing the monument, lamp posts along the four paths | Node: seating and shade where paths meet; the walking ring stays clear |
+| **Groves and lawns** | four "Gathering Grove" lawns with tree clusters between the paths (outside the ring) | Districts read clearly: green = campus commons, color = zone |
+| **Academic architecture** | corner buildings: brick-toned base, blue-glass curtain wall with mullions, light bands per floor (University Hall–like four stories; a Campus Center–like block) | Edges: frame the campus without blocking any zone sightline (corners only) |
+| **Harborwalk** | south-east water edge: animated water, granite-block edge, boardwalk, benches, lamps | Edge + "Overlook": a calm place, and a reason to explore |
+
+**Rules:** nothing new on the four zone axes (|x| or |z| < 18 outside the plaza) so every zone keeps its sightline to
+the monument; every solid prop has a collider and keeps the waypoint graph clear (unit tests); everything new is
+static-batched or instanced (budget: ≤ +3 draw calls: blue glow material, water, beam); lettering and beacon are
+under the bloom threshold where readability matters (letter faces) and above it where glow is the point (lantern).
+
 ## 6. Camera & comfort (11D)
 
 **As built (11D):** Z/X zoom (exponential, 2.2–16 m) + wheel, T/G tilt (−30°…60°, eased like Q/R), three views

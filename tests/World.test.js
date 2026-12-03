@@ -77,15 +77,21 @@ test('all colliders stay on the platform (± bounds walls)', () => {
   world.dispose()
 })
 
-test('integration: the player can walk the floor paths from the spawn to every zone', () => {
+test('integration: the player can walk the floor paths from the spawn to every zone', async () => {
+  // Phase 11E: the plaza (monument, letters, benches) is walked around, so follow the game's own waypoint routes.
+  const { NavGraph, obstaclesFrom } = await import('../src/navigation/pathfinding.js')
+  const { NAV_EDGES, NAV_NODES } = await import('../src/navigation/campusNav.js')
   const { collision, world } = build()
+  const graph = new NavGraph(NAV_NODES, NAV_EDGES, obstaclesFrom(collision.colliders))
   const s = world.anchors.spots.spawn
   const destinations = { compute: [-24, 0], security: [24, 0], identity: [0, -24], gateway: [0, 44] }
   for (const [name, target] of Object.entries(destinations)) {
-    // Route around the cloud core: first to the plaza ring, then along the path strip.
-    const viaRing = walkTo(collision, [s.x, s.z], [target[0] === 0 ? 3 : Math.sign(target[0]) * 12, target[1] === 0 ? 3 : Math.sign(target[1]) * 12])
-    const c = walkTo(collision, [viaRing.position.x, viaRing.position.z], target)
-    assert.ok(Math.hypot(c.position.x - target[0], c.position.z - target[1]) < 1, `${name}: stuck at ${c.position.x.toFixed(1)}, ${c.position.z.toFixed(1)}`)
+    let at = [s.x, s.z]
+    for (const p of graph.route(at, target).points.slice(1)) {
+      const c = walkTo(collision, at, p)
+      at = [c.position.x, c.position.z]
+    }
+    assert.ok(Math.hypot(at[0] - target[0], at[1] - target[1]) < 1, `${name}: stuck at ${at[0].toFixed(1)}, ${at[1].toFixed(1)}`)
   }
   world.dispose()
 })

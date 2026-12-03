@@ -220,6 +220,19 @@ under a starry night sky with horizon fog. North is −Z.
 - **Lighting mood:** cool moonlight with soft shadows that follow the player, soft image-based ambient,
   colored landmark lights, neon that "breathes", gentle bloom.
 
+### 6.1 UMass Boston campus interpretation (Phase 11E)
+The hub is now **UMass Boston Plaza** — a stylized interpretation, not a replica (DESIGN_SYSTEM §5b):
+- **The Beacon** at the center: a three-tier blue pedestal, four blue fins leaning in to a glowing lantern
+  (9.6 m), and the floating cloud with its rings crowning it (11.9 m) — the campus landmark, visible from every
+  zone entrance and in the overview.
+- **UMASS BOSTON** standing LED-pixel letters (15 m long, 1.5 m tall) facing the spawn point (user-approved
+  exception to the no-real-brands rule; no seal or logo; check the university's guidelines before any public release).
+- **Plaza:** paving disc, round benches around four trees, benches facing the Beacon, lamp posts on every path,
+  four "Gathering Grove" lawns between the paths.
+- **Campus:** academic buildings in three corners (brick base, blue-glass curtain walls, lit floors) and the
+  **Harborwalk** in the south-east: water, granite quay, boardwalk, benches, lamps and the Overlook pier
+  (a Navigate destination with its own sign).
+
 ## 7. Educational content
 
 - **Info terminals:** 16 total (4 per area, incl. the hub). Each has a title, a 2–4 sentence explanation, a

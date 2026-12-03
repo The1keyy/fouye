@@ -337,6 +337,13 @@ The player's input is disabled and the simulation keeps running so the effect of
 - `visuals/VaultDoorFX.js` (11D fix): the latest access decision wins — a grant clears a running denial (padlock,
   shake), a denial while the door is open starts closing it at once, so a door never shows mixed signals.
 
+### 5.2c Campus identity (Phase 11E)
+- `world/props/beaconMonument.js` (Beacon + the floating cloud; anchors `cloudCore`, `beacon`),
+  `world/props/pixelLetters.js` (5×7 glyph runs → merged boxes; unit tested), `world/props/campusLandscape.js`
+  (plaza paving, seating, groves, lamps, `tree()`), `world/props/campusBuildings.js` (corner buildings, Harborwalk
+  with the water shader). All built through WorldKit (static batch + colliders); the water is the only extra mesh;
+  new `glowBeacon` material (ZONE_COLORS.beacon). Hub ring waypoints sit at r = 12 (diagonals ±9) around the plaza.
+
 ### 5.3 Collision, gravity and jumping (custom, no physics engine)
 - **Colliders:** static AABBs in `CollisionWorld` (`addBox`, `addFromObject` with optional `shrink`,
   `remove`, `removeByTag`). Rotating/round props get a conservative box (e.g. the spinning test cube
@@ -654,6 +661,8 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Texture atlas + text rendered to a canvas texture (mipmaps, anisotropy), merged quads | Campus signage | `visuals/SignRenderer.js` (48 sign faces → 1 draw call) |
 | Spherical-coordinate camera with exponential zoom, eased rates and goal transitions; multi-ray collision lift | Camera | `player/ThirdPersonCamera.js`, `player/cameraPlacement.js`, `player/CameraModes.js` |
 | World-to-screen projection for HUD labels (overview districts, "You") with overlap-free layout | Overview | `ui/CameraHud.js`, `ui/labelLayout.js` |
+| Procedural water (wave field + glints in a fragment shader, with three's fog chunks) | Harborwalk | `world/props/campusBuildings.js` (`waterMaterial`) |
+| Geometry by transforming primitives (tilt + turn baked into vertices) and pixel-font meshes | Beacon monument, UMASS BOSTON letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
 | Graph search (A*) on a waypoint graph + segment–AABB slab tests for line of sight | Navigation | `navigation/pathfinding.js` |
 | Spatial (3D) audio | Positional audio | — |
 

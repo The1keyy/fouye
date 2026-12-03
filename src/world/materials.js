@@ -9,7 +9,8 @@ export const ZONE_COLORS = {
   security: 0xff4a3d, // red-orange
   identity: 0xb26bff, // purple
   gateway: 0xffc24a, // amber
-  neutral: 0xd8e6ff // cool white
+  neutral: 0xd8e6ff, // cool white
+  beacon: 0x2f7bff // campus blue (Phase 11E Beacon monument; FOUYE's own blue, not an official brand color)
 }
 
 /** Surface palette for vertex-colored structure (sRGB). */
@@ -23,7 +24,9 @@ export const PALETTE = {
   metalDark: 0x2a2f3a,
   metal: 0x5a6378,
   rack: 0x2a3247,
-  glass: 0x7fa6d9
+  glass: 0x7fa6d9,
+  beaconBlue: 0x1f56c4, // monument fins and lantern crown (Phase 11E)
+  beaconDeep: 0x173b7d // monument pedestal
 }
 
 /**

@@ -37,3 +37,16 @@ Kept in the repository because the test scratch folder is temporary. One folder 
 | `10-settings-two-columns.jpg` | Settings regrouped (Camera / Navigation · Mouse / Graphics), fits without scrolling |
 | `11-controls-guide.jpg` | Controls guide with Z/X, T/G, V and N (coming soon) |
 | `12-stuck-hint.jpg` | "Stuck?" hint after pushing against a wall |
+
+## phase-11e — UMass Boston campus identity
+
+| File | Shows |
+|---|---|
+| `00-contact-sheet.jpg` | 12 of the views below on one sheet |
+| `01-spawn-beacon-and-letters.jpg` | From the spawn: the Beacon monument and the UMASS BOSTON letters, hub kiosks framing them |
+| `02-overview-campus.jpg` | V overview: plaza disc, groves, academic buildings, Harborwalk |
+| `03`–`06` | The Beacon seen looking back toward the hub from the Compute, Security, Identity and Gateway entrances |
+| `07-letters-25m.jpg` | UMASS BOSTON from 25 m |
+| `08-plaza-bench.jpg`, `09-gathering-grove.jpg` | Plaza seating and a Gathering Grove lawn |
+| `10-academic-hall-sw.jpg`, `11-campus-center-ne.jpg` | Corner academic buildings (brick base, blue-glass curtain wall, lit floors) |
+| `12-harborwalk.jpg`, `13-overlook-pier.jpg` | The Harborwalk (water, quay, boardwalk, benches, lamps) and the Overlook pier |

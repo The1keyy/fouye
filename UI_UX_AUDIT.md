@@ -151,3 +151,12 @@ explained feedback in both consoles; explanations in plain language; recognition
 | C4 no overview | ✅ fixed (map in 11F) | V overview with district labels, "You" marker, destination marker and chevrons |
 | C5 crossing the campus | ✅ improved | snappier movement (0.18 s to sprint speed), navigation guidance (11C), Return to Central Hub in the pause menu |
 | F-11D-1 (new) vault door mixed signals | ✅ fixed | Found while investigating a 1-in-4 regression mismatch: a granted retry within 1.3 s of a denial showed a green ring + opening door **under the red padlock**; a denial while the door was open left it open. Now the latest decision wins (unit tests + t9doors 4/4 runs, 0 mismatches) |
+
+## 10. Status after Phase 11E (campus identity)
+
+| Finding | Status | How |
+|---|---|---|
+| Landmark (Lynch) at the hub | ✅ built | The Beacon (lantern 9.6 m, cloud 11.9 m) visible looking back toward the hub from all four zone entrances (128–223 px tall) |
+| Hub identity | ✅ built | UMASS BOSTON letters 41 px tall at 25 m (768-px screen), readable from the spawn (kiosks moved out to frame it) |
+| N1 orientation | ◐ improved | landmark + overview district labels; the full map stays in 11F |
+| Exploration incentive | ✅ new | Harborwalk + Overlook pier as a Navigate destination with its own sign |

@@ -11,38 +11,6 @@ import { glowKey, PALETTE, ZONE_COLORS } from '../materials.js'
  * (rings, gate field, door rings) are separate meshes with an update function.
  */
 
-/** The hub's "cloud core": pedestal, three rotating rings, a floating glowing cloud. */
-export function cloudCore (kit, { x = 0, z = 0 } = {}) {
-  kit.cylinder({ x, z, r: 2.2, rTop: 1.8, h: 0.9, sides: 8, color: PALETTE.panel })
-  kit.cylinder({ x, z, y: 0.9, r: 1.5, rTop: 1.2, h: 0.5, sides: 8, color: PALETTE.panelLight, key: 'metal' })
-  kit.batch.add(glowKey('hub'), new CylinderGeometry(1.85, 1.85, 0.06, 8), null, [x, 0.92, z], [0, Math.PI / 8, 0])
-
-  const group = new Group()
-  group.position.set(x, 4.2, z)
-  const ringMaterial = kit.materials.glowHub
-  const rings = [2.4, 1.9, 1.45].map((r, i) => {
-    const ring = new Mesh(new TorusGeometry(r, 0.07 + i * 0.01, 6, 48), i === 1 ? kit.materials.glowCompute : ringMaterial)
-    ring.rotation.set(Math.PI / 2 + i * 0.5, i * 0.7, 0)
-    group.add(ring)
-    return ring
-  })
-  // The floating cloud: four puffs merged into ONE mesh (one draw call; they only move together).
-  const puffs = [[-0.55, -0.1, 0.55], [0, 0.18, 0.75], [0.6, -0.08, 0.5], [0, -0.3, 0.6]]
-    .map(([cx, cy, r]) => bake(new IcosahedronGeometry(r, 1), null, [cx, cy, 0], [0, 0, 0], [1, 0.85, 0.85]))
-  const cloud = new Mesh(mergeGeometries(puffs), kit.materials.glowNeutral)
-  puffs.forEach((g) => g.dispose())
-  group.add(cloud)
-  kit.addObject(group, (dt, elapsed) => {
-    rings[0].rotation.z += dt * 0.35
-    rings[1].rotation.x += dt * 0.5
-    rings[2].rotation.y += dt * 0.8
-    cloud.position.y = Math.sin(elapsed * 0.9) * 0.15
-    cloud.rotation.y = elapsed * 0.25
-  })
-  kit.light(x, 4.2, z, ZONE_COLORS.hub, undefined, 22)
-  kit.anchors.nodes.cloudCore = { x, y: 4.2, z }
-}
-
 /** Load balancer: a tall hexagonal tower with glowing bands and a beacon. */
 export function loadBalancer (kit, { x, z }) {
   kit.cylinder({ x, z, r: 1.6, rTop: 1.3, h: 6.5, sides: 6, color: PALETTE.panel })

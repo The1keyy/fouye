@@ -9,6 +9,7 @@ import { buildHub } from './zones/HubZone.js'
 import { buildIdentity } from './zones/IdentityZone.js'
 import { buildSecurity } from './zones/SecurityZone.js'
 import { buildSignMounts } from './props/signMounts.js'
+import { campusBuildings } from './props/campusBuildings.js'
 import { SIGNS } from '../content/signage.js'
 import { CABLE_Y, NETWORK_LINKS, NETWORK_NODES } from './network/campusNetwork.js'
 
@@ -52,6 +53,7 @@ export class World {
     buildCompute(kit)
     buildSecurity(kit)
     buildIdentity(kit)
+    campusBuildings(kit) // Phase 11E: academic buildings in the corners + the Harborwalk
     buildSignMounts(kit, SIGNS) // Phase 11C: posts, kiosks, gantries (the text is drawn by visuals/SignRenderer)
     this.network = this._buildNetwork(kit)
     this._buildBounds(kit)

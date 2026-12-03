@@ -1,8 +1,23 @@
-import { cloudCore, gatewayArch } from '../props/infrastructure.js'
+import { BoxGeometry } from 'three'
+import { gatewayArch } from '../props/infrastructure.js'
+import { beaconMonument } from '../props/beaconMonument.js'
+import { pixelLetters } from '../props/pixelLetters.js'
+import { plazaLandscape } from '../props/campusLandscape.js'
+import { PALETTE } from '../materials.js'
 
-/** Hub (center): spawn plaza, the cloud core landmark, paths to every zone, the Internet Gateway (south). */
+/**
+ * Hub (center) = UMass Boston Plaza (Phase 11E): the Beacon monument with the floating cloud, the UMASS BOSTON
+ * letters facing the spawn, paths to every zone, the Internet Gateway (south).
+ */
 export function buildHub (kit) {
-  cloudCore(kit, { x: 0, z: 0 })
+  plazaLandscape(kit) // paving, seating, groves, lamps (Phase 11E.3)
+  beaconMonument(kit, { x: 0, z: 0 })
+  // Standing letters on a low plinth between the monument and the spawn point (read from the spawn and the
+  // gateway path). The info terminals in front of it keep their places.
+  kit.block({ x: 0, z: 5.4, w: 16.2, h: 0.85, d: 0.9, color: PALETTE.beaconDeep })
+  kit.batch.add('glowBeacon', new BoxGeometry(16.25, 0.05, 0.95), null, [0, 0.83, 5.4])
+  const { height } = pixelLetters(kit, 'UMASS BOSTON', { x: 0, z: 5.4, y: 0.85, cell: 0.22, depth: 0.32 })
+  kit.solid(-7.7, 0.85, 5.24, 7.7, 0.85 + height, 5.56)
   // Plaza ring and paths (floor light strips in each destination's color).
   const n = 16
   for (let i = 0; i < n; i++) {

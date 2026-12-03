@@ -42,8 +42,8 @@ export function zoneAt (x, z, current = null) {
  */
 export const NAV_NODES = {
   // Hub ring (r = 12, outside the planters and terminals) and the spawn.
-  hubS: [0, 12], hubSW: [-8.5, 8.5], hubW: [-12, 0], hubNW: [-8.5, -8.5],
-  hubN: [0, -12], hubNE: [8.5, -8.5], hubE: [12, 0], hubSE: [8.5, 8.5],
+  hubS: [0, 12], hubSW: [-9, 9], hubW: [-12, 0], hubNW: [-9, -9],
+  hubN: [0, -12], hubNE: [9, -9], hubE: [12, 0], hubSE: [9, 9],
   spawn: [0, 18],
   // Gateway path (south).
   gate1: [0, 26], gate2: [0, 36], gateway: [0, 42.6],
@@ -72,8 +72,7 @@ export const NAV_EDGES = [
 ]
 
 /**
- * Reserved for Phase 11E (UMass Boston Beacon plaza at the hub): the monument's footprint and the ring
- * players will walk around. Navigation already treats the plaza as the hub destination, so 11E only
- * swaps the scenery; these numbers are the contract with that milestone.
+ * UMass Boston Plaza (built in Phase 11E): the Beacon monument's footprint and the walking ring around it.
+ * Navigation treats the plaza as the hub destination (arrive anywhere on the ring).
  */
-export const PLAZA_ANCHOR = { x: 0, z: 0, monumentRadius: 2.4, ringRadius: 12, approach: 'hubS' }
+export const PLAZA_ANCHOR = { x: 0, z: 0, monumentRadius: 4.4, ringRadius: 12, approach: 'hubS' }

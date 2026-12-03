@@ -22,7 +22,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11B | Professional interface redesign | approved, in progress |
 | 11C | Navigation, signage and wayfinding | done (committed `3f70ec1`) |
 | 11D | Camera zoom, tilt, presets, overview, movement, comfort (keys Z/X/T/G/V approved) | done |
-| 11E | UMass Boston campus interpretation: Beacon-inspired blue monument with the floating cloud, circular plaza, landscape | planned |
+| 11E | UMass Boston campus identity: Beacon monument with the floating cloud, plaza, architecture, waterfront | done |
 | 11F | Minimap + full campus map (key N approved), onboarding, accessibility | planned |
 | 11G | Usability testing and visual polish | planned |
 | 10 | Challenge Mode, 3 levels | ⏸ deferred |
@@ -410,27 +410,25 @@ conflicts with menus or text fields (gameplay input is off while a panel is open
   repeated transitions (no leaks), full regression, screenshots of Close / Standard / Wide / Overview
   - **AC:** draw calls ≤ 150 everywhere, 60 FPS, 0 console warnings, all checks pass
 
-### Phase 11E — UMass Boston campus interpretation: Beacon monument, plaza and landscape
-User requirements (2026-12-02): the hub becomes a **recognizable, futuristic interpretation of the UMass Boston
-campus** — not an exact reconstruction. References (inspiration for modern academic buildings, glass facades,
-brick, blue signage, landscaped walkways, open plazas, waterfront): UMass Boston Quad
-(https://www.umb.edu/campus-life/quad/), University Hall (https://www.umb.edu/campus-planning/projects/university-hall/),
-Harborwalk (https://www.umb.edu/campus-planning/projects/harborwalk/), campus architecture and landscaping
-(https://blogs.umb.edu/projectbeacon/). **User-approved exception** to the "no real brands" rule: large,
-clearly readable **UMass Boston** lettering on the monument (if the game is ever published publicly, check the
-university's name/logo guidelines; no official seal or logo is copied).
-- [ ] **11E.1 Design brief** from the references (read when 11E starts): silhouettes, proportions, materials,
-  palette; how the monument reads from every zone
-- [ ] **11E.2 Beacon-inspired monument** at the hub center: modern **blue architectural pedestal**, a **glowing blue
-  Beacon-inspired sculpture**, **the existing floating cloud kept** above/within the sculpture (its rings and
-  network anchor `cloudCore` preserved), **large readable "UMass Boston" lettering**, subtle animated lighting
-- [ ] **11E.3 Circular campus plaza:** paving rings, seating, trees, greenery, landscaped planters; clearly marked
-  pathways to every infrastructure zone (with 11C signs: arrows + functional descriptions)
-- [ ] **11E.4 Campus landscape:** academic-building massing with glass/brick hints at the edges, lawns, tree
-  groves, a Harborwalk-like waterfront edge (cheap shader), consistent with the night palette
-  - **AC (11E):** the monument is visible and recognizable from each zone's entrance and helps the player find
-    the hub; lettering legible at 25 m; hub ≤ 150 draw calls (static batching / instancing); 60 FPS at 1080p;
-    all infrastructure anchors, colliders, network links and gameplay unchanged (t4…t9 regressions pass)
+### Phase 11E — UMass Boston campus identity and environmental redesign (approved 2026-12-03)
+Brief (2026-12-02/03): a prominent, stylized UMass Boston-inspired central plaza — **not a replica** — with a
+blue Beacon-inspired monument that integrates the floating cloud, large readable **UMass Boston** lettering
+(user-approved exception; no official seal or logo copied; check the university's name guidelines before any
+public release), modern academic-style architecture, landscaped walkways, trees, benches, planters, a
+waterfront edge, all in the futuristic night palette. Preserve every anchor, terminal, collider, route,
+sign and simulation; keep 11C navigation accurate.
+- [x] **11E.1 Design brief + layout** from the references (Quad, University Hall, Harborwalk; the Project
+  Beacon blog returns HTTP 410): forms, materials, palette, plaza zoning, sightlines from each zone (DESIGN_SYSTEM §5b)
+- [x] **11E.2 Beacon monument:** tiered blue pedestal, Beacon sculpture (fins + lantern + slow sweeping beam),
+  the floating cloud and its rings crowning it, standing **UMASS BOSTON** letters facing the spawn
+  - **AC:** letters legible at 25 m; visible from every zone entrance; network/menu anchors intact
+- [x] **11E.3 Plaza:** paving rings, ring benches around trees, benches facing the monument, groves, lawns,
+  lamps, marked walkways; signage + navigation updated (plaza kiosk, plaza anchor)
+  - **AC:** all nav tests (waypoints/edges clear) pass; no prop blocks a route or a terminal
+- [x] **11E.4 Campus architecture + waterfront:** academic buildings (brick base, glass curtain wall, light bands)
+  in the corners, a Harborwalk-like waterfront (water shader, granite edge, boardwalk, benches, lamps)
+- [x] **11E.5 Acceptance + performance + regression:** monument visibility from each entrance (projection +
+  screenshots), legibility, navigation walks, perf vs 11D (≤ 150 calls, 60 FPS), full regression, docs, screenshots
 
 ### Phase 11F — Minimap, onboarding and accessibility
 - [ ] **11F.1 Minimap** (top right, 2D canvas from layout data: zones, paths, buildings, edges; player arrow,

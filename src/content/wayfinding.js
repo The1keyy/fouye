@@ -44,6 +44,7 @@ export const FUNCTIONS = {
 export const DESTINATIONS = [
   { id: 'hub', zone: 'hub', name: 'Central Hub', icon: 'hub', purpose: ZONES.hub.purpose, target: [0, 0], radius: 12.5, exits: ['hubS', 'hubSW', 'hubW', 'hubNW', 'hubN', 'hubNE', 'hubE', 'hubSE'] },
   { id: 'gateway', zone: 'gateway', name: 'Internet Gateway', icon: 'gateway', purpose: FUNCTIONS.gateway, target: [0, 43.2], radius: 1.2 },
+  { id: 'harborwalk', zone: 'gateway', name: 'Harborwalk', icon: 'wave', purpose: 'Waterfront walk and the Overlook pier', target: [42, 31.6], radius: 2 }, // Phase 11E
   { id: 'compute', zone: 'compute', name: 'Compute Zone', icon: 'compute', purpose: ZONES.compute.purpose, target: [-23.5, 0], radius: 3.5 },
   { id: 'loadBalancer', zone: 'compute', name: 'Load Balancer', icon: 'loadBalancer', purpose: FUNCTIONS.loadBalancer, target: [-25, 0], radius: 1 },
   { id: 'webServers', zone: 'compute', name: 'Web Servers', icon: 'server', purpose: FUNCTIONS.server, target: [-36.6, 0.8], radius: 2.4 },

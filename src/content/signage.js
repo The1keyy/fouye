@@ -31,13 +31,13 @@ const DIR_ROWS = [
 export const SIGNS = [
   // ---- Hub: directory + future plaza (facing south, toward the spawn point), path signs at each exit ----
   {
-    id: 'hub-directory', mount: 'kiosk', at: [-5.8, 2.05, 14], yaw: 0, size: [3.4, 3.1],
+    id: 'hub-directory', mount: 'kiosk', at: [-7.6, 2.05, 14], yaw: 0, size: [3.4, 3.1],
     front: { zone: 'hub', icon: 'hub', title: ZONES.hub.name, badge: 'You are here', rows: DIR_ROWS, interactive: true },
     back: { zone: 'hub', icon: 'hub', title: ZONES.hub.name, badge: 'You are here', rows: DIR_ROWS, interactive: true }
   },
   {
-    id: 'hub-plaza', mount: 'kiosk', at: [5.8, 2.35, 14], yaw: 0, size: [3.6, 1.6],
-    front: face('hub', 'plaza', 'Future UMass Boston Plaza', 'Beacon monument · coming soon'),
+    id: 'hub-plaza', mount: 'kiosk', at: [7.6, 2.35, 14], yaw: 0, size: [3.6, 1.6],
+    front: face('hub', 'plaza', 'UMass Boston Plaza', 'The Beacon · campus center'),
     back: face('hub', 'hub', ZONES.hub.name, 'You are here')
   },
   // Exit signs: eye-level beside each path. Front (read leaving the hub): the zone ahead. Back (read on the
@@ -87,6 +87,9 @@ export const SIGNS = [
     back: face('security', 'firewall', 'Firewall', 'Only allowed traffic gets this far')
   },
   { id: 'plate-app', mount: 'none', at: [42.85, 3.75, 0], yaw: -Math.PI / 2, size: [3.2, 0.8], front: face('security', 'app', 'Protected App', FUNCTIONS.app) },
+
+  // ---- Campus (Phase 11E) ----
+  { id: 'sign-harborwalk', mount: 'posts', at: [24.6, 1.6, 30.2], yaw: -Math.PI / 2, size: [3.4, 0.8], front: face('beacon', 'wave', 'Harborwalk', 'Waterfront walk · the Overlook pier') },
 
   // ---- Identity zone ----
   { id: 'plate-iam', mount: 'none', at: [0, 2.33, -40.1], yaw: 0, size: [3, 0.75], ...both(face('identity', 'iam', 'IAM Terminal', FUNCTIONS.iam)) },

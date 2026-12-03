@@ -7,7 +7,7 @@ const faces = signFaces(SIGNS)
 
 test('every sign the brief asks for exists, with a name and a function line on each face', () => {
   const titles = new Set(faces.flatMap((f) => [f.content.title, ...(f.content.rows ?? []).map((r) => r.title)]))
-  for (const name of ['Central Hub', 'Future UMass Boston Plaza', 'Compute Zone', 'Security Zone', 'Identity Zone', 'Internet Gateway',
+  for (const name of ['Central Hub', 'UMass Boston Plaza', 'Compute Zone', 'Security Zone', 'Identity Zone', 'Internet Gateway',
     'Web Servers', 'Load Balancer', 'Database Area', 'Public Subnet', 'Private Subnet', 'Firewall', 'IAM Terminal', 'Object Storage']) {
     assert.ok(titles.has(name), `missing sign: ${name}`)
   }
