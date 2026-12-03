@@ -1,4 +1,5 @@
 import { ZONE_NAMES } from '../content/zones.js'
+import { FUNCTIONS } from '../content/wayfinding.js'
 import { Interactable } from './Interactable.js'
 
 /** Terminal geometry (matches WorldKit.terminal): pedestal radius, screen height. */
@@ -29,6 +30,7 @@ export function createTerminalInteractables (anchors, content = {}) {
       focus: { x: a.position.x + fx * 0.05, y: TERMINAL.screenY, z: a.position.z + fz * 0.05 },
       front: { x: fx, z: fz, minDot: 0 },
       verbs: { interact: 'Read terminal', inspect: true },
+      purpose: `Info terminal · ${FUNCTIONS.terminal}`,
       inspectInfo: {
         title,
         subtitle: `Info terminal · ${ZONE_NAMES[a.zone] ?? a.zone}`,

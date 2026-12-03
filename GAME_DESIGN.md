@@ -348,10 +348,27 @@ footstep sounds (11.6), naming the dog.
   movement + global verbs, toggles light up). On demand: info card (D), network view legend (A). Objectives panel (hold `Tab`; always-on summary in Challenge Mode),
   timer and metrics (uptime %, blocked %), discovery counter (Free Roam), subtle crosshair, and
   toast notifications.
+- **Status area (top right, 11C):** "You are here: <zone>", "Going to: <destination> · 34 m" while guided, and the
+  concepts counter, in one card; the info card (D) stacks below it. A **zone banner** (top center, ~2.6 s) names each
+  district and its purpose when you enter it.
 - **Panels:** Info Terminal, Inspect card (`W`), Resource info card (`D`), Security Console
-  (`S`: Firewall + IAM tabs), Results screen, Pause, **Controls guide**, Settings (volume, mouse look
-  on/off, mouse sensitivity, invert Y, keyboard camera speed, graphics quality Low/Medium/High),
-  Glossary.
+  (`S`: Firewall + IAM tabs), Results screen, Pause, **Navigate** (11C: Back to Central Hub, Stop guidance, 12
+  destinations by zone with pictogram + function), **Controls guide**, Settings (volume, mouse look
+  on/off, mouse sensitivity, invert Y, keyboard camera speed, graphics quality Low/Medium/High,
+  **Navigation help Full / Minimal / Off**), Glossary.
+
+### 10.1 Navigation and wayfinding (Phase 11C)
+- **Signage** (environment, always on): hub directory and future UMass Boston Plaza kiosks facing the spawn point,
+  eye-level exit signs on every hub path (front: the zone ahead + arrow; back: "Central Hub · You are here" + where the
+  other zones are), district gantries over each entrance, the gateway arch, and nameplates on every machine (name +
+  one-line function). Permanent dim floor chevrons on the four hub paths point toward each district.
+- **Guidance** to a destination chosen in Navigate (pause menu, or `E` at a hub directory) or suggested by the
+  first-steps checklist: floor chevrons along a route that bends around buildings (waypoint graph + A*), a light
+  beacon over the target, a screen marker with the walking distance that sticks to the screen edge with an arrow when
+  the target is out of view, and an "Arrived" confirmation. Arriving at a machine always puts it within reach.
+- **Navigation help** (Settings, default Full): Full = all guidance + next-step suggestions + hints; Minimal = marker
+  and beacon only; Off = signs only. No new keys: Navigate lives in the pause menu and at the directories; the full
+  campus map stays on `N` (11F).
 - **Style:** dark glassmorphism panels, monospace accents, and the zone accent color for highlights.
 
 ## 11. Scope tiers

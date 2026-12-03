@@ -293,3 +293,36 @@
 .terminal-status { display: flex; align-items: center; gap: var(--fy-space-2); font-family: var(--fy-font-sans); }
 .terminal-status__text { color: var(--fy-text-muted); font-size: var(--fy-text-sm); }
 .panel__footer { align-items: center; }
+
+/* ---- Navigate panel (Phase 11C): destinations grouped by zone ---- */
+.nav-picker { display: grid; gap: var(--fy-space-4); }
+.nav-picker__top { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--fy-space-3); }
+.nav-picker__top .nav-dest { flex: 1 1 18rem; }
+.nav-picker__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: var(--fy-space-3) var(--fy-space-4); }
+.nav-picker__zone[data-zone='compute'] { grid-row: span 2; } /* the tallest list: security + gateway stack beside it */
+.nav-picker__zone { display: grid; align-content: start; gap: var(--fy-space-2); }
+.nav-picker__zone-title { display: flex; align-items: center; gap: var(--fy-space-1); margin: 0; color: var(--zone-color, var(--fy-text-muted)); }
+.nav-picker__off { margin: 0; color: var(--fy-text); }
+.nav-dest {
+  display: flex;
+  align-items: center;
+  gap: var(--fy-space-3);
+  min-height: 48px;
+  padding: 6px var(--fy-space-3);
+  text-align: left;
+  color: var(--fy-text);
+  background: var(--fy-surface-3);
+  border: 1px solid var(--fy-border-strong);
+  border-left: 3px solid var(--zone-color, var(--fy-accent));
+  border-radius: var(--fy-radius-md);
+  cursor: pointer;
+  font: inherit;
+}
+.nav-dest:hover { background: rgba(62, 230, 255, 0.1); border-color: rgba(62, 230, 255, 0.6); border-left-color: var(--zone-color, var(--fy-accent)); }
+.nav-dest:focus-visible { outline: 2px solid var(--fy-accent); outline-offset: 2px; }
+.nav-dest.is-current { background: rgba(57, 245, 176, 0.1); }
+.nav-dest__icon { width: 1.6rem; height: 1.6rem; color: var(--zone-color, var(--fy-accent)); }
+.nav-dest__words { display: grid; gap: 2px; }
+.nav-dest__name { font: 700 var(--fy-text-md) / 1.25 var(--fy-font-sans); }
+.nav-dest__purpose { font-size: var(--fy-text-sm); color: var(--fy-text-muted); }
+@media (max-width: 1100px) { .nav-picker__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

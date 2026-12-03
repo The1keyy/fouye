@@ -28,6 +28,13 @@ import { FirewallGateFX } from './visuals/FirewallGateFX.js'
 import { IAMController } from './interaction/IAMController.js'
 import { NpcCrowd } from './visuals/NpcCrowd.js'
 import { VaultDoorFX } from './visuals/VaultDoorFX.js'
+import { SignRenderer } from './visuals/SignRenderer.js'
+import { SIGNS } from './content/signage.js'
+import { NavigationSystem } from './navigation/NavigationSystem.js'
+import { LocationHud } from './ui/LocationHud.js'
+import { createNavigatePanel } from './ui/panels/NavigatePanel.js'
+import { NavigationVisuals } from './visuals/NavigationVisuals.js'
+import { WaypointMarker } from './ui/WaypointMarker.js'
 import { PRINCIPALS } from './content/iam.js'
 import { applySettings, GameFlow } from './modes/GameFlow.js'
 
@@ -127,6 +134,11 @@ export class Game {
     config.player.spawn.z = spawn.z
 
     await onProgress(0.55, 'Waking up the engineer and Byte…')
+
+    // Campus signage (Phase 11C): every sign's text on one canvas atlas, one merged mesh, one draw call.
+    ctx.signs = this._own(new SignRenderer({
+      scene, signs: SIGNS, colors: ZONE_COLORS, anisotropy: Math.min(8, renderer.webgl.capabilities.getMaxAnisotropy())
+    }))
 
     // Network packets (Phase 7): one InstancedMesh riding the world's cable curves.
     ctx.packets = this._own(new PacketRenderer({ scene, curves: world.network.curves, config: config.network.packets }))
@@ -228,6 +240,28 @@ export class Game {
       infrastructure: ctx.infrastructure, firewall: ctx.firewall, bindings: config.input.bindings, config: config.network.overlay
     }), ORDER.world, gameplay)
 
+    // Navigation (Phase 11C): district tracking (zone banner + "You are here"), destinations chosen in the
+    // Navigate panel (pause menu, or E at a hub directory) or suggested by the first-steps checklist.
+    ctx.locationHud = this._register(new LocationHud({ hud: ctx.hud, events }), ORDER.world, gameplay)
+    const navPanel = { panel: null }
+    ctx.nav = this._register(new NavigationSystem({
+      events, player: player.controller, collision, terminals: world.anchors.terminals, progress: ctx.progress,
+      interaction, directories: SIGNS.filter((s) => s.front.interactive), openPicker: () => flow.ui.open(navPanel.panel),
+      getAssist: () => settings.get('navAssist') // Settings → Navigation help (Full / Minimal / Off)
+    }), ORDER.world, gameplay)
+    navPanel.panel = createNavigatePanel(flow.ui, {
+      nav: ctx.nav,
+      onChoose: (id) => { ctx.nav.setDestination(id); flow.returnToPlay() },
+      onStop: () => { ctx.nav.clearDestination(true); flow.returnToPlay() },
+      onSettings: () => flow.panels.settings && flow.ui.open(flow.panels.settings)
+    })
+    flow.setNavigatePanel(navPanel.panel)
+    // Guidance visuals: route + path chevrons and the destination beacon (3 draw calls), screen waypoint.
+    const getAssist = () => ctx.nav.getAssist()
+    const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    ctx.navVisuals = this._register(new NavigationVisuals({ scene, events, player: player.controller, colors: ZONE_COLORS, getAssist, reducedMotion }), ORDER.world, gameplay)
+    ctx.waypoint = this._register(new WaypointMarker({ hud: ctx.hud, events, camera, viewport: renderer.canvas, getAssist }), ORDER.camera + 1, gameplay)
+
     // CG CONCEPT: Shader warm-up (pre-compilation).
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
     // (a visible hitch). Compiling every material up front, while the loading screen is still showing,
@@ -301,6 +335,7 @@ function isDebugEnabled (flag) {
  * @property {ThirdPersonCamera} [cameraRig]
  * @property {Companion} [companion]
  * @property {World} [world]
+ * @property {SignRenderer} [signs]
  * @property {GameFlow} [flow]
  * @property {HUD} [hud]
  * @property {Settings} [settings]
@@ -313,6 +348,10 @@ function isDebugEnabled (flag) {
  * @property {FreeRoamMode} [freeRoam]
  * @property {FirewallController} [firewall]
  * @property {IAMController} [iam]
+ * @property {NavigationSystem} [nav]
+ * @property {LocationHud} [locationHud]
+ * @property {NavigationVisuals} [navVisuals]
+ * @property {WaypointMarker} [waypoint]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

@@ -1,5 +1,8 @@
 /* Shared components (Phase 11B, DESIGN_SYSTEM §4). Built by src/ui/components.js. */
 
+/* ---- Pictograms (ui/icons.js): stroke icons on a 24-unit grid, colored by currentColor ---- */
+.fy-icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
 /* ---- KeyCap: the only key-hint style ---- */
 .fy-key {
   display: inline-flex;

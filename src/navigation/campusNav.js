@@ -1,0 +1,79 @@
+/**
+ * Campus navigation data (Phase 11C): where each district is, and a waypoint graph that follows the
+ * walkable paths. Pure data + small pure functions (no three.js, no DOM), unit tested against the
+ * real world colliders (tests/navigation.test.js) so a route never cuts through a building.
+ *
+ * Coordinates are floor meters (x, z); the hub is at the origin, Compute west, Security east,
+ * Identity north (−z), the Internet Gateway south (+z). See world/zones/*.js.
+ */
+
+/**
+ * District regions, tested in order (first match wins). The hub is everything else: the plaza and the
+ * four paths leaving it. `pad` = hysteresis (m): once inside a district, the player must leave it by
+ * this much before the location changes, so walking along a border never flickers.
+ */
+export const ZONE_REGIONS = [
+  { zone: 'compute', test: (x, z, p) => x < -22 + p },
+  { zone: 'security', test: (x, z, p) => x > 22 - p },
+  { zone: 'identity', test: (x, z, p) => z < -22 + p },
+  { zone: 'gateway', test: (x, z, p) => z > 34 - p }
+]
+export const ZONE_PAD = 1.5
+
+/**
+ * District at a floor position.
+ * @param {number} x
+ * @param {number} z
+ * @param {string|null} [current] the player's current district (gets the hysteresis pad)
+ * @returns {'hub'|'compute'|'security'|'identity'|'gateway'}
+ */
+export function zoneAt (x, z, current = null) {
+  if (current && current !== 'hub') {
+    const own = ZONE_REGIONS.find((r) => r.zone === current)
+    if (own?.test(x, z, ZONE_PAD)) return current
+  }
+  for (const r of ZONE_REGIONS) if (r.test(x, z, 0)) return r.zone
+  return 'hub'
+}
+
+/**
+ * Waypoints on walkable ground (≥ 0.4 m from every collider). Routes run node to node along NAV_EDGES,
+ * then straight to the destination's target point.
+ */
+export const NAV_NODES = {
+  // Hub ring (r = 12, outside the planters and terminals) and the spawn.
+  hubS: [0, 12], hubSW: [-8.5, 8.5], hubW: [-12, 0], hubNW: [-8.5, -8.5],
+  hubN: [0, -12], hubNE: [8.5, -8.5], hubE: [12, 0], hubSE: [8.5, 8.5],
+  spawn: [0, 18],
+  // Gateway path (south).
+  gate1: [0, 26], gate2: [0, 36], gateway: [0, 42.6],
+  // Compute (west): entrance, around the load balancer, into the server aisle, through the subnet gap.
+  compEntry: [-22, 0], lbNorth: [-25, -3.4], lbSouth: [-25, 3.4], lbFront: [-24.2, 0],
+  storage: [-30.8, -8.2], aisleEast: [-33.2, 2.4], aisleMouth: [-37, 1.6], aisleWest: [-46.4, 0.4],
+  subnetGap: [-50, 0], dbArea: [-52.4, 0],
+  // Security (east): entrance, in front of the gate, through it, the protected app.
+  secEntry: [22, 0], gateFront: [27.4, 0], gateBack: [33, 0], appFront: [41.4, 0],
+  // Identity (north): entrance, the console, the vault plaza.
+  idEntry: [0, -22], iamFront: [0, -32], vaultWest: [-4.2, -45.6], vaultEast: [4.2, -45.6]
+}
+
+/** Two-way walkable connections (each one is checked against the colliders in the unit tests). */
+export const NAV_EDGES = [
+  ['hubS', 'hubSW'], ['hubSW', 'hubW'], ['hubW', 'hubNW'], ['hubNW', 'hubN'],
+  ['hubN', 'hubNE'], ['hubNE', 'hubE'], ['hubE', 'hubSE'], ['hubSE', 'hubS'],
+  ['spawn', 'hubS'], ['spawn', 'gate1'], ['gate1', 'gate2'], ['gate2', 'gateway'],
+  ['hubW', 'compEntry'], ['compEntry', 'lbFront'], ['compEntry', 'lbNorth'], ['compEntry', 'lbSouth'],
+  ['lbFront', 'lbNorth'], ['lbFront', 'lbSouth'],
+  ['lbNorth', 'storage'], ['lbSouth', 'aisleEast'], ['aisleEast', 'aisleMouth'], ['aisleMouth', 'aisleWest'],
+  ['aisleWest', 'subnetGap'], ['subnetGap', 'dbArea'],
+  ['hubE', 'secEntry'], ['secEntry', 'gateFront'], ['gateFront', 'gateBack'], ['gateBack', 'appFront'],
+  ['hubN', 'idEntry'], ['idEntry', 'iamFront'], ['iamFront', 'vaultWest'], ['iamFront', 'vaultEast'],
+  ['vaultWest', 'vaultEast']
+]
+
+/**
+ * Reserved for Phase 11E (UMass Boston Beacon plaza at the hub): the monument's footprint and the ring
+ * players will walk around. Navigation already treats the plaza as the hub destination, so 11E only
+ * swaps the scenery; these numbers are the contract with that milestone.
+ */
+export const PLAZA_ANCHOR = { x: 0, z: 0, monumentRadius: 2.4, ringRadius: 12, approach: 'hubS' }

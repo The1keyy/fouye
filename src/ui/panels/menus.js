@@ -25,6 +25,7 @@ export function createPauseMenu (actions) {
   const panel = new Panel({ id: 'pause-menu', title: 'Paused', subtitle: 'The campus is frozen until you resume.' })
   panel.onEscape = actions.onResume
   panel.addButton('Resume', actions.onResume, { primary: true, hint: 'Esc' })
+  panel.navigateButton = panel.addButton('Navigate', actions.onNavigate, { hint: 'Choose a destination' })
   panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
   panel.settingsButton = panel.addButton('Settings', actions.onSettings)
   panel.addButton('Glossary', actions.onGlossary, { hint: 'Cloud & security terms' })

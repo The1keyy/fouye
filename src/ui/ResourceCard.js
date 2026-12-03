@@ -14,7 +14,7 @@ const nf = new Intl.NumberFormat('en-US')
 export class ResourceCard {
   /**
    * @param {object} opts
-   * @param {HTMLElement} opts.parent the HUD element (so the card hides with the HUD)
+   * @param {HTMLElement} opts.parent the HUD status column (so the card hides with the HUD and stacks under the status card)
    * @param {Record<string, string[]>} opts.bindings
    */
   constructor ({ parent, bindings }) {

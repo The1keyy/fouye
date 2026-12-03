@@ -86,12 +86,12 @@ export class InteractionSystem {
     const next = pickTarget(this.interactables, _pos, _flat, this.target, this.config)
     if (next !== this.target) this._setTarget(next)
     this._syncPrompt()
-    // Near-miss hint (audit X1): something is close but not targetable — say what to do, ~5×/s.
+    // Near-miss (audit X1, Phase 11C): something is close but not usable from here — show what it is, what
+    // it does, its keys dimmed, and what to do ("Turn toward the …"). Checked ~5×/s; DOM only on change.
     this._hintTimer = (this._hintTimer ?? 0) - dt
     if (!this.target && this._hintTimer <= 0) {
       this._hintTimer = 0.2
-      const miss = nearMiss(this.interactables, _pos, _flat, this.config)
-      this.hud.setHint(miss ? hintText(miss) : null)
+      this._showNearMiss(nearMiss(this.interactables, _pos, _flat, this.config))
     }
 
     const t = this.target
@@ -150,23 +150,42 @@ export class InteractionSystem {
   _syncPrompt () {
     const t = this.target
     if (!t || t.revision === this._promptRevision) return
-    this.hud.showPrompt(PROMPT_ID, t.prompts(), { title: t.name })
+    this._missKey = null
+    this.hud.showPrompt(PROMPT_ID, t.prompts(), { title: t.name, purpose: t.purpose, status: t.status })
     this._promptRevision = t.revision
+  }
+
+  /** Near-miss preview in the same action bar (never a second prompt). @private */
+  _showNearMiss (miss) {
+    const key = miss ? `${miss.target.id}|${miss.reason}|${miss.target.revision}` : null
+    if (key === this._missKey) return
+    this._missKey = key
+    if (!miss) {
+      this.hud.setHint(null)
+      if (this.hud.prompts.has(PROMPT_ID)) this.hud.hidePrompt(PROMPT_ID)
+      return
+    }
+    const t = miss.target
+    this.hud.showPrompt(PROMPT_ID, t.prompts(), { title: t.name, purpose: t.purpose, status: t.status, available: false })
+    this.hud.setHint(hintText(miss))
   }
 
   /** @private */
   _hidePrompt () {
     this.hud.setHint?.(null)
+    this._missKey = null
     if (this._promptRevision === -1 && !this.hud.prompts.has(PROMPT_ID)) return
     this.hud.hidePrompt(PROMPT_ID)
     this._promptRevision = -1
   }
 }
 
-/** Plain-language near-miss hint for the action bar. */
+/**
+ * Plain-language reason why the object above isn't usable yet, and what to do about it. The action bar
+ * already names the object, so the hint only says what to change.
+ */
 function hintText ({ target, reason }) {
-  const what = target.kind === 'terminal' ? 'info terminal' : target.name
-  if (reason === 'front') return `Stand in front of the ${what}'s screen`
-  if (reason === 'face') return `Turn toward the ${what}`
-  return `Get closer to the ${what}`
+  if (reason === 'front') return target.kind === 'terminal' ? 'Stand in front of its screen to use it' : 'Stand in front of it to use it'
+  if (reason === 'face') return 'Turn toward it to use it'
+  return 'Step closer to use it'
 }

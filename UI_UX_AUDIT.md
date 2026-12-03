@@ -126,4 +126,17 @@ explained feedback in both consoles; explanations in plain language; recognition
 | A5 live regions | ✅ fixed | action bar announces on change; notifications use role=status/alert only |
 | A6 target size | ✅ fixed | chip ✕ 24 px; buttons ≥ 32 px |
 | A1 color-only meaning | ◐ partly | UI statuses now shape + word; world effects + color-vision-safe mode in 11F |
-| N1–N5, I1, I2, C1–C5, F1–F3, A2–A4 | ⏳ | 11C–11F as planned |
+| N1–N5, I1, I2, C1–C5, F1–F3, A2–A4 | ⏳ | 11C–11F as planned (see §8 for 11C) |
+
+## 8. Status after Phase 11C (navigation, signage, wayfinding)
+
+| Finding | Status | How |
+|---|---|---|
+| N1 orientation | ◐ partly | "You are here" in the status card + zone banner + hub directories ("You are here" + arrows); the full campus map (N) stays in 11F |
+| N2 blank signposts | ✅ fixed | 24 signs / 48 faces: pictogram + name + one-line function + computed arrows; titles ≥ 13 px at 15 m (1366×768) |
+| N3 color-only destinations | ✅ fixed | every sign, chevron, marker and list item carries a pictogram/shape and words; color only repeats the zone |
+| N4 "where" for first steps | ✅ fixed (guide in 11F) | objective guidance: the next step's place (nearest unread terminal, nearest machine, web servers) gets chevrons + marker + distance |
+| N5 zone feedback | ✅ fixed | zone banner (name + purpose, 2.6 s) on every district entry, hysteresis at borders |
+| I1 nameplates | ✅ fixed | nameplates with function lines on every machine; ActionBar shows name + live status + function |
+| I2 traffic split | ◐ partly | gateway/firewall/protected-app/subnet signs explain each part in place; the guided explanation stays in 11F |
+| X1 (11B) | ✅ extended | near-miss now previews the object (name, function, dimmed keys) and says what to change |

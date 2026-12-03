@@ -103,13 +103,23 @@ export class FreeRoamMode {
   _onState (to) {
     if (to === 'FREE_ROAM') this._renderSteps()
     else if (to === 'MENU') {
+      this._step = undefined // re-announce the step when play starts again
       this.overlay.setVisible(false)
       this.hud.setObjectives([])
     }
   }
 
+  /** The checklist's next step changed: navigation can lead to where it happens (Phase 11C). @private */
+  _announceStep () {
+    const next = this.firstStepsDone ? null : (FIRST_STEPS.find((s) => !this.progress.hasFlag(STEP_FLAG(s.id)))?.id ?? null)
+    if (next === this._step) return
+    this._step = next
+    this.events.emit('freeRoam:step', { id: next })
+  }
+
   /** @private */
   _renderSteps () {
+    this._announceStep()
     if (this.firstStepsDone && !(this._hideStepsTimer > 0)) return this.hud.setObjectives([])
     this.hud.setObjectives(FIRST_STEPS.map((s) => ({
       text: promptFor(this.bindings, s.action, s.text),

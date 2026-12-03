@@ -15,9 +15,7 @@ export function buildHub (kit) {
   kit.floorStrip({ x1: 0, z1: -11.5, x2: 0, z2: -24, zone: 'identity' })
   kit.floorStrip({ x1: 0, z1: 11.5, x2: 0, z2: 44, zone: 'gateway' })
   for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) kit.planter({ x, z })
-  kit.sign({ x: -13, z: 2.2, yaw: Math.PI / 2, zone: 'compute' })
-  kit.sign({ x: 13, z: -2.2, yaw: -Math.PI / 2, zone: 'security' })
-  kit.sign({ x: -2.2, z: -13, yaw: 0, zone: 'identity' })
+  // Direction signs: content/signage.js (Phase 11C) replaced the three blank pylons.
   kit.terminal({ id: 'hub-welcome', zone: 'hub', x: 3.5, z: 8, yaw: 0, title: 'Welcome to the Cloud Campus' })
   kit.terminal({ id: 'hub-cloud', zone: 'hub', x: -4.5, z: 6.5, yaw: 0.6, title: 'What is "the cloud"?' })
   kit.terminal({ id: 'hub-shared', zone: 'hub', x: -8.5, z: -3, yaw: Math.PI / 2, title: 'Shared responsibility' })

@@ -241,7 +241,9 @@ The player's input is disabled and the simulation keeps running so the effect of
 `interact:resourceInfo` ({ target }), `terminal:discovered` ({ id, count, total }), `infra:stateChanged`,
 `traffic:probe` ({ id }), `network:view` ({ visible }), `firewall:consoleOpened`, `firewall:wave`,
 `iam:accessGranted` / `iam:accessDenied` ({ principalId, action, doorId, resource, decision, text }), `iam:test`,
-`iam:policiesChanged`.
+`iam:policiesChanged`, `hud:activity` ({ kind, title, text, routine }, 11B), and in 11C `nav:zone` ({ zone, from, initial }),
+`nav:route` ({ id, name, zone, icon, target, radius, points, length, distance, source } | null), `nav:arrived`
+({ id, name, source }), `freeRoam:step` ({ id | null }).
 
 ## 5. Subsystem design notes
 
@@ -493,6 +495,32 @@ evaluate(principal, action, resource, policies)
   JS bundle arrives; `LoadingScreen` updates progress from `Game.init({ onProgress })` and fades out
   once the menu is open (or is removed so the fatal-error box can show).
 
+### 5.8b Wayfinding and navigation (Phase 11C)
+- **Signage:** `content/signage.js` lists every sign (position, facing, mount, front/back face: pictogram,
+  name, one-line function, optional arrow target). `world/props/signMounts.js` builds the physical part
+  (posts, kiosks, gantries) into the static batch with colliders (eye-level pylon panels and every overhead
+  panel are solid, so the camera never looks through a sign from behind); `visuals/signLayout.js` (pure, unit
+  tested) computes each face's quad, arrows, title size and the atlas packing (identical faces share one
+  rectangle; the scale shrinks 3 % at a time until everything fits one 2048² texture: currently 0.76 → titles ≈ 44 px
+  in the texture); `visuals/SignRenderer.js` paints every face into that canvas atlas and draws them all as one
+  merged mesh (1 draw call). Arrows are computed
+  from the sign's facing and the target (`arrowAngle`, snapped to 45°/90°), so they are always correct
+  for the reader. Pictograms come from `ui/icons.js` (SVG path data shared by canvas and HTML).
+- **Navigation (pure, unit tested):** `navigation/campusNav.js` (district regions + hysteresis, waypoint
+  graph on walkable ground, the 11E plaza anchor), `navigation/pathfinding.js` (collider-derived floor
+  obstacles, segment clearance, A*, `route()` that bends around buildings, `sampleAlong()` for chevrons).
+  Destinations and district/function texts live in `content/wayfinding.js`.
+- **Runtime:** `navigation/NavigationSystem.js` (gameplay only) tracks the district (`nav:zone`), holds the
+  destination (player choice or first-steps objective via `freeRoam:step`), recomputes the route every 0.4 s
+  (`nav:route`, walking distance; null at Minimal) and detects arrival (`nav:arrived` + routine confirmation). It
+  registers the hub directories as `directory` interactables (E → Navigate panel). The assistance level comes from
+  `settings.navAssist` (`getAssist`). Visual consumers listen to the events only: `visuals/NavigationVisuals.js`
+  (route chevrons, path chevrons, beacon: 3 draw calls), `ui/WaypointMarker.js` (screen marker / edge arrow),
+  `ui/LocationHud.js` (zone banner, "You are here", "Going to"), `ui/panels/NavigatePanel.js` (destination picker).
+- **HUD:** the top-right area is a flex column (`hud.status`): status card (location + route + discovery counter),
+  then the resource card. `Interactable.purpose` / `status` feed the ActionBar's function line and live badge;
+  near-misses preview the object with `available: false`.
+
 ### 5.9 Audio
 - `AudioManager` creates the `AudioContext` lazily and resumes it on the first user gesture (the
   menu click). It has three `GainNode` buses (master → music, sfx).
@@ -608,6 +636,8 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Shader warm-up (pre-compiling GLSL programs, `KHR_parallel_shader_compile`) | Boot | `Game.js` (`renderer.compileAsync` behind the loading screen) |
 | Scalable rendering quality (pixel ratio, shadow-map resolution and PCF radius, bloom on/off, particle count) | Settings | `core/Settings.js` (`QUALITY_PRESETS`), `modes/GameFlow.js` (`applySettings`), `world/Lighting.js` (`setShadowQuality`), `world/Environment.js` (`setDustCount`) |
 | Attract-mode camera on a circular orbit (parametric circle, `lookAt`) | Main menu | `modes/MenuMode.js` |
+| Texture atlas + text rendered to a canvas texture (mipmaps, anisotropy), merged quads | Campus signage | `visuals/SignRenderer.js` (48 sign faces → 1 draw call) |
+| Graph search (A*) on a waypoint graph + segment–AABB slab tests for line of sight | Navigation | `navigation/pathfinding.js` |
 | Spatial (3D) audio | Positional audio | — |
 
 ## 9. Conventions recap

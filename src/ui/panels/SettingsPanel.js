@@ -1,10 +1,10 @@
-import { QUALITY_PRESETS, SETTINGS_SCHEMA } from '../../core/Settings.js'
+import { NAV_ASSIST, QUALITY_PRESETS, SETTINGS_SCHEMA } from '../../core/Settings.js'
 import { el, Panel } from './Panel.js'
 
 /**
  * Settings panel built from SETTINGS_SCHEMA. Every change is applied and saved immediately
  * (no "Apply" button). Keyboard: ↑/↓ move between controls, ←/→ adjust sliders, Space toggles
- * checkboxes, Enter/Space opens the quality list.
+ * checkboxes, Enter/Space opens a list (graphics quality, navigation help).
  * @param {import('../UIManager.js').UIManager} ui
  * @param {import('../../core/Settings.js').Settings} settings
  */
@@ -42,15 +42,20 @@ export function createSettingsPanel (ui, settings) {
   checkbox('invertY')
   slider('cameraTurnSpeed', (v) => `${Math.round((v * 180) / Math.PI)}°/s`)
 
-  const select = document.createElement('select')
-  for (const [key, preset] of Object.entries(QUALITY_PRESETS)) {
-    const option = document.createElement('option')
-    option.value = key
-    option.textContent = preset.label
-    select.append(option)
+  const select = (key, options, format) => {
+    const input = document.createElement('select')
+    for (const [value, o] of Object.entries(options)) {
+      const option = document.createElement('option')
+      option.value = value
+      option.textContent = o.label
+      input.append(option)
+    }
+    input.addEventListener('change', () => settings.set(key, input.value))
+    addRow(key, input, format)
   }
-  select.addEventListener('change', () => settings.set('quality', select.value))
-  addRow('quality', select, (v) => (v === 'low' ? 'Fastest' : v === 'medium' ? 'Balanced' : 'Best'))
+  select('quality', QUALITY_PRESETS, (v) => (v === 'low' ? 'Fastest' : v === 'medium' ? 'Balanced' : 'Best'))
+  // Navigation help (Phase 11C): the value line says what the chosen level shows.
+  select('navAssist', NAV_ASSIST, (v) => NAV_ASSIST[v].summary)
 
   panel.addButton('Reset to defaults', () => { settings.reset(); refresh() }, { parent: panel.footer })
   panel.addButton('Back', () => ui.close(panel), { hint: 'Esc', parent: panel.footer })

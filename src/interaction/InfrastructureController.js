@@ -1,5 +1,6 @@
 import { GROUP_NAMES, INFRASTRUCTURE } from '../content/infrastructure.js'
 import { ZONE_NAMES } from '../content/zones.js'
+import { FUNCTIONS } from '../content/wayfinding.js'
 import { CloudInfrastructure, COMPONENTS, WEB_SERVERS } from '../simulation/infrastructure/CloudInfrastructure.js'
 import { SERVER_ROWS } from '../world/network/campusNetwork.js'
 import { ResourceCard } from '../ui/ResourceCard.js'
@@ -18,6 +19,9 @@ for (const [id, z] of Object.entries(SERVER_ROWS)) {
   SHAPES[id] = { x: -37.9, z, footprint: 0.55, range: 1.4, markerHeight: 2.9, focusY: 1.2, focusX: -41.5 }
 }
 const INTERACT_LABEL = { online: 'Power off', offline: 'Power on', failed: 'Restart' }
+/** Function line per component (content/wayfinding.js) and the action-bar badge per visual state. */
+const PURPOSE = { gateway: FUNCTIONS.gateway, loadBalancer: FUNCTIONS.loadBalancer, database: FUNCTIONS.database, storage: FUNCTIONS.storage }
+const BADGE = { serving: ['success', 'Online'], idle: ['warning', 'Idle'], offline: ['neutral', 'Off'], failed: ['danger', 'Failed'] }
 
 /**
  * Glue between the pure infrastructure model, its 3D visuals, the interaction system and the HUD:
@@ -46,7 +50,7 @@ export class InfrastructureController {
     this.config = config
     this.model = new CloudInfrastructure({ onChange: (e) => this._onChange(e) })
     this.visuals = new InfrastructureVisuals({ scene, anchors, model: this.model, rackColor })
-    this.card = new ResourceCard({ parent: hud.el, bindings })
+    this.card = new ResourceCard({ parent: hud.status ?? hud.el, bindings })
     this.cardTarget = null
     this._refreshTimer = 0
 
@@ -70,10 +74,12 @@ export class InfrastructureController {
         markerHeight: shape.markerHeight,
         focus: { x: shape.focusX ?? node.x ?? x, y: shape.focusY, z: node.z ?? z },
         verbs: { interact: INTERACT_LABEL.online, inspect: true, resourceInfo: true },
+        purpose: PURPOSE[id] ?? FUNCTIONS.server,
         inspectInfo: { title: def.name, subtitle: `${def.type} · ${ZONE_NAMES[def.zone]}`, text: def.summary }
       }))
     }
 
+    this._syncBadges()
     this._offs = [
       events.on('interact:use', ({ kind, id }) => { if (kind === 'resource') this.model.togglePower(id) }),
       events.on('interact:resourceInfo', () => this.toggleCard())
@@ -166,9 +172,15 @@ export class InfrastructureController {
     return info.group === 'web' ? 'Failed. Its traffic goes to the other servers; restart it (E).' : 'Failed. Restart it (E) to restore service.'
   }
 
+  /** Live status badge on every component (one change can idle the ones behind it). @private */
+  _syncBadges () {
+    for (const [id, it] of Object.entries(this.interactables)) it.setStatus(...(BADGE[this.visuals.look(id)] ?? BADGE.offline))
+  }
+
   /** @private */
   _onChange ({ id, from, to }) {
     this.interactables[id]?.setInteractLabel(INTERACT_LABEL[to])
+    this._syncBadges()
     if (this._debugView) this._debugView[id] = to
     const name = INFRASTRUCTURE[id].name
     const text = to === 'offline' ? `${name} powered off` : to === 'failed' ? `${name} failed` : `${name} back online`

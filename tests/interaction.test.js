@@ -64,7 +64,7 @@ test('terminal interactables come from world anchors with front = screen directi
   const [t] = createTerminalInteractables([{ id: 'hub-welcome', zone: 'hub', title: 'Welcome', position: { x: 3, z: 8 }, yaw: 0 }])
   assert.equal(t.kind, 'terminal')
   assert.deepEqual([t.front.x, t.front.z], [0, 1])
-  assert.equal(t.inspectInfo.subtitle, 'Info terminal · Hub')
+  assert.equal(t.inspectInfo.subtitle, 'Info terminal · Central Hub')
   // A player standing 1.3 m in front of the screen (at +Z), facing it (−Z), targets it.
   assert.equal(pickTarget([t], { x: 3, z: 9.3 }, NORTH, null, OPTS), t)
 })

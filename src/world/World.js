@@ -8,6 +8,8 @@ import { buildCompute } from './zones/ComputeZone.js'
 import { buildHub } from './zones/HubZone.js'
 import { buildIdentity } from './zones/IdentityZone.js'
 import { buildSecurity } from './zones/SecurityZone.js'
+import { buildSignMounts } from './props/signMounts.js'
+import { SIGNS } from '../content/signage.js'
 import { CABLE_Y, NETWORK_LINKS, NETWORK_NODES } from './network/campusNetwork.js'
 
 export const WORLD_TAG = 'world'
@@ -50,6 +52,7 @@ export class World {
     buildCompute(kit)
     buildSecurity(kit)
     buildIdentity(kit)
+    buildSignMounts(kit, SIGNS) // Phase 11C: posts, kiosks, gantries (the text is drawn by visuals/SignRenderer)
     this.network = this._buildNetwork(kit)
     this._buildBounds(kit)
     this.instanced = kit.finalizeInstances()

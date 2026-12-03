@@ -16,7 +16,15 @@ export const SETTINGS_SCHEMA = {
   mouseSensitivity: { type: 'number', default: 0.0022, min: 0.0008, max: 0.005, step: 0.0001, label: 'Mouse sensitivity' },
   invertY: { type: 'boolean', default: false, label: 'Invert mouse Y' },
   cameraTurnSpeed: { type: 'number', default: 2.2, min: 1, max: 4.2, step: 0.1, label: 'Keyboard camera speed (Q / R)' },
-  quality: { type: 'enum', default: 'high', options: Object.keys(QUALITY_PRESETS), label: 'Graphics quality' }
+  quality: { type: 'enum', default: 'high', options: Object.keys(QUALITY_PRESETS), label: 'Graphics quality' },
+  navAssist: { type: 'enum', default: 'full', options: ['full', 'minimal', 'off'], label: 'Navigation help' } // Phase 11C
+}
+
+/** Navigation help levels (Phase 11C): what each one shows. */
+export const NAV_ASSIST = {
+  full: { label: 'Full', summary: 'Floor arrows, marker with distance, next-step guidance' },
+  minimal: { label: 'Minimal', summary: 'Destination marker and beacon only' },
+  off: { label: 'Off', summary: 'Explore with the signs only' }
 }
 
 export class Settings {

@@ -20,7 +20,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 |---|---|---|
 | 11A | UI/UX audit and design system | ✅ |
 | 11B | Professional interface redesign | approved, in progress |
-| 11C | Directional arrows, signage, and waypoints | planned |
+| 11C | Navigation, signage and wayfinding | done — awaiting approval |
 | 11D | Camera zoom, tilt, overview, movement, comfort (keys Z/X/T/G/V approved) | planned |
 | 11E | UMass Boston campus interpretation: Beacon-inspired blue monument with the floating cloud, circular plaza, landscape | planned |
 | 11F | Minimap + full campus map (key N approved), onboarding, accessibility | planned |
@@ -351,20 +351,41 @@ Substantial, professional and noticeably easier to use; usability over decoratio
   browser regression + screenshots at three sizes + contrast/size script
   - **AC:** all Phase 3–9 regressions pass on the production build; 60 FPS; draw calls unchanged (UI is HTML)
 
-### Phase 11C — Directional arrows, signage and waypoints
-- [ ] **11C.1 World text** (canvas-texture generator, no font downloads, excluded from strong bloom, batched):
-  hub signposts with names + arrows ("← Compute zone · Servers & data"), zone entrance signs (name + one-line
-  purpose), nameplates on the load balancer, server rows 1–4, database, object storage, protected app,
-  firewall gate, the three vault doors, gateway arch [N2, I1, I2]
-  - **AC:** every sign legible at 15 m in a 1366×768 screenshot; ≤ +4 draw calls in total
-- [ ] **11C.2 Floor chevrons** from the hub along each path (instanced, slow scroll in the path direction, zone
-  color + arrow shape) [N3]
-  - **AC:** 1 draw call; direction readable without color (shape); reduced-motion stops the scroll
-- [ ] **11C.3 Zone banner** on zone entry (name + purpose, 2 s, top center) [N5]
-- [ ] **11C.4 Waypoints:** world beacon (light pillar) + screen-edge arrow with distance for the current guide
-  step or a chosen destination [N4]
-  - **AC:** from spawn, a new player can name the four areas and their directions within 10 s (checked in 11G);
-    draw calls ≤ 150 everywhere
+### Phase 11C — Navigation, signage and wayfinding (approved 2026-12-02)
+Brief: help a new player find any destination without memorizing the layout or the keys. Lynch's
+wayfinding elements (paths, districts, nodes, landmarks) in the world; guidance that follows walkable paths;
+three assistance levels. Reuse the 11B ActionBar and components; no 11D camera or 11E campus work.
+- [x] **11C.1 Environmental signage** (canvas-atlas text, system fonts, ONE draw call; mounts batched with
+  colliders): hub directory ("You are here" + arrows), future UMass Boston Plaza, path signs at every hub
+  exit (two-sided: zone ahead / Central Hub back), district gantries (Compute, Security, Identity) and the
+  gateway arch, nameplates (load balancer, web servers 1–4 + aisle sign, public / private subnet, database
+  area + silos, object storage, firewall, protected app, IAM terminal, three vault doors). Each face =
+  pictogram + name + one-line function + arrow where it points somewhere [N2, N3, I1, I2]
+  - **AC:** ≤ +1 draw call; titles ≥ 12 px tall at 15 m (1366×768); no sign blocks a route (nav tests);
+    no overlapping signs in screenshots of every zone
+- [x] **11C.2 Function indicators + interaction discoverability:** ActionBar shows name + function line +
+  status badge + keys; near-miss shows the object, its function, dimmed keys and *why* it isn't usable yet;
+  shared `Interactable.purpose` / `unavailable` [I1, X1]
+  - **AC:** one prompt only (no duplicates); function line for every interactable; reasons in plain words
+- [x] **11C.3 Location awareness:** district detection with hysteresis, zone banner on entry (name +
+  purpose + pictogram, 2.5 s, top center), "You are here" in the status area [N1, N5]
+  - **AC:** banner fires once per entry, never flickers at borders; still 5 default HUD areas
+- [x] **11C.4 Navigation core:** waypoint graph on walkable ground + A* routes that bend around buildings;
+  13 destinations; Navigate panel (pause menu + E at the hub directory); objective-driven guidance from the
+  first-steps checklist; "Back to Central Hub" [N4]
+  - **AC:** unit tests: every waypoint/edge clear of colliders, graph connected, routes avoid obstacles
+- [x] **11C.5 Guidance visuals:** route floor chevrons (instanced, scroll toward the goal; static under
+  reduced motion), path chevrons on the four hub paths, destination beacon, screen waypoint marker with
+  distance and an off-screen edge arrow, arrival feedback
+  - **AC:** ≤ +3 draw calls; direction readable without color (shape); DOM writes only on change
+- [x] **11C.6 Assistance levels:** Settings → Navigation help: Full (chevrons, beacon, marker + distance,
+  objective guidance, hints) / Minimal (marker + beacon, no distance or auto guidance) / Off (signage only);
+  default Full; persisted
+- [x] **11C.7 Acceptance + performance + regression:** scripted new-player walkthrough (identify location →
+  choose destination → follow arrows around obstacles → find and use the object → return to the hub →
+  change assistance), sign legibility and overlap checks, production perf vs the 11B baseline, full
+  Phase 3–11C regression, docs, screenshots
+  - **AC:** draw calls ≤ 150 everywhere; 60 FPS; 0 console warnings; every check passes
 
 ### Phase 11D — Camera zoom, movement and player comfort
 - [ ] **11D.1 Keyboard zoom** — **Z** zoom in / **X** zoom out (hold; *approved 2026-12-02*) with presets

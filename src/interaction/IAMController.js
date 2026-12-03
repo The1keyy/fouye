@@ -1,4 +1,5 @@
 import { DOORS, explainDecision, POLICIES, PRINCIPALS, START_ATTACHMENTS, overPrivileged } from '../content/iam.js'
+import { FUNCTIONS } from '../content/wayfinding.js'
 import { AccessRoutine } from '../simulation/iam/accessRoutine.js'
 import { evaluate, IAMEngine } from '../simulation/iam/IAMEngine.js'
 import { NameTags } from '../ui/NameTags.js'
@@ -75,7 +76,8 @@ export class IAMController {
           x: d.x + 2.4, z: -48.2, footprint: 0.3, range: 1.4, markerHeight: 2.1,
           focus: { x: d.x + 1.2, y: 1.6, z: -48.6 }, front: { x: 0, z: 1, minDot: -0.2 },
           verbs: { interact: 'Check access', inspect: true },
-          inspectInfo: { title: `${door.name} badge reader`, subtitle: 'Identity check · Identity vault', text: `Checks who may open the ${door.name} (${door.resource}). Each attempt is decided by the attached policies: an explicit deny wins, otherwise an allow is needed.` }
+          purpose: FUNCTIONS.badge,
+          inspectInfo: { title: `${door.name} badge reader`, subtitle: 'Identity check · Identity Zone', text: `Checks who may open the ${door.name} (${door.resource}). Each attempt is decided by the attached policies: an explicit deny wins, otherwise an allow is needed.` }
         }))
       }
       this._offs.push(events.on('interact:use', ({ kind, id }) => { if (kind === 'badge') this.openIdentity?.(id.slice('badge-'.length)) }))

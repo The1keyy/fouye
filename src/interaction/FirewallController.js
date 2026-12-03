@@ -1,5 +1,6 @@
 import { explainVerdict, OPEN_GATE_HINT, PRESETS, SANDBOX_START, TRAFFIC_TYPES } from '../content/firewall.js'
 import { ZONE_NAMES } from '../content/zones.js'
+import { FUNCTIONS } from '../content/wayfinding.js'
 import { AttackScheduler } from '../simulation/firewall/attackPatterns.js'
 import { FirewallEngine, validateRule } from '../simulation/firewall/FirewallEngine.js'
 import { SecurityConsole } from '../ui/panels/SecurityConsole.js'
@@ -86,6 +87,7 @@ export class FirewallController {
       markerHeight: 5.4,
       focus: { x: gatePoint.x + 0.4, y: 2.1, z: 0 },
       verbs: { interact: 'Open Firewall Console', inspect: true },
+      purpose: FUNCTIONS.firewall,
       inspectInfo: {
         title: 'Firewall gate',
         subtitle: `Firewall · ${ZONE_NAMES.security}`,

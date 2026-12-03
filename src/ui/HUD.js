@@ -18,7 +18,8 @@ const CONFIRM_TIME = 2.5 // s a routine confirmation stays in the action bar
  *    activity log (`log`, shown from the pause menu); 'hud:activity' lets the action bar confirm them.
  *  - crosshair (center): subtle; brighter while the mouse is captured for mouse look
  *  - objectives (top left): `setObjectives([{ text, done }])`, hidden when empty (Phase 10)
- *  - discovery counter (top right): "Concepts discovered 3/16" (Free Roam; 'terminal:discovered')
+ *  - status area (top right): location + route (ui/LocationHud.js) and the discovery counter
+ *    "Concepts discovered 3/16" in one card; the resource card (D) stacks below it (`status` column)
  *  - compact controls strip (bottom right), generated from the bindings
  */
 export class HUD {
@@ -50,10 +51,12 @@ export class HUD {
     this.confirm.hidden = true
     this.targetName = el('div', 'hud-actionbar__target')
     this.targetName.hidden = true
+    this.purpose = el('div', 'hud-actionbar__purpose')
+    this.purpose.hidden = true
     this.promptBar = el('div', 'hud-prompts')
     this.hint = el('div', 'hud-actionbar__hint')
     this.hint.hidden = true
-    this.actionBar.append(this.confirm, this.targetName, this.promptBar, this.hint)
+    this.actionBar.append(this.confirm, this.targetName, this.purpose, this.promptBar, this.hint)
     this.actionBar.setAttribute('aria-live', 'polite')
     this._confirmLife = 0
     this.toastStack = el('div', 'hud-toasts') // each notification has role=status/alert (no double announcement)
@@ -63,7 +66,14 @@ export class HUD {
     this.discovery.setAttribute('aria-live', 'polite')
     this.discoveryCount = el('strong', 'hud-discovery__count', '0/0')
     this.discovery.append(el('span', 'hud-discovery__label', 'Concepts discovered'), this.discoveryCount)
-    this.el.append(this.crosshair, this.objectives, this.discovery, this.actionBar, this.toastStack, this.strip)
+    // Status area (top right, Phase 11C): one card for "where am I / where am I going / progress" (the
+    // location rows are added by ui/LocationHud.js), and below it the live resource card when open. A
+    // column, so the pieces stack instead of overlapping.
+    this.status = el('div', 'hud-status')
+    this.statusCard = el('div', 'hud-status__card')
+    this.statusCard.append(this.discovery)
+    this.status.append(this.statusCard)
+    this.el.append(this.crosshair, this.objectives, this.status, this.actionBar, this.toastStack, this.strip)
     root.append(this.el)
 
     this._offs = [
@@ -87,10 +97,12 @@ export class HUD {
    * Shows (or replaces) the verbs for what the player is facing.
    * @param {string} id owner of the prompt group (e.g. the interaction system)
    * @param {{ action: string, text: string }[]} entries
-   * @param {{ title?: string }} [opts] the target's name, shown above the verbs
+   * @param {{ title?: string, purpose?: string, status?: { kind: string, label: string } | null, available?: boolean }} [opts]
+   *   the target's name, its one-line function and live status (shown above the verbs); `available: false`
+   *   dims the keys (it's there, but not usable from where you stand — the hint says why)
    */
-  showPrompt (id, entries, { title = '' } = {}) {
-    this.prompts.set(id, { entries, title })
+  showPrompt (id, entries, { title = '', purpose = '', status = null, available = true } = {}) {
+    this.prompts.set(id, { entries, title, purpose, status, available })
     this.setHint(null)
     this._renderPrompts()
   }
@@ -213,13 +225,21 @@ export class HUD {
   /** @private */
   _renderPrompts () {
     this.promptBar.replaceChildren()
-    const titles = [...this.prompts.values()].map((p) => p.title).filter(Boolean)
-    this.targetName.textContent = titles[0] ?? ''
-    this.targetName.hidden = !titles.length
-    for (const { entries } of this.prompts.values()) {
+    const head = [...this.prompts.values()].find((p) => p.title)
+    this.targetName.replaceChildren()
+    if (head) {
+      this.targetName.append(el('span', 'hud-actionbar__name', head.title))
+      if (head.status) this.targetName.append(statusBadge(head.status.kind, head.status.label))
+    }
+    this.targetName.hidden = !head
+    this.purpose.textContent = head?.purpose ?? ''
+    this.purpose.hidden = !head?.purpose
+    this.actionBar.classList.toggle('is-unavailable', !!head && head.available === false)
+    for (const { entries, available } of this.prompts.values()) {
       for (const { action, text } of entries) {
         const [, keys, label] = promptFor(this.bindings, action, text).match(/^\[(.*)\] (.*)$/)
-        const item = el('div', 'hud-prompt')
+        const item = el('div', available === false ? 'hud-prompt is-unavailable' : 'hud-prompt')
+        if (available === false) item.setAttribute('aria-disabled', 'true')
         for (const k of keys.split('/')) item.append(keyCap(k))
         item.append(el('span', '', label))
         this.promptBar.append(item)

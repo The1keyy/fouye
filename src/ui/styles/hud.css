@@ -58,7 +58,19 @@
   color: var(--fy-text);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.7);
 }
-.hud-actionbar__target[hidden], .hud-actionbar__hint[hidden], .hud-actionbar__confirm[hidden] { display: none; }
+.hud-actionbar__target { display: flex; align-items: center; justify-content: center; gap: var(--fy-space-2); }
+.hud-actionbar__target .fy-badge { text-shadow: none; }
+/* Function line (Phase 11C): what the object is for, in one short sentence, right under its name. */
+.hud-actionbar__purpose {
+  margin-top: calc(-1 * var(--fy-space-1));
+  font-size: var(--fy-text-sm);
+  color: var(--fy-text);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.8);
+}
+.hud-actionbar__target[hidden], .hud-actionbar__purpose[hidden], .hud-actionbar__hint[hidden], .hud-actionbar__confirm[hidden] { display: none; }
+/* Near-miss preview: the keys are shown but dimmed (dashed) — available once you follow the hint. */
+.hud-prompt.is-unavailable { color: var(--fy-text-muted); border-style: dashed; background: rgba(10, 16, 28, 0.82); }
+.hud-prompt.is-unavailable .fy-key { color: var(--fy-text-muted); background: transparent; border-style: dashed; }
 .hud-actionbar__hint {
   padding: var(--fy-space-1) var(--fy-space-3);
   font-size: var(--fy-text-sm);
@@ -162,18 +174,32 @@
   .hud-toast, .hud-crosshair { transition: none; }
 }
 
-/* Discovery counter (Phase 6): top right, "Concepts discovered 3/16". */
-.hud-discovery {
+/* Status area (top right, Phase 11C): location + route + discovery counter in one card; the resource card
+   stacks under it (flex column: no overlap whatever is shown). */
+.hud-status {
   position: absolute;
   right: 1.2rem;
   top: 1.2rem;
   display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  padding: 0.45rem 0.8rem;
-  background: rgba(10, 16, 28, 0.72);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--fy-space-2);
+}
+.hud-status__card {
+  display: grid;
+  gap: var(--fy-space-1);
+  min-width: 14rem;
+  padding: var(--fy-space-2) var(--fy-space-3);
+  background: rgba(10, 16, 28, 0.78);
   border: 1px solid var(--panel-border);
   border-radius: 8px;
+}
+/* Discovery counter (Phase 6): "Concepts discovered 3/16". */
+.hud-discovery {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
   font-size: var(--fy-text-sm);
   color: var(--text-dim);
 }
@@ -183,17 +209,14 @@
 .hud-discovery.is-complete .hud-discovery__count { color: #39f5b0; }
 .hud-discovery.is-bump { animation: hud-bump 0.9s ease; }
 @keyframes hud-bump {
-  0% { transform: scale(1); box-shadow: 0 0 0 rgba(57, 245, 176, 0); }
-  25% { transform: scale(1.08); box-shadow: 0 0 22px rgba(57, 245, 176, 0.55); border-color: rgba(57, 245, 176, 0.8); }
-  100% { transform: scale(1); box-shadow: 0 0 0 rgba(57, 245, 176, 0); }
+  0% { transform: scale(1); text-shadow: 0 0 0 rgba(57, 245, 176, 0); }
+  25% { transform: scale(1.06); text-shadow: 0 0 14px rgba(57, 245, 176, 0.8); }
+  100% { transform: scale(1); text-shadow: 0 0 0 rgba(57, 245, 176, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .hud-discovery.is-bump { animation: none; } }
 
-/* Live resource card (D, Phase 6.4): right side, below the discovery counter. Non-modal. */
+/* Live resource card (D, Phase 6.4): in the status column, below the status card. Non-modal. */
 .resource-card {
-  position: absolute;
-  right: 1.2rem;
-  top: 4.2rem;
   width: 17.5rem;
   padding: 0.8rem 0.95rem 0.6rem;
   background: rgba(10, 16, 28, 0.84);
@@ -226,3 +249,72 @@
 .hud-objectives.is-compact ul { display: none; }
 .hud-objectives.is-compact .hud-objectives__title { margin: 0; }
 .hud-objectives__progress { color: var(--fy-text-muted); letter-spacing: 0.04em; }
+
+/* ---- Location (Phase 11C): zone colors as variables so every navigation element matches the signs ---- */
+[data-zone='hub'] { --zone-color: #39f5b0; }
+[data-zone='compute'] { --zone-color: #3ee6ff; }
+[data-zone='security'] { --zone-color: #ff6b5e; }
+[data-zone='identity'] { --zone-color: #c18bff; }
+[data-zone='gateway'] { --zone-color: #ffc24a; }
+
+.hud-location, .hud-route { display: flex; align-items: center; gap: var(--fy-space-2); font-size: var(--fy-text-sm); white-space: nowrap; }
+.hud-location[hidden], .hud-route[hidden] { display: none; }
+.hud-location__icon, .hud-route__icon { color: var(--zone-color, var(--fy-accent)); }
+.hud-location__label { color: var(--fy-text-muted); font-size: var(--fy-text-caption); letter-spacing: 0.08em; text-transform: uppercase; }
+.hud-location__zone, .hud-route__name { color: var(--fy-text); font-weight: 700; }
+.hud-route__dist { margin-left: auto; font: 700 var(--fy-text-sm) var(--fy-font-mono); color: var(--fy-text); font-variant-numeric: tabular-nums; }
+.hud-status__card .hud-discovery { padding-top: var(--fy-space-1); border-top: 1px solid var(--fy-border); }
+
+/* Zone banner: top center, shown for ~2.6 s when you enter a district. */
+.hud-zone-banner {
+  position: absolute;
+  left: 50%;
+  top: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: var(--fy-space-3);
+  padding: var(--fy-space-2) var(--fy-space-4) var(--fy-space-2) var(--fy-space-3);
+  background: rgba(10, 16, 28, 0.86);
+  border: 1px solid var(--fy-border-strong);
+  border-bottom: 3px solid var(--zone-color, var(--fy-accent));
+  border-radius: var(--fy-radius-md);
+  max-width: 17.5rem; /* fits between the guide or legend (left) and the status card (right) at 1280 px */
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity var(--fy-dur-slow) ease, transform var(--fy-dur-slow) ease;
+}
+.hud-zone-banner[hidden] { display: none; }
+.hud-zone-banner.is-in { opacity: 1; transform: translate(-50%, 0); }
+.hud-zone-banner.is-out { opacity: 0; transform: translate(-50%, -8px); transition-duration: 0.45s; }
+.hud-zone-banner__icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; font-size: 1.6rem; color: var(--zone-color, var(--fy-accent)); }
+.hud-zone-banner__words { display: grid; gap: 2px; }
+.hud-zone-banner__name { font: 700 var(--fy-text-lg) / 1.2 var(--fy-font-sans); color: var(--fy-text); }
+.hud-zone-banner__text { font-size: var(--fy-text-sm); color: var(--fy-text-muted); }
+@media (prefers-reduced-motion: reduce) { .hud-zone-banner { transition: none; transform: translate(-50%, 0); } }
+
+/* Waypoint marker (Phase 11C): over the destination; sticks to the screen edge with an arrow when off-screen. */
+.waypoint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--fy-space-2);
+  padding: 4px var(--fy-space-3) 4px 6px;
+  background: rgba(10, 16, 28, 0.84);
+  border: 1px solid var(--zone-color, var(--fy-accent));
+  border-radius: var(--fy-radius-pill);
+  translate: -50% -100%;
+  white-space: nowrap;
+  will-change: transform;
+}
+.waypoint[hidden] { display: none; }
+.waypoint__icon { display: grid; place-items: center; color: var(--zone-color, var(--fy-accent)); }
+.waypoint__label { display: flex; align-items: baseline; gap: var(--fy-space-2); font-size: var(--fy-text-sm); }
+.waypoint__name { font-weight: 700; color: var(--fy-text); }
+.waypoint__dist { font: 700 var(--fy-text-sm) var(--fy-font-mono); color: var(--fy-text); font-variant-numeric: tabular-nums; }
+.waypoint__dist:empty { display: none; }
+.waypoint__arrow { display: none; place-items: center; width: 1.6rem; height: 1.6rem; color: var(--fy-text); }
+.waypoint.is-offscreen { translate: -50% -50%; }
+.waypoint.is-offscreen .waypoint__arrow { display: grid; }
+.waypoint.is-offscreen .waypoint__name { display: none; } /* at the edge: arrow + pictogram + distance only */

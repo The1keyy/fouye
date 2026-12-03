@@ -25,8 +25,9 @@ export class Interactable {
    *   (unit direction the screen faces); null = from anywhere
    * @param {{ interact?: string, inspect?: boolean, resourceInfo?: boolean }} opts.verbs prompt labels
    * @param {{ title: string, subtitle?: string, text: string }} [opts.inspectInfo] the W card
+   * @param {string} [opts.purpose] one-line function shown under its name in the action bar (Phase 11C)
    */
-  constructor ({ id, kind, name, zone = 'neutral', x, z, footprint = 0.4, range = null, markerHeight = 2.2, focus = null, front = null, verbs, inspectInfo = null }) {
+  constructor ({ id, kind, name, zone = 'neutral', x, z, footprint = 0.4, range = null, markerHeight = 2.2, focus = null, front = null, verbs, inspectInfo = null, purpose = '' }) {
     this.id = id
     this.kind = kind
     this.name = name
@@ -40,6 +41,10 @@ export class Interactable {
     this.front = front
     this.verbs = { inspect: true, resourceInfo: false, ...verbs }
     this.inspectInfo = inspectInfo ?? { title: name, text: '' }
+    /** What it is for, in one beginner-friendly line ("Distributes traffic across servers"). */
+    this.purpose = purpose
+    /** Live state badge for the action bar, e.g. { kind: 'success', label: 'Online' } (null = none). */
+    this.status = null
     /** Bumped whenever the prompt labels change, so the HUD re-renders only then. */
     this.revision = 0
     this._prompts = null
@@ -51,6 +56,13 @@ export class Interactable {
     this.verbs.interact = label
     this.revision++
     this._prompts = null
+  }
+
+  /** Changes the live status badge (re-renders the action bar only when it actually changed). */
+  setStatus (kind, label) {
+    if (this.status?.kind === kind && this.status?.label === label) return
+    this.status = kind ? { kind, label } : null
+    this.revision++
   }
 
   /**

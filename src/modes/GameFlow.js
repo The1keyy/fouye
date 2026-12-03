@@ -59,6 +59,7 @@ export class GameFlow {
       }),
       pause: createPauseMenu({
         onResume: () => this.resume(),
+        onNavigate: () => this.panels.navigate && ui.open(this.panels.navigate),
         onControls: () => ui.open(this.panels.controls),
         onSettings: () => this.panels.settings && ui.open(this.panels.settings),
         onGlossary: () => ui.open(this.panels.glossary),
@@ -70,7 +71,8 @@ export class GameFlow {
       credits: createCreditsPanel(ui),
       glossary: createGlossaryPanel(ui, () => ctx.progress?.unlockedTerms() ?? []),
       activity: createActivityPanel(ui, () => ctx.hud?.log ?? []),
-      settings: null // added by setSettingsPanel (Task 5.6)
+      settings: null, // added by setSettingsPanel (Task 5.6)
+      navigate: null // added by setNavigatePanel (Phase 11C)
     }
     this._syncSettingsButtons()
 
@@ -153,6 +155,18 @@ export class GameFlow {
     this._syncSettingsButtons()
   }
 
+  /** Registers the Navigate panel (Phase 11C: the navigation system is created after the flow). */
+  setNavigatePanel (panel) {
+    this.panels.navigate = panel
+    this.panels.pause.navigateButton.disabled = !panel
+  }
+
+  /** Closes the menus and returns to play (after choosing a destination, from the pause menu or a directory). */
+  returnToPlay () {
+    if (this.machine.is('PAUSED')) this.resume()
+    else this.ui.closeAll()
+  }
+
   /** Per-frame: pause on the `pause` action during play; animate the menu camera in MENU. */
   update (dt) {
     if (this.machine.is('FREE_ROAM') && this.ctx.input.wasActionPressed('pause')) this.pause()
@@ -188,5 +202,6 @@ export class GameFlow {
     for (const p of [this.panels.main, this.panels.pause]) {
       p.settingsButton.disabled = !this.panels.settings
     }
+    this.panels.pause.navigateButton.disabled = !this.panels.navigate
   }
 }

@@ -70,3 +70,13 @@ test('changes emit settings:changed; reset restores defaults', () => {
   assert.deepEqual(seen, ['quality', '*'])
   assert.equal(st.get('quality'), 'high')
 })
+
+test('navigation help (Phase 11C): defaults to Full, accepts the three levels, rejects anything else', () => {
+  const backend = memoryBackend()
+  const st = new Settings({ storage: new Storage({ backend }) })
+  assert.equal(st.get('navAssist'), 'full')
+  for (const level of ['minimal', 'off', 'full']) assert.equal(st.set('navAssist', level), level)
+  assert.equal(validate('navAssist', 'everything'), 'full')
+  st.set('navAssist', 'minimal')
+  assert.equal(new Settings({ storage: new Storage({ backend }) }).get('navAssist'), 'minimal', 'persisted')
+})

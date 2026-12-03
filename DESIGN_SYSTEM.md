@@ -132,6 +132,15 @@ guide, minimap, action bar, notifications, help strip. Everything else appears o
 Sign text is rendered to canvas textures (no fonts to download), unlit and **excluded from bloom-strength
 glow** so it stays readable; all signs are batched into one or two draw calls. [P1]
 
+**As built (11C):** one 2048² atlas, 48 faces, **1 draw call** (`visuals/SignRenderer.js`). Face anatomy:
+zone accent bar · pictogram (`ui/icons.js`, the same shapes as the HUD) · title (bold, ≥ 0.27 m tall → ≥ 13 px at
+15 m on a 768-px screen) · one-line function (muted) · arrow in a ring when the sign points somewhere (computed from
+the sign's facing, snapped to 45°, 90° on directories). Titles and descriptions wrap to two lines before
+shrinking; ellipsis is the last resort. Directories are close-reading panels (rows ≥ 17 px at 8 m). Panels sit
+beside paths or ≥ 2.1 m overhead (overhead panels are camera-solid); navigation tests check every route against
+their colliders.
+Guidance elements follow the same rule: shape first (chevron, arrow, pictogram), words second, zone color third.
+
 ## 6. Camera & comfort (11D)
 
 Keyboard zoom and tilt (proposed **Z/X** zoom, **T/G** tilt — not yet bound; needs approval since controls are

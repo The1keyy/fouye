@@ -147,14 +147,6 @@ export class WorldKit {
     return this
   }
 
-  /** Direction sign pylon with a glowing panel in a zone color. */
-  sign ({ x, z, yaw = 0, zone }) {
-    this.block({ x, z, w: 0.3, h: 3.2, d: 0.3, color: PALETTE.trim, key: 'metal' })
-    this.batch.add('structure', new BoxGeometry(1.6, 0.7, 0.12), PALETTE.panel, [x, 2.7, z], [0, yaw, 0])
-    this.batch.add(glowKey(zone), new BoxGeometry(1.4, 0.5, 0.13), null, [x, 2.7, z], [0, yaw, 0])
-    return this
-  }
-
   /**
    * Server rack (instanced later): body + front light strips. Colliders are added per row by the caller.
    * `group` tags its light strips with the server they belong to (status colors).
