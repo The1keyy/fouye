@@ -23,7 +23,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11C | Navigation, signage and wayfinding | done (committed `3f70ec1`) |
 | 11D | Camera zoom, tilt, presets, overview, movement, comfort (keys Z/X/T/G/V approved) | done |
 | 11E | UMass Boston campus identity: Beacon monument with the floating cloud, plaza, architecture, waterfront | done |
-| 11F | Interactive map (minimap + N), tutorial, learning help, accessibility | done (awaiting approval) |
+| 11F | Interactive map (minimap + N), tutorial, learning help, accessibility | done (committed `64aa71f`) |
 | 11G | Usability testing and visual polish | planned |
 | 10 | Challenge Mode, 3 levels | ⏸ deferred |
 | 12 | Audio (formerly numbered 11) | ⏸ deferred |
