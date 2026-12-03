@@ -1,8 +1,8 @@
-import { Spherical, Vector3 } from 'three'
+import { Vector3 } from 'three'
+import { placeCamera } from './cameraPlacement.js'
 import { angleDelta, clamp, damp, dampAngle, dampFactor, wrapAngle } from '../utils/math.js'
 
 const _forward = new Vector3()
-const _direction = new Vector3()
 const _focus = new Vector3()
 
 /**
@@ -26,7 +26,11 @@ const _focus = new Vector3()
  *    damped toward ±keyTurnSpeed, so rotation eases in and eases out instead of snapping.
  *  - cameraReset (C, press): swing back behind the player's facing direction at the default
  *    pitch and distance (damped). Any manual rotation cancels the reset.
- *  - optional mouse look (pointer lock) and wheel zoom.
+ *  - zoomIn / zoomOut (Z / X, held) and the wheel: exponential zoom (the same feel near and far) within
+ *    `limits`; tiltUp / tiltDown (T / G, held): eased pitch rate like Q/R (Phase 11D).
+ *  - optional mouse look (pointer lock).
+ * View changes (presets, overview: player/CameraModes.js) call setView(): distance + `pitchGoal`, reached with
+ * `transitionSharpness`; any manual pitch input takes over. Pushing against a limit calls `onLimit(kind)`.
  * Mouse rotation is applied immediately (smoothing mouse-look feels laggy); keyboard rotation, follow
  * position and zoom are exponentially damped.
  */
@@ -63,9 +67,25 @@ export class ThirdPersonCamera {
     /** Inspect focus point (W), or null. See focusOn(). */
     this.focus = null
     this._savedDistance = null
+    /** Current zoom / tilt limits (the overview has its own). */
+    this.limits = { minDistance: config.minDistance, maxDistance: config.maxDistance, minPitch: config.minPitch, maxPitch: config.maxPitch }
+    /** Pitch the view is easing toward (preset / overview), or null. */
+    this.pitchGoal = null
+    this.transitionSharpness = config.transitionSharpness ?? 7
+    /** Reduce camera motion (Settings / OS): view changes, the C swing and inspect framing become near-instant. */
+    this.reducedMotion = false
+    this.keyTiltVelocity = 0
+    /** Camera collision on/off (the overview flies above everything). */
+    this.collisionEnabled = true
+    /** Extra pitch that lifts the camera over a close obstacle instead of pulling it into the player. */
+    this.lift = 0
+    /** Called with 'zoomIn' | 'zoomOut' | 'tiltUp' | 'tiltDown' when a held key meets its limit (once per press). */
+    this.onLimit = null
+    this._limitHit = new Set()
+    /** The chosen view (Settings → Camera view): where C returns to. */
+    this.defaultView = { distance: config.distance, pitch: config.startPitch }
 
     this._goal = new Vector3()
-    this._spherical = new Spherical()
     /** Distance actually used after camera collision (≤ distance). */
     this.collisionDistance = config.distance
     this.snap()
@@ -85,9 +105,20 @@ export class ThirdPersonCamera {
     const sensitivity = this.inputConfig.mouseSensitivity
     const { x, y } = this.input.mouseDelta
 
+    const L = this.limits
     // Mouse right → view turns right (yaw decreases); mouse up (negative y) → look up (pitch decreases).
     this.yaw = wrapAngle(this.yaw - x * sensitivity)
-    this.pitch = clamp(this.pitch + (this.inputConfig.invertY ? -y : y) * sensitivity, c.minPitch, c.maxPitch)
+    this.pitch = clamp(this.pitch + (this.inputConfig.invertY ? -y : y) * sensitivity, L.minPitch, L.maxPitch)
+
+    // Keyboard tilt (T up = look up = pitch decreases; G down), eased like Q/R, scaled by the camera speed setting.
+    const tilt = (this.input.isActionDown('tiltDown') ? 1 : 0) - (this.input.isActionDown('tiltUp') ? 1 : 0)
+    this.keyTiltVelocity = damp(this.keyTiltVelocity, tilt * (c.keyTiltSpeed ?? 1.1) * (c.keyTurnSpeed / 2.2), c.keyTurnSharpness, dt)
+    if (tilt === 0 && Math.abs(this.keyTiltVelocity) < 1e-3) this.keyTiltVelocity = 0
+    if (tilt !== 0 || y !== 0) this.pitchGoal = null // manual pitch wins over a view transition
+    const tilted = this.pitch + this.keyTiltVelocity * dt
+    this.pitch = clamp(tilted, L.minPitch, L.maxPitch)
+    this._limit('tiltUp', tilt < 0 && tilted <= L.minPitch)
+    this._limit('tiltDown', tilt > 0 && tilted >= L.maxPitch)
 
     // Keyboard rotation: Q turns the view left (yaw increases), R right. The rate eases in/out.
     const turn = (this.input.isActionDown('cameraLeft') ? 1 : 0) - (this.input.isActionDown('cameraRight') ? 1 : 0)
@@ -101,24 +132,58 @@ export class ThirdPersonCamera {
         this.resetting = false // the player took manual control
       } else {
         const goalYaw = this._targetFacingYaw()
-        this.yaw = wrapAngle(dampAngle(this.yaw, goalYaw, c.resetSharpness, dt))
-        this.pitch = damp(this.pitch, c.startPitch, c.resetSharpness, dt)
-        if (Math.abs(angleDelta(this.yaw, goalYaw)) < 1e-3 && Math.abs(this.pitch - c.startPitch) < 1e-3) this.resetting = false
+        const goalPitch = this.defaultView.pitch
+        this.yaw = wrapAngle(dampAngle(this.yaw, goalYaw, this._sharp(c.resetSharpness), dt))
+        this.pitch = damp(this.pitch, goalPitch, this._sharp(c.resetSharpness), dt)
+        if (Math.abs(angleDelta(this.yaw, goalYaw)) < 1e-3 && Math.abs(this.pitch - goalPitch) < 1e-3) this.resetting = false
       }
     }
 
     if (this.focus) this._applyFocus(dt)
 
-    if (this.input.wheelDelta) {
-      this.targetDistance = clamp(this.targetDistance + this.input.wheelDelta * c.zoomPerPixel, c.minDistance, c.maxDistance)
+    // Zoom: wheel + Z/X held, exponential (each step is the same fraction of the distance, near or far).
+    const zoom = (this.input.isActionDown('zoomOut') ? 1 : 0) - (this.input.isActionDown('zoomIn') ? 1 : 0)
+    const wanted = this.targetDistance * Math.exp(this.input.wheelDelta * c.zoomPerPixel + zoom * (c.keyZoomRate ?? 1.1) * dt)
+    this.targetDistance = clamp(wanted, L.minDistance, L.maxDistance)
+    this._limit('zoomIn', zoom < 0 && wanted <= L.minDistance)
+    this._limit('zoomOut', zoom > 0 && wanted >= L.maxDistance)
+    this.distance = damp(this.distance, this.targetDistance, this.pitchGoal === null ? c.zoomSharpness : this._sharp(this.transitionSharpness), dt)
+    if (this.pitchGoal !== null) {
+      this.pitch = damp(this.pitch, this.pitchGoal, this._sharp(this.transitionSharpness), dt)
+      if (Math.abs(this.pitch - this.pitchGoal) < 1e-3) this.pitchGoal = null
     }
-    this.distance = damp(this.distance, this.targetDistance, c.zoomSharpness, dt)
 
     this._pivotGoal(this._goal)
     // While inspecting, the orbit pivot slides toward the object so both the player and it are framed.
     if (this.focus) this._goal.lerp(_focus.set(this.focus.x, this.focus.y, this.focus.z), c.focusBlend)
-    this.pivot.lerp(this._goal, dampFactor(this.focus ? c.focusSharpness : c.followSharpness, dt))
+    this.pivot.lerp(this._goal, dampFactor(this.focus ? this._sharp(c.focusSharpness) : c.followSharpness, dt))
     this._place(dt)
+  }
+
+  /**
+   * Eases to a view (preset or overview): distance and pitch, keeping the yaw.
+   * @param {{ distance: number, pitch: number }} view
+   */
+  setView ({ distance, pitch }) {
+    this.targetDistance = clamp(distance, this.limits.minDistance, this.limits.maxDistance)
+    this.pitchGoal = clamp(pitch, this.limits.minPitch, this.limits.maxPitch)
+    this.resetting = false
+  }
+
+  /** Automatic camera moves are near-instant with reduced motion (~0.08 s instead of a glide). @private */
+  _sharp (sharpness) {
+    return this.reducedMotion ? Math.max(sharpness, this.config.reducedTransitionSharpness ?? 40) : sharpness
+  }
+
+  /** Edge-triggered limit feedback: once per key press. @private */
+  _limit (kind, atLimit) {
+    if (!atLimit) {
+      if (!this.input.isActionDown(kind)) this._limitHit.delete(kind)
+      return
+    }
+    if (this._limitHit.has(kind)) return
+    this._limitHit.add(kind)
+    this.onLimit?.(kind)
   }
 
   /**
@@ -126,7 +191,8 @@ export class ThirdPersonCamera {
    */
   resetBehindTarget () {
     this.resetting = true
-    this.targetDistance = this.config.distance
+    this.pitchGoal = null
+    this.targetDistance = this.defaultView.distance
   }
 
   /**
@@ -190,8 +256,8 @@ export class ThirdPersonCamera {
     const dz = this.focus.z - this.target.position.z
     if (dx * dx + dz * dz < 1e-6) return
     const goalYaw = wrapAngle(Math.atan2(-dx, -dz) + c.focusYawOffset)
-    this.yaw = wrapAngle(dampAngle(this.yaw, goalYaw, c.focusSharpness, dt))
-    this.pitch = damp(this.pitch, c.focusPitch, c.focusSharpness, dt)
+    this.yaw = wrapAngle(dampAngle(this.yaw, goalYaw, this._sharp(c.focusSharpness), dt))
+    this.pitch = damp(this.pitch, c.focusPitch, this._sharp(c.focusSharpness), dt)
   }
 
   /** @private */
@@ -199,49 +265,8 @@ export class ThirdPersonCamera {
     return out.copy(this.target.position).setY(this.target.position.y + this.config.pivotHeight)
   }
 
-  /**
-   * Converts (distance, pitch, yaw) around the pivot to a camera position + orientation, pulling the
-   * camera in front of any obstacle.
-   *
-   * CG CONCEPT: Camera collision by ray casting.
-   * A ray is cast from the pivot (the player's head) toward where the camera wants to be. If it hits
-   * a collider closer than that, the camera is placed just in front of the hit (minus a padding so
-   * the near clipping plane doesn't slice into the wall). Moving *in* happens instantly (never show
-   * the inside of a wall, even for one frame); moving back *out* is damped so the camera doesn't
-   * pop when an obstacle is passed.
-   * @private
-   * @param {number} dt seconds (0 = snap)
-   */
+  /** Positions the camera (collision, lift): player/cameraPlacement.js. @private */
   _place (dt) {
-    const c = this.config
-    this._spherical.set(1, Math.PI / 2 - this.pitch, this.yaw)
-    _direction.setFromSpherical(this._spherical) // unit vector pivot → camera
-
-    let allowed = this.distance
-    if (this.collision) {
-      const hit = this.collision.raycast(this.pivot, _direction, this.distance + c.collisionPadding)
-      if (hit !== null) {
-        allowed = Math.max(c.minCollisionDistance, hit - c.collisionPadding)
-        this._recovering = true
-      }
-    }
-    if (dt === 0 || allowed <= this.collisionDistance || !this._recovering) {
-      this.collisionDistance = allowed // pull in instantly; normal zoom isn't damped twice
-    } else {
-      this.collisionDistance = damp(this.collisionDistance, allowed, c.collisionRecoverSharpness, dt)
-      if (allowed - this.collisionDistance < 1e-3) {
-        this.collisionDistance = allowed
-        this._recovering = false
-      }
-    }
-
-    const position = this.camera.position.copy(this.pivot).addScaledVector(_direction, this.collisionDistance)
-    // Keep the camera above the floor when pitched upward.
-    if (position.y < c.minHeight) position.y = c.minHeight
-    this.camera.lookAt(this.pivot)
-    if (this._debugView) {
-      this._debugView.yawDeg = Math.round((this.yaw * 180) / Math.PI)
-      this._debugView.pitchDeg = Math.round((this.pitch * 180) / Math.PI)
-    }
+    placeCamera(this, dt)
   }
 }

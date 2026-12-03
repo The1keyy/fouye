@@ -7,6 +7,7 @@ const DENIED = new Color(0xff2a1a)
 const OPEN_TIME = 2.2 // s a granted door stays open
 const DENY_TIME = 1.3 // s of red flash, shake and lock icon
 const SLIDE = 1.55 // m the door leaf slides aside when open
+const CLOSE_TIME = 0.5 // s of the eased close at the end of OPEN_TIME
 const _c = new Color()
 const _f = new Color()
 
@@ -56,19 +57,26 @@ export class VaultDoorFX {
     this.stats = { granted: 0, denied: 0 }
   }
 
-  /** @param {string} id door id (vault0…) */
+  /**
+   * The latest decision wins (Phase 11D fix): a grant right after a denial clears the red padlock and the shake,
+   * so a successful retry never looks denied.
+   * @param {string} id door id (vault0…)
+   */
   grant (id) {
     const d = this._door(id)
     if (!d) return
+    d.deny = 0
     d.open = OPEN_TIME
     d.flash = 1
     d.flashColor.copy(GRANTED)
     this.stats.granted++
   }
 
+  /** A denial while the door is open for someone else starts closing it at once (no open door under a red lock). */
   deny (id) {
     const d = this._door(id)
     if (!d) return
+    if (d.open > CLOSE_TIME) d.open = CLOSE_TIME
     d.deny = DENY_TIME
     d.flash = 1
     d.flashColor.copy(DENIED)

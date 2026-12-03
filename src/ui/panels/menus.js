@@ -26,6 +26,8 @@ export function createPauseMenu (actions) {
   panel.onEscape = actions.onResume
   panel.addButton('Resume', actions.onResume, { primary: true, hint: 'Esc' })
   panel.navigateButton = panel.addButton('Navigate', actions.onNavigate, { hint: 'Choose a destination' })
+  panel.addButton('Return to Central Hub', actions.onReturnHub, { hint: 'Back to the start' })
+  panel.addButton('Reset position', actions.onResetPosition, { hint: 'If you are stuck' })
   panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
   panel.settingsButton = panel.addButton('Settings', actions.onSettings)
   panel.addButton('Glossary', actions.onGlossary, { hint: 'Cloud & security terms' })

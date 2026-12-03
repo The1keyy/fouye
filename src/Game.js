@@ -8,6 +8,8 @@ import { createReflectionMap } from './world/reflectionMap.js'
 import { Player } from './player/Player.js'
 import { Companion } from './companion/Companion.js'
 import { ThirdPersonCamera } from './player/ThirdPersonCamera.js'
+import { CameraModes } from './player/CameraModes.js'
+import { StuckWatch } from './player/StuckWatch.js'
 import { HUD } from './ui/HUD.js'
 import { Settings } from './core/Settings.js'
 import { Storage } from './utils/storage.js'
@@ -32,6 +34,7 @@ import { SignRenderer } from './visuals/SignRenderer.js'
 import { SIGNS } from './content/signage.js'
 import { NavigationSystem } from './navigation/NavigationSystem.js'
 import { LocationHud } from './ui/LocationHud.js'
+import { CameraHud } from './ui/CameraHud.js'
 import { createNavigatePanel } from './ui/panels/NavigatePanel.js'
 import { NavigationVisuals } from './visuals/NavigationVisuals.js'
 import { WaypointMarker } from './ui/WaypointMarker.js'
@@ -155,6 +158,8 @@ export class Game {
     })
     ctx.player = player
     ctx.cameraRig = cameraRig
+    // Camera views (Phase 11D): Close / Standard / Wide presets and the V overview; runs just before the rig.
+    ctx.cameraModes = new CameraModes({ rig: cameraRig, input, events, config: config.thirdPerson })
     if (config.companion.enabled) {
       ctx.companion = new Companion({ scene, collision, envMap: reflections.texture, config: config.companion, target: player.controller })
     }
@@ -173,11 +178,31 @@ export class Game {
     const settings = new Settings({ storage, events })
     ctx.settings = settings
     applySettings(settings, ctx)
-    events.on('settings:changed', () => applySettings(settings, ctx))
+    ctx.cameraModes.setPreset(settings.get('cameraView'), { distance: settings.get('cameraDistance'), animate: false })
+    events.on('settings:changed', ({ key }) => {
+      // Choosing a camera view sets its distance too (the slider can then fine-tune it).
+      if (key === 'cameraView' || key === '*') {
+        const view = settings.get('cameraView')
+        ctx.cameraModes.setPreset(view, { animate: false })
+        if (key === 'cameraView') return settings.set('cameraDistance', config.thirdPerson.presets[view].distance)
+      }
+      applySettings(settings, ctx)
+      // Live preview of the camera settings behind the (paused) Settings panel; in the overview they apply on exit.
+      if ((key === 'cameraDistance' || key === '*') && !ctx.cameraModes.overview) {
+        cameraRig.targetDistance = cameraRig.defaultView.distance
+        cameraRig.pitch = cameraRig.defaultView.pitch
+        cameraRig.pitchGoal = null
+        cameraRig.snap()
+      }
+    })
     flow.setSettingsPanel(createSettingsPanel(flow.ui, settings))
     const living = () => flow.living // MENU + FREE_ROAM: frozen while PAUSED
     const gameplay = () => flow.gameplay // FREE_ROAM only
     this._register(player, ORDER.player, living)
+    this._register(ctx.cameraModes, ORDER.camera - 1, gameplay)
+    // Stuck hint (Phase 11D): trying to move without getting anywhere → offer Reset position.
+    this._register(new StuckWatch({ input, player: player.controller, events, config: config.player }), ORDER.player + 1, gameplay)
+    events.on('player:stuck', () => events.emit('hud:toast', { title: 'Stuck?', text: 'Esc → Reset position moves you to the nearest open spot.', kind: 'warning', duration: 6 }))
     this._register(cameraRig, ORDER.camera, gameplay)
     if (ctx.companion) this._register(ctx.companion, ORDER.companion, living)
     this._register(world, ORDER.world, living)
@@ -258,9 +283,12 @@ export class Game {
     flow.setNavigatePanel(navPanel.panel)
     // Guidance visuals: route + path chevrons and the destination beacon (3 draw calls), screen waypoint.
     const getAssist = () => ctx.nav.getAssist()
-    const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const reducedMotion = () => ctx.reducedMotion ?? false // Settings → Reduce camera motion, or the OS setting
     ctx.navVisuals = this._register(new NavigationVisuals({ scene, events, player: player.controller, colors: ZONE_COLORS, getAssist, reducedMotion }), ORDER.world, gameplay)
     ctx.waypoint = this._register(new WaypointMarker({ hud: ctx.hud, events, camera, viewport: renderer.canvas, getAssist }), ORDER.camera + 1, gameplay)
+    // Camera feedback (Phase 11D): overview indicator, district labels and the "You" marker.
+    ctx.cameraHud = this._register(new CameraHud({ hud: ctx.hud, events, camera, viewport: renderer.canvas, player: player.controller, bindings: config.input.bindings, progress: ctx.progress }), ORDER.camera + 1, gameplay)
+    cameraRig.onLimit = (kind) => events.emit('camera:limit', { kind, mode: ctx.cameraModes.mode })
 
     // CG CONCEPT: Shader warm-up (pre-compilation).
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
@@ -333,6 +361,7 @@ function isDebugEnabled (flag) {
  * @property {CollisionWorld} collision
  * @property {Player} [player]
  * @property {ThirdPersonCamera} [cameraRig]
+ * @property {CameraModes} [cameraModes]
  * @property {Companion} [companion]
  * @property {World} [world]
  * @property {SignRenderer} [signs]
@@ -352,6 +381,7 @@ function isDebugEnabled (flag) {
  * @property {LocationHud} [locationHud]
  * @property {NavigationVisuals} [navVisuals]
  * @property {WaypointMarker} [waypoint]
+ * @property {CameraHud} [cameraHud]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

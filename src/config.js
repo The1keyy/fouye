@@ -29,9 +29,25 @@ export const config = {
   thirdPerson: {
     pivotHeight: 1.45, // orbit around a point at chest/head height, not the feet
     distance: 5.5,
-    minDistance: 2.5,
-    maxDistance: 9,
-    zoomPerPixel: 0.004, // meters of zoom per wheel pixel
+    minDistance: 2.2, // closest zoom: the character's shoulders fill the view, the camera never enters it
+    maxDistance: 16, // farthest normal zoom: whole zones in view (V gives the elevated overview)
+    zoomPerPixel: 0.0015, // relative zoom per wheel pixel (exponential): one 100-px notch ≈ 14 %
+    keyZoomRate: 1.1, // Z/X held: distance changes by e^(1.1·t) → ×3 per second (Phase 11D)
+    keyTiltSpeed: 1.1, // T/G held: top tilt rate (rad/s), eased like Q/R (Phase 11D)
+    /** Camera views (Phase 11D): Settings → Camera view; C returns to the chosen one. */
+    presets: {
+      close: { distance: 3.2, pitch: 0.2 },
+      standard: { distance: 5.5, pitch: 0.32 },
+      wide: { distance: 10, pitch: 0.46 }
+    },
+    /** Overview (V): elevated view of the surroundings; its own zoom/tilt range, no camera collision (above everything). */
+    overview: { distance: 44, pitch: 1.12, minDistance: 20, maxDistance: 60, minPitch: 0.75, maxPitch: 1.35 },
+    transitionSharpness: 7, // damping λ for view changes (preset, overview in/out): ~0.4 s
+    reducedTransitionSharpness: 40, // with "Reduce camera motion": ~0.08 s, no glide
+    /** Collision lift: when an obstacle pulls the camera in closer than this fraction of the wanted distance, it rises over it. */
+    liftThreshold: 0.6,
+    maxLift: 0.55, // rad of extra pitch at most
+    liftSharpness: 6,
     startYaw: 0, // 0 = camera behind the player, looking toward −Z
     startPitch: 0.32, // ~18° above the horizon
     minPitch: -0.52, // −30° (camera below the pivot, looking up)
@@ -113,6 +129,12 @@ export const config = {
       cameraLeft: ['KeyQ'], // held                          Phase 2
       cameraRight: ['KeyR'], // held                         Phase 2
       cameraReset: ['KeyC'], // press                        Phase 2
+      zoomIn: ['KeyZ'], // held                              Phase 11D (approved 2026-12-02)
+      zoomOut: ['KeyX'], // held                             Phase 11D
+      tiltUp: ['KeyT'], // held                              Phase 11D
+      tiltDown: ['KeyG'], // held                            Phase 11D
+      overview: ['KeyV'], // press                           Phase 11D
+      campusMap: ['KeyN'], // press: reserved                Phase 11F (full campus map)
       // Actions (single press)
       inspect: ['KeyW'], //                                  Phase 6 (6.1)
       interact: ['KeyE'], //                                 Phase 6 (6.1)
@@ -137,9 +159,11 @@ export const config = {
     spawn: { x: 0, z: 18 }, // overwritten by the world's spawn anchor
     walkSpeed: 3.2, // m/s
     sprintSpeed: 6.2, // m/s (hold Shift)
-    acceleration: 10, // damping λ toward the target velocity while a key is held
-    deceleration: 12, // damping λ toward zero when no key is held
-    turnSharpness: 12, // damping λ for the slerp toward the movement direction
+    // Phase 11D tuning (measured): 90 % of sprint speed in 0.18 s (was 0.23), stop from a sprint in 0.34 m
+    // (was 0.47), turn around in 0.17 s (was 0.20). Snappy but still eased (no instant starts or stops).
+    acceleration: 13, // damping λ toward the target velocity while a key is held
+    deceleration: 16, // damping λ toward zero when no key is held
+    turnSharpness: 15, // damping λ for the slerp toward the movement direction
     // Body (collision capsule seen as a circle from above) — Phase 3
     radius: 0.35, // m
     height: 1.8, // m
@@ -151,7 +175,11 @@ export const config = {
     airControl: 0.3, // fraction of ground acceleration available while airborne
     coyoteTime: 0.1, // s after walking off a ledge during which a jump still works
     jumpBufferTime: 0.12, // s a jump press is remembered before landing
-    fallResetY: -15 // safety net: below this height the player is returned to the spawn point
+    fallResetY: -15, // safety net: below this height the player is returned to the spawn point
+    /** Stuck hint (Phase 11D): moving keys held this long while covering less than `stuckDistance` → offer a reset. */
+    stuckTime: 2.5,
+    stuckDistance: 0.4,
+    stuckHintCooldown: 25
   },
 
   character: {

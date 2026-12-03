@@ -21,7 +21,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11A | UI/UX audit and design system | ✅ |
 | 11B | Professional interface redesign | approved, in progress |
 | 11C | Navigation, signage and wayfinding | done (committed `3f70ec1`) |
-| 11D | Camera zoom, tilt, overview, movement, comfort (keys Z/X/T/G/V approved) | planned |
+| 11D | Camera zoom, tilt, presets, overview, movement, comfort (keys Z/X/T/G/V approved) | done |
 | 11E | UMass Boston campus interpretation: Beacon-inspired blue monument with the floating cloud, circular plaza, landscape | planned |
 | 11F | Minimap + full campus map (key N approved), onboarding, accessibility | planned |
 | 11G | Usability testing and visual polish | planned |
@@ -387,20 +387,28 @@ three assistance levels. Reuse the 11B ActionBar and components; no 11D camera o
   Phase 3–11C regression, docs, screenshots
   - **AC:** draw calls ≤ 150 everywhere; 60 FPS; 0 console warnings; every check passes
 
-### Phase 11D — Camera zoom, movement and player comfort
-- [ ] **11D.1 Keyboard zoom** — **Z** zoom in / **X** zoom out (hold; *approved 2026-12-02*) with presets
-  (close / default / far), range 2.5–14 m, persisted default distance [C1]
-- [ ] **11D.2 Keyboard tilt** — **T** tilt up / **G** tilt down (*approved*) [C2]
-- [ ] **11D.3 Smarter camera collision:** multi-ray / short sphere cast; fade occluding walls instead of pulling
-  closer than ~1.6 m [C3]
-- [ ] **11D.4 Overview view** — **V** toggles an elevated overview camera (*approved*): smooth rise / return [C4]
-  - Controls rule for all new keys: arrows move, Space jumps, QWER/ASDF unchanged, never WASD movement;
-    every new key appears in the controls guide, contextual hints and the HUD help strip; no conflict with
-    text fields (InputManager already ignores typing targets), menus (gameplay input is off in panels) or
-    existing actions (Z X T G V N are currently unbound)
-- [ ] **11D.5 Comfort settings:** FOV, camera smoothing, invert X, camera shake off; optional "always sprint" [C5]
-  - **AC (11D):** keyboard-only players can zoom, tilt and get an overview; no forced camera turn > 90°/s; all
-    camera settings persist; t4/tctl regressions pass
+### Phase 11D — Professional camera, movement and player comfort (approved 2026-12-03)
+Approved keys: arrows move · Space jump · Shift sprint · Q/R rotate · **Z/X zoom · T/G tilt · V overview** · C reset ·
+W E A S D F actions unchanged · Esc pause · Tab objectives · N reserved for the 11F map. Never WASD movement; no
+conflicts with menus or text fields (gameplay input is off while a panel is open; typing targets are ignored).
+- [x] **11D.1 Camera zoom:** Z/X held (continuous, smooth, exponential), wheel, limits 2.2–16 m, camera collision at
+  every distance, Settings "Camera distance" [C1]
+  - **AC:** never inside the character, floor or a building at any distance (unit + browser)
+- [x] **11D.2 Rotation and tilt:** Q/R (existing), T/G held tilt with eased rate and pitch limits, C resets to the
+  chosen view, keyboard camera speed covers Q/R/T/G, mouse optional, no jitter [C2]
+- [x] **11D.3 Presets + overview:** Close / Standard / Wide (Settings) and Overview (V): elevated view with district
+  labels and "You" marker, destination marker + chevrons kept, previous view restored on exit; no full map (11F) [C4]
+- [x] **11D.4 Movement:** responsiveness review (accel/decel/turn/diagonal/jump), predictable at every camera
+  angle and zoom, stuck detection hint, pause menu "Reset position" (nearest open spot) and "Return to Central
+  Hub"; dog follows every reset
+- [x] **11D.5 Camera UI/UX:** help strip camera row, controls guide entries, one-time camera tip, overview indicator
+  ("V to return"), limit feedback ("Closest view", "Farthest view · V for overview"), "Reset camera settings" [C5]
+- [x] **11D.6 Comfort + accessibility:** "Reduce camera motion" (snappy transitions, no glides, no shimmer; also
+  follows the OS setting), no shake, keyboard-only camera, settings persist, input off in menus/consoles [C3, C5]
+- [x] **11D.7 Acceptance + performance + regression:** every camera key and preset, collision sweep, navigation
+  accuracy at every angle/zoom, prompts, persistence, menus/text fields, character + dog, perf vs 11C,
+  repeated transitions (no leaks), full regression, screenshots of Close / Standard / Wide / Overview
+  - **AC:** draw calls ≤ 150 everywhere, 60 FPS, 0 console warnings, all checks pass
 
 ### Phase 11E — UMass Boston campus interpretation: Beacon monument, plaza and landscape
 User requirements (2026-12-02): the hub becomes a **recognizable, futuristic interpretation of the UMass Boston

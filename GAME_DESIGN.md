@@ -97,15 +97,19 @@ than straight movement. The character turns smoothly to face its direction of tr
 | `M` | Mute / unmute audio | press |
 | `C` | Reset camera behind the player | press |
 
-### 4.3b Camera and map keys (approved 2026-12-02; implemented in 11D / 11F)
+### 4.3b Camera and map keys (approved 2026-12-02; Z/X/T/G/V built in 11D, N in 11F)
 | Key | Action | Type |
 |---|---|---|
-| `Z` / `X` | Zoom camera in / out | hold |
-| `T` / `G` | Tilt camera up / down | hold |
-| `V` | Toggle elevated overview camera | press |
-| `N` | Toggle the full campus map | press |
-Arrows still move, Space jumps, QWER/ASDF keep their actions; WASD never moves. These keys appear in the
-controls guide and HUD hints only once they work (the game never advertises a dead key).
+| `Z` / `X` | Zoom camera in / out (2.2–16 m; also the mouse wheel) | hold |
+| `T` / `G` | Tilt camera up / down (−30°…60°) | hold |
+| `V` | Toggle the elevated overview (district labels, "You" marker; V again returns to your view) | press |
+| `C` | Reset the camera behind you at your chosen view (also leaves the overview) | press |
+| `N` | Toggle the full campus map — reserved, listed as "coming soon" until 11F | press |
+Arrows still move, Space jumps, QWER/ASDF keep their actions; WASD never moves. Camera views (Settings): Close
+3.2 m · Standard 5.5 m · Wide 10 m, fine-tuned with "Camera distance"; "Reduce camera motion" makes every
+automatic camera move near-instant (also on with the OS setting). When an obstacle would pull the camera into the
+player, it rises over it instead. Pause menu: Return to Central Hub, Reset position (stuck recovery; a "Stuck?"
+hint appears after ~2.5 s of pushing against something).
 
 ### 4.4 Optional mouse
 - Clicking the 3D view captures the mouse (pointer lock), and moving it orbits the camera. `Esc`
@@ -354,8 +358,9 @@ footstep sounds (11.6), naming the dog.
 - **Panels:** Info Terminal, Inspect card (`W`), Resource info card (`D`), Security Console
   (`S`: Firewall + IAM tabs), Results screen, Pause, **Navigate** (11C: Back to Central Hub, Stop guidance, 12
   destinations by zone with pictogram + function), **Controls guide**, Settings (volume, mouse look
-  on/off, mouse sensitivity, invert Y, keyboard camera speed, graphics quality Low/Medium/High,
-  **Navigation help Full / Minimal / Off**), Glossary.
+  on/off, mouse sensitivity, invert Y, keyboard camera speed (Q/R, T/G), graphics quality Low/Medium/High,
+  **Navigation help Full / Minimal / Off**, **Camera view Close / Standard / Wide, Camera distance, Reduce camera
+  motion, Reset camera settings** (11D)), Glossary.
 
 ### 10.1 Navigation and wayfinding (Phase 11C)
 - **Signage** (environment, always on): hub directory and future UMass Boston Plaza kiosks facing the spawn point,

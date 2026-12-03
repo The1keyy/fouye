@@ -243,7 +243,8 @@ The player's input is disabled and the simulation keeps running so the effect of
 `iam:accessGranted` / `iam:accessDenied` ({ principalId, action, doorId, resource, decision, text }), `iam:test`,
 `iam:policiesChanged`, `hud:activity` ({ kind, title, text, routine }, 11B), and in 11C `nav:zone` ({ zone, from, initial }),
 `nav:route` ({ id, name, zone, icon, target, radius, points, length, distance, source } | null), `nav:arrived`
-({ id, name, source }), `freeRoam:step` ({ id | null }).
+({ id, name, source }), `freeRoam:step` ({ id | null }), and in 11D `camera:mode` ({ mode }), `camera:limit`
+({ kind, mode }), `player:stuck` ({ x, z }).
 
 ## 5. Subsystem design notes
 
@@ -321,6 +322,20 @@ The player's input is disabled and the simulation keeps running so the effect of
 
 - **Debug hook convention:** a system may implement `addDebugControls(debug)`. `Game._register`
   calls it only in `?debug` mode, so systems build their own lil-gui folders and `Game` stays thin.
+
+### 5.2b Camera views and comfort (Phase 11D)
+- `player/ThirdPersonCamera.js` (rig): Q/R and T/G eased rates, Z/X + wheel exponential zoom within `limits`,
+  `setView()` / `pitchGoal` transitions, `defaultView` (where C returns), `onLimit` (edge-triggered),
+  `reducedMotion` (`_sharp()` raises automatic transition sharpness), `collisionEnabled`.
+- `player/cameraPlacement.js`: spherical → position, ray-cast collision with the **lift** (probe higher pitches
+  when an obstacle would pull the camera below 60 % of the wanted distance), damped recovery.
+- `player/CameraModes.js` (runs just before the rig): presets from Settings, the V overview (saves/restores the
+  view, swaps limits, collision off), exits on C / inspect / menu; emits `camera:mode`.
+- `ui/CameraHud.js`: overview indicator, district labels + "You" (labelLayout, HUD obstacles), limit messages
+  (`camera:limit`), one-time camera tip (`tip:camera` flag). `player/StuckWatch.js` emits `player:stuck`;
+  `GameFlow.returnToHub()` / `resetPosition()` back the pause-menu options.
+- `visuals/VaultDoorFX.js` (11D fix): the latest access decision wins — a grant clears a running denial (padlock,
+  shake), a denial while the door is open starts closing it at once, so a door never shows mixed signals.
 
 ### 5.3 Collision, gravity and jumping (custom, no physics engine)
 - **Colliders:** static AABBs in `CollisionWorld` (`addBox`, `addFromObject` with optional `shrink`,
@@ -637,6 +652,8 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Scalable rendering quality (pixel ratio, shadow-map resolution and PCF radius, bloom on/off, particle count) | Settings | `core/Settings.js` (`QUALITY_PRESETS`), `modes/GameFlow.js` (`applySettings`), `world/Lighting.js` (`setShadowQuality`), `world/Environment.js` (`setDustCount`) |
 | Attract-mode camera on a circular orbit (parametric circle, `lookAt`) | Main menu | `modes/MenuMode.js` |
 | Texture atlas + text rendered to a canvas texture (mipmaps, anisotropy), merged quads | Campus signage | `visuals/SignRenderer.js` (48 sign faces → 1 draw call) |
+| Spherical-coordinate camera with exponential zoom, eased rates and goal transitions; multi-ray collision lift | Camera | `player/ThirdPersonCamera.js`, `player/cameraPlacement.js`, `player/CameraModes.js` |
+| World-to-screen projection for HUD labels (overview districts, "You") with overlap-free layout | Overview | `ui/CameraHud.js`, `ui/labelLayout.js` |
 | Graph search (A*) on a waypoint graph + segment–AABB slab tests for line of sight | Navigation | `navigation/pathfinding.js` |
 | Spatial (3D) audio | Positional audio | — |
 

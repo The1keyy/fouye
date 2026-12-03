@@ -84,3 +84,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --fy-dur-fast: 0ms; --fy-dur: 0ms; --fy-dur-slow: 0ms; }
 }
+/* Settings → Reduce camera motion (Phase 11D) turns UI transitions off too, OS setting or not. */
+:root[data-reduced-motion] { --fy-dur-fast: 0ms; --fy-dur: 0ms; --fy-dur-slow: 0ms; }

@@ -15,9 +15,19 @@ export const SETTINGS_SCHEMA = {
   mouseLook: { type: 'boolean', default: true, label: 'Mouse look (optional)' },
   mouseSensitivity: { type: 'number', default: 0.0022, min: 0.0008, max: 0.005, step: 0.0001, label: 'Mouse sensitivity' },
   invertY: { type: 'boolean', default: false, label: 'Invert mouse Y' },
-  cameraTurnSpeed: { type: 'number', default: 2.2, min: 1, max: 4.2, step: 0.1, label: 'Keyboard camera speed (Q / R)' },
+  cameraTurnSpeed: { type: 'number', default: 2.2, min: 1, max: 4.2, step: 0.1, label: 'Keyboard camera speed (Q / R, T / G)' },
+  cameraView: { type: 'enum', default: 'standard', options: ['close', 'standard', 'wide'], label: 'Camera view' }, // Phase 11D
+  cameraDistance: { type: 'number', default: 5.5, min: 2.2, max: 16, step: 0.1, label: 'Camera distance (C returns here)' }, // Phase 11D
+  reduceCameraMotion: { type: 'boolean', default: false, label: 'Reduce camera motion' }, // Phase 11D (also on with the OS setting)
   quality: { type: 'enum', default: 'high', options: Object.keys(QUALITY_PRESETS), label: 'Graphics quality' },
   navAssist: { type: 'enum', default: 'full', options: ['full', 'minimal', 'off'], label: 'Navigation help' } // Phase 11C
+}
+
+/** Camera views (Phase 11D; distances and angles in config.thirdPerson.presets). */
+export const CAMERA_VIEWS = {
+  close: { label: 'Close', summary: 'Detailed character view' },
+  standard: { label: 'Standard', summary: 'Normal third-person view' },
+  wide: { label: 'Wide', summary: 'More of the surroundings' }
 }
 
 /** Navigation help levels (Phase 11C): what each one shows. */
@@ -63,6 +73,16 @@ export class Settings {
   /** Restores every default (persisted). */
   reset () {
     this.values = defaults()
+    this.storage.write('settings', this.values)
+    this.events?.emit('settings:changed', { key: '*', value: null, settings: this.values })
+  }
+
+  /**
+   * Restores the defaults of some settings only (e.g. "Reset camera settings"), persisted, one change event.
+   * @param {string[]} keys
+   */
+  resetKeys (keys) {
+    for (const k of keys) if (k in SETTINGS_SCHEMA) this.values[k] = SETTINGS_SCHEMA[k].default
     this.storage.write('settings', this.values)
     this.events?.emit('settings:changed', { key: '*', value: null, settings: this.values })
   }

@@ -22,7 +22,12 @@ export const CONTROL_GROUPS = [
     controls: [
       { actions: ['cameraLeft'], label: 'Rotate camera left', type: 'hold', available: true },
       { actions: ['cameraRight'], label: 'Rotate camera right', type: 'hold', available: true },
-      { actions: ['cameraReset'], label: 'Reset camera behind you', type: 'press', available: true },
+      { actions: ['zoomIn'], label: 'Zoom in (hold)', type: 'hold', available: true },
+      { actions: ['zoomOut'], label: 'Zoom out (hold)', type: 'hold', available: true },
+      { actions: ['tiltUp'], label: 'Tilt camera up (hold)', type: 'hold', available: true },
+      { actions: ['tiltDown'], label: 'Tilt camera down (hold)', type: 'hold', available: true },
+      { actions: ['overview'], label: 'Overview: elevated view of the campus (press again to return)', type: 'press', available: true },
+      { actions: ['cameraReset'], label: 'Reset camera to your chosen view', type: 'press', available: true },
       { keys: ['Mouse'], label: 'Orbit camera (optional: click the view first)', type: 'hold', available: true },
       { keys: ['Wheel'], label: 'Zoom', type: 'hold', available: true }
     ]
@@ -45,6 +50,7 @@ export const CONTROL_GROUPS = [
     controls: [
       { actions: ['objectives'], label: 'Show mission objectives (hold)', type: 'hold', available: false },
       { actions: ['pause'], label: 'Pause / resume / close panel', type: 'press', available: true },
+      { actions: ['campusMap'], label: 'Full campus map', type: 'press', available: false },
       { actions: ['mute'], label: 'Mute / unmute audio', type: 'press', available: false }
     ]
   }

@@ -263,3 +263,19 @@ test('dispose removes every listener', () => {
   input.update()
   assert.equal(input.isActionDown('moveForward'), false)
 })
+
+test('Phase 11D camera keys (Z X T G V) are ignored while typing and while a menu is open', () => {
+  const { input, keyTarget } = setup()
+  for (const code of ['KeyZ', 'KeyX', 'KeyT', 'KeyG', 'KeyV']) {
+    const e = keyEvent('keydown', code)
+    Object.defineProperty(e, 'target', { value: { tagName: 'TEXTAREA' } })
+    keyTarget.dispatchEvent(e)
+  }
+  input.update()
+  for (const a of ['zoomIn', 'zoomOut', 'tiltUp', 'tiltDown']) assert.equal(input.isActionDown(a), false, a)
+  assert.equal(input.wasActionPressed('overview'), false)
+  input.setEnabled(false)
+  keyTarget.dispatchEvent(keyEvent('keydown', 'KeyV'))
+  input.update()
+  assert.equal(input.wasActionPressed('overview'), false, 'menu open: no overview')
+})

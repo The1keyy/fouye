@@ -198,3 +198,126 @@ test('inspect focus swings the camera to look toward the object, then restores t
   for (let i = 0; i < 240; i++) frame()
   assert.ok(Math.abs(rig.pivot.x) < 0.05, 'pivot back on the player')
 })
+
+// ---- Phase 11D: keyboard zoom and tilt, views, limits, collision lift ----
+
+test('Z / X zoom continuously while held, exponentially (same feel near and far), within the limits', () => {
+  const { rig, frame, held } = setup()
+  const lim = config.thirdPerson
+  const before = rig.targetDistance
+  held.add('zoomIn')
+  for (let i = 0; i < 30; i++) frame() // 0.5 s
+  const ratio = before / rig.targetDistance
+  assert.ok(Math.abs(ratio - Math.exp(lim.keyZoomRate * 0.5)) < 1e-6, `zoomed by ×${ratio.toFixed(3)}`)
+  for (let i = 0; i < 300; i++) frame()
+  assert.equal(rig.targetDistance, lim.minDistance)
+  held.clear()
+  held.add('zoomOut')
+  for (let i = 0; i < 600; i++) frame()
+  assert.equal(rig.targetDistance, lim.maxDistance)
+})
+
+test('holding a zoom or tilt key against its limit reports it once per press', () => {
+  const { rig, frame, held } = setup()
+  const seen = []
+  rig.onLimit = (kind) => seen.push(kind)
+  held.add('zoomIn')
+  for (let i = 0; i < 400; i++) frame()
+  held.clear(); frame()
+  held.add('zoomIn'); for (let i = 0; i < 10; i++) frame()
+  held.clear(); held.add('tiltUp')
+  for (let i = 0; i < 400; i++) frame()
+  assert.deepEqual(seen, ['zoomIn', 'zoomIn', 'tiltUp'])
+})
+
+test('T tilts the view up (camera lower), G down, eased and clamped', () => {
+  const { rig, frame, held } = setup()
+  const p0 = rig.pitch
+  held.add('tiltUp')
+  frame()
+  const firstStep = p0 - rig.pitch
+  for (let i = 0; i < 20; i++) frame()
+  assert.ok(rig.pitch < p0 && firstStep < (p0 - rig.pitch) / 10, 'eases in')
+  for (let i = 0; i < 400; i++) frame()
+  assert.equal(rig.pitch, config.thirdPerson.minPitch)
+  held.clear(); held.add('tiltDown')
+  for (let i = 0; i < 600; i++) frame()
+  assert.equal(rig.pitch, config.thirdPerson.maxPitch)
+})
+
+test('setView eases to a distance and pitch; tilting takes over; C returns to the chosen view', () => {
+  const { rig, frame, held, pressed } = setup()
+  rig.setView(config.thirdPerson.presets.wide)
+  frame()
+  assert.ok(rig.pitch < config.thirdPerson.presets.wide.pitch, 'eases, not instant')
+  for (let i = 0; i < 240; i++) frame()
+  assert.ok(Math.abs(rig.pitch - config.thirdPerson.presets.wide.pitch) < 1e-3)
+  assert.ok(Math.abs(rig.distance - config.thirdPerson.presets.wide.distance) < 1e-2)
+  rig.setView(config.thirdPerson.presets.close)
+  held.add('tiltDown'); frame(); held.clear()
+  assert.equal(rig.pitchGoal, null, 'manual tilt cancels the transition')
+  rig.defaultView = { ...config.thirdPerson.presets.close }
+  pressed.add('cameraReset')
+  for (let i = 0; i < 300; i++) frame()
+  assert.ok(Math.abs(rig.targetDistance - config.thirdPerson.presets.close.distance) < 1e-9)
+  assert.ok(Math.abs(rig.pitch - config.thirdPerson.presets.close.pitch) < 1e-2)
+})
+
+test('collision lift: a low wall behind the player raises the camera over it instead of pulling it into the player', async () => {
+  const { CollisionWorld } = await import('../src/physics/CollisionWorld.js')
+  const { Box3 } = await import('three')
+  const collision = new CollisionWorld()
+  collision.addBox(new Box3(new Vector3(-6, 0, 1.2), new Vector3(6, 1.9, 1.6))) // waist-high wall 1.2 m behind
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500)
+  const target = new Object3D()
+  const input = { mouseDelta: { x: 0, y: 0 }, wheelDelta: 0, isActionDown: () => false, wasActionPressed: () => false }
+  const rig = new ThirdPersonCamera({ camera, input, target, config: { ...config.thirdPerson }, inputConfig: { ...config.input }, collision })
+  for (let i = 0; i < 120; i++) rig.update(1 / 60)
+  assert.ok(rig.lift > 0.1, `lift ${rig.lift.toFixed(2)}`)
+  assert.ok(rig.collisionDistance > config.thirdPerson.distance * 0.6, `kept ${rig.collisionDistance.toFixed(2)} m`)
+  assert.ok(camera.position.y > 1.9, 'the camera is above the wall')
+})
+
+test('at every zoom distance the camera stays outside every solid box (enclosed courtyard sweep)', async () => {
+  const { CollisionWorld } = await import('../src/physics/CollisionWorld.js')
+  const { Box3 } = await import('three')
+  const collision = new CollisionWorld()
+  const boxes = [
+    new Box3(new Vector3(-8, 0, 3), new Vector3(8, 6, 4)), new Box3(new Vector3(-8, 0, -4), new Vector3(8, 6, -3)),
+    new Box3(new Vector3(3, 0, -4), new Vector3(4, 6, 4)), new Box3(new Vector3(-4, 0, -4), new Vector3(-3, 6, 4)),
+    new Box3(new Vector3(-8, 7, -8), new Vector3(8, 8, 8)) // a roof too
+  ]
+  boxes.forEach((b) => collision.addBox(b))
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500)
+  const target = new Object3D()
+  const input = { mouseDelta: { x: 0, y: 0 }, wheelDelta: 0, isActionDown: () => false, wasActionPressed: () => false }
+  const rig = new ThirdPersonCamera({ camera, input, target, config: { ...config.thirdPerson }, inputConfig: { ...config.input }, collision })
+  for (let d = config.thirdPerson.minDistance; d <= config.thirdPerson.maxDistance; d += 0.7) {
+    for (const yaw of [0, 1, 2.2, 3.1, -1.4]) {
+      rig.targetDistance = d
+      rig.yaw = yaw
+      for (let i = 0; i < 40; i++) rig.update(1 / 60)
+      for (const b of boxes) assert.ok(!b.containsPoint(camera.position), `inside a box at d=${d.toFixed(1)} yaw=${yaw}`)
+      assert.ok(camera.position.y >= config.thirdPerson.minHeight - 1e-9)
+    }
+  }
+})
+
+test('reduced camera motion: view changes and the C swing finish in ~0.1 s instead of gliding', () => {
+  const glide = (reduced) => {
+    const { rig, frame, pressed } = setup()
+    rig.reducedMotion = reduced
+    const frames = (n) => { for (let i = 0; i < n; i++) frame() } // frame(dx) is mouse input here
+    rig.setView(config.thirdPerson.presets.wide)
+    frames(6) // 0.1 s
+    const viewDone = Math.abs(rig.pitch - config.thirdPerson.presets.wide.pitch)
+    rig.yaw = 2
+    pressed.add('cameraReset')
+    frames(6)
+    return { viewDone, yawLeft: Math.abs(rig.yaw) }
+  }
+  const normal = glide(false)
+  const reduced = glide(true)
+  assert.ok(reduced.viewDone < 0.02 && normal.viewDone > 0.05, JSON.stringify({ normal, reduced }))
+  assert.ok(reduced.yawLeft < 0.2 && normal.yawLeft > 0.6, JSON.stringify({ normal, reduced }))
+})

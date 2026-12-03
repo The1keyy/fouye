@@ -81,6 +81,7 @@ export class HUD {
       events.on('input:pointerlock', ({ locked }) => this.el.classList.toggle('is-locked', locked)),
       events.on('hud:toast', ({ text, kind, duration, title, routine }) => this.toast(text, { kind, duration, title, routine })),
       events.on('terminal:discovered', ({ id, count, total }) => this.setDiscovery(count, total, id !== null)),
+      events.on('camera:mode', ({ mode }) => this.setToggle('overview', mode === 'overview')),
       events.on('network:view', ({ visible }) => {
         this.setToggle('toggleNetworkView', visible)
         // Progressive disclosure: the legend needs the left side, so the guide shrinks to one line.
@@ -249,29 +250,36 @@ export class HUD {
 }
 
 /**
- * Bottom-right help strip (recognition over recall, audit X2): movement and camera on the first row, the
- * global verbs that work anywhere on the second (network view, security console, test request, menu).
+ * Bottom-right help strip (recognition over recall, audit X2): movement on the first row, the camera on the
+ * second (Phase 11D: rotate, zoom, tilt, overview, reset), the global verbs that work anywhere on the third
+ * (network view, security console, test request, menu).
  * Target-specific verbs (E/W/D) live in the action bar. Only implemented controls are listed.
  */
 function buildControlsStrip (bindings) {
   const strip = el('div', 'hud-strip')
+  const rows = {}
   const keys = (...actions) => [...new Set(actions.flatMap((a) => (bindings[a] ?? []).map(keyLabel)))]
   for (const [actions, label, row] of [
     [['moveForward', 'moveBack', 'moveLeft', 'moveRight'], 'move', 1],
     [['sprint'], 'sprint', 1],
     [['jump'], 'jump', 1],
-    [['cameraLeft', 'cameraRight'], 'camera', 1],
-    [['cameraReset'], 'reset', 1],
-    [['toggleNetworkView'], 'network view', 2],
-    [['openSecurity'], 'security', 2],
-    [['execute'], 'test request', 2],
-    [['pause'], 'menu', 2]
+    [['cameraLeft', 'cameraRight'], 'rotate', 2],
+    [['zoomIn', 'zoomOut'], 'zoom', 2],
+    [['tiltUp', 'tiltDown'], 'tilt', 2],
+    [['overview'], 'overview', 2],
+    [['cameraReset'], 'reset', 2],
+    [['toggleNetworkView'], 'network view', 3],
+    [['openSecurity'], 'security', 3],
+    [['execute'], 'test request', 3],
+    [['pause'], 'menu', 3]
   ]) {
     const part = el('span', `hud-strip__part hud-strip__part--row${row}`)
     part.dataset.action = actions[0]
     for (const k of keys(...actions)) part.append(keyCap(k))
     part.append(document.createTextNode(' ' + label))
-    strip.append(part)
+    // One line per group (movement / camera / actions), right-aligned: rows read as groups, not as a table.
+    rows[row] ??= strip.appendChild(el('div', 'hud-strip__row'))
+    rows[row].append(part)
   }
   return strip
 }

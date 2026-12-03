@@ -15,6 +15,12 @@ export function applySettings (settings, ctx) {
   ctx.config.input.invertY = v.invertY
   ctx.input.setMouseLook(v.mouseLook)
   ctx.config.thirdPerson.keyTurnSpeed = v.cameraTurnSpeed
+  if (ctx.cameraRig) ctx.cameraRig.defaultView.distance = v.cameraDistance // where C returns (Phase 11D)
+  // Reduce camera motion (Phase 11D): the setting OR the operating system's "reduce motion" preference.
+  const reduced = v.reduceCameraMotion || (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  ctx.reducedMotion = reduced
+  if (ctx.cameraRig) ctx.cameraRig.reducedMotion = reduced
+  globalThis.document?.documentElement.toggleAttribute('data-reduced-motion', reduced) // CSS transitions off
   // Graphics quality preset.
   ctx.renderer.config.maxPixelRatio = preset.maxPixelRatio
   if (ctx.renderer.bloomConfig) ctx.renderer.bloomConfig.enabled = preset.bloom
@@ -60,6 +66,8 @@ export class GameFlow {
       pause: createPauseMenu({
         onResume: () => this.resume(),
         onNavigate: () => this.panels.navigate && ui.open(this.panels.navigate),
+        onReturnHub: () => this.returnToHub(),
+        onResetPosition: () => this.resetPosition(),
         onControls: () => ui.open(this.panels.controls),
         onSettings: () => this.panels.settings && ui.open(this.panels.settings),
         onGlossary: () => ui.open(this.panels.glossary),
@@ -161,6 +169,34 @@ export class GameFlow {
     this.panels.pause.navigateButton.disabled = !panel
   }
 
+  /** Pause menu: back to the spawn point at the Central Hub, camera behind you (Phase 11D). */
+  returnToHub () {
+    this.returnToPlay()
+    this.ctx.cameraModes?.exitOverview({ animate: false })
+    this.resetPlayer()
+    this._placeCameraBehindPlayer()
+    this.ctx.events.emit('hud:toast', { title: 'Back at the Central Hub', text: '', kind: 'success', routine: true })
+  }
+
+  /**
+   * Pause menu: "Reset position" (stuck recovery): moves you to the nearest open spot on the walking paths,
+   * facing the same way, with the dog beside you.
+   */
+  resetPosition () {
+    const { player, companion, nav } = this.ctx
+    const c = player.controller
+    const id = nav?.graph.nearest([c.position.x, c.position.z])
+    this.returnToPlay()
+    this.ctx.cameraModes?.exitOverview({ animate: false })
+    if (!id) return this.returnToHub()
+    const [x, z] = nav.graph.nodes[id]
+    c.teleport(x, z)
+    player.update(0)
+    companion?.controller.teleportToSlot()
+    this.ctx.cameraRig.snap()
+    this.ctx.events.emit('hud:toast', { title: 'Moved to an open spot', text: '', kind: 'success', routine: true })
+  }
+
   /** Closes the menus and returns to play (after choosing a destination, from the pause menu or a directory). */
   returnToPlay () {
     if (this.machine.is('PAUSED')) this.resume()
@@ -192,8 +228,9 @@ export class GameFlow {
   _placeCameraBehindPlayer () {
     const rig = this.ctx.cameraRig
     rig.yaw = this.ctx.config.thirdPerson.startYaw
-    rig.pitch = this.ctx.config.thirdPerson.startPitch
-    rig.targetDistance = this.ctx.config.thirdPerson.distance
+    rig.pitch = rig.defaultView.pitch // the chosen camera view (Settings, Phase 11D)
+    rig.pitchGoal = null
+    rig.targetDistance = rig.defaultView.distance
     rig.snap()
   }
 

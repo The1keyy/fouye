@@ -155,9 +155,8 @@
   right: var(--fy-space-4);
   bottom: var(--fy-space-3);
   display: grid;
-  grid-template-columns: repeat(5, auto);
-  justify-content: end;
-  gap: var(--fy-space-1) var(--fy-space-4);
+  justify-items: end;
+  gap: var(--fy-space-1);
   margin: 0;
   padding: var(--fy-space-2) var(--fy-space-3);
   color: var(--fy-text-muted);
@@ -166,7 +165,7 @@
   border-radius: var(--fy-radius-md);
 }
 .hud-strip__part { display: inline-flex; align-items: center; gap: var(--fy-space-1); white-space: nowrap; }
-.hud-strip__part[data-action="toggleNetworkView"] { grid-column-start: 2; } /* right-align the 4-item second row */
+.hud-strip__row { display: flex; gap: var(--fy-space-4); }
 .hud-strip__part.is-on { color: var(--fy-accent); }
 .hud-strip__part.is-on .fy-key { border-color: var(--fy-accent); box-shadow: 0 0 8px rgba(62, 230, 255, 0.5); }
 
@@ -318,3 +317,75 @@
 .waypoint.is-offscreen { translate: -50% -50%; }
 .waypoint.is-offscreen .waypoint__arrow { display: grid; }
 .waypoint.is-offscreen .waypoint__name { display: none; } /* at the edge: arrow + pictogram + distance only */
+
+/* ---- Camera (Phase 11D): overview indicator + district labels ---- */
+.camera-indicator {
+  position: absolute;
+  left: 50%;
+  top: 1.2rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--fy-space-3);
+  padding: var(--fy-space-2) var(--fy-space-3);
+  font-size: var(--fy-text-sm);
+  color: var(--fy-text);
+  background: rgba(10, 16, 28, 0.86);
+  border: 1px solid var(--fy-accent);
+  border-radius: var(--fy-radius-pill);
+  white-space: nowrap;
+}
+.camera-indicator[hidden] { display: none; }
+.camera-indicator__title { display: inline-flex; align-items: center; gap: var(--fy-space-1); color: var(--fy-accent); }
+.camera-indicator__part { display: inline-flex; align-items: center; gap: 2px; color: var(--fy-text); }
+.hud.is-overview .hud-zone-banner { top: 4.4rem; } /* the indicator owns the top center in the overview */
+
+.overview-labels { position: absolute; inset: 0; }
+.overview-labels[hidden] { display: none; }
+.overview-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--fy-space-1);
+  padding: 3px var(--fy-space-3) 3px var(--fy-space-2);
+  font: 700 var(--fy-text-md) / 1.2 var(--fy-font-sans);
+  color: var(--fy-text);
+  background: rgba(10, 16, 28, 0.8);
+  border: 1px solid var(--zone-color, var(--fy-border-strong));
+  border-radius: var(--fy-radius-pill);
+  translate: -50% -100%;
+  white-space: nowrap;
+  will-change: transform;
+}
+.overview-label[hidden] { display: none; }
+.overview-label .fy-icon { color: var(--zone-color, var(--fy-accent)); }
+.overview-label--you { font-size: var(--fy-text-sm); background: var(--fy-accent); color: #04121a; border-color: var(--fy-accent); }
+.overview-label--you .fy-icon { color: #04121a; }
+
+/* Camera limit message (Phase 11D): brief, under the top-center area, above the character. */
+.camera-limit {
+  position: absolute;
+  left: 50%;
+  top: 26%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--fy-space-2);
+  padding: var(--fy-space-1) var(--fy-space-3);
+  font-size: var(--fy-text-sm);
+  color: var(--fy-text);
+  background: rgba(10, 16, 28, 0.86);
+  border: 1px dashed var(--fy-border-strong);
+  border-radius: var(--fy-radius-pill);
+  white-space: nowrap;
+}
+.camera-limit[hidden] { display: none; }
+.camera-limit__icon { color: var(--fy-text-muted); }
+.camera-limit[data-kind='zoomIn'] .camera-limit__icon { transform: rotate(180deg); }
+.camera-limit[data-kind='tiltUp'] .camera-limit__icon { transform: rotate(0deg); }
+.camera-limit[data-kind='tiltDown'] .camera-limit__icon { transform: rotate(180deg); }
+/* Settings → Reduce camera motion (Phase 11D): no slides or fades in the HUD either. */
+:root[data-reduced-motion] .hud-zone-banner, :root[data-reduced-motion] .hud-toast { transition: none; }
+:root[data-reduced-motion] .hud-zone-banner.is-in, :root[data-reduced-motion] .hud-zone-banner.is-out { transform: translate(-50%, 0); }

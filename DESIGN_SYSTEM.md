@@ -143,10 +143,14 @@ Guidance elements follow the same rule: shape first (chevron, arrow, pictogram),
 
 ## 6. Camera & comfort (11D)
 
-Keyboard zoom and tilt (proposed **Z/X** zoom, **T/G** tilt — not yet bound; needs approval since controls are
-user-approved), zoom range 2.5–14 m with three presets, an overview view (hold **V**, proposed), smarter
-collision (fade occluders instead of pulling closer than ~1.6 m), FOV and camera-smoothing settings, and no
-forced camera turns faster than 90°/s.
+**As built (11D):** Z/X zoom (exponential, 2.2–16 m) + wheel, T/G tilt (−30°…60°, eased like Q/R), three views
+(Close / Standard / Wide) with a distance slider, the **V overview** (44 m, 64°, own 20–60 m / 43°–77° range, no
+camera collision, district labels anchored at the nearest edge of each district + "You", indicator "V return to
+your view"), collision **lift** (rise over an obstacle instead of pulling into the player), limit messages ("Farthest
+view · press V for the overview"), one-time camera tip, **Reduce camera motion** (automatic moves ~0.08 s, static
+chevrons, no UI slides), no camera shake, no automatic camera turn faster than the player's own Q/R rate. Every
+camera action is in the help strip (camera row), the controls guide and Settings (Camera group + Reset camera settings).
+Deferred: FOV slider and invert-X (not needed by the brief; revisit in 11G testing).
 
 ## 7. Accessibility targets (WCAG 2.2 AA where applicable)
 

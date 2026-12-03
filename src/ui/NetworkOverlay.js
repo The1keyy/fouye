@@ -165,7 +165,7 @@ export function formatRps (rps) {
 export function hudObstacles (overlayEl) {
   const hud = overlayEl.closest('.hud')
   if (!hud) return []
-  return [...hud.querySelectorAll('.hud-objectives, .hud-status__card, .hud-zone-banner, .resource-card, .net-legend, .hud-actionbar, .hud-toasts, .hud-strip')]
+  return [...hud.querySelectorAll('.hud-objectives, .hud-status__card, .hud-zone-banner, .camera-indicator, .resource-card, .net-legend, .hud-actionbar, .hud-toasts, .hud-strip')]
     .filter((n) => !n.hidden && !n.closest('[hidden]') && n.offsetWidth)
     .map((n) => n.getBoundingClientRect())
 }

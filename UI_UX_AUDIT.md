@@ -140,3 +140,14 @@ explained feedback in both consoles; explanations in plain language; recognition
 | I1 nameplates | ✅ fixed | nameplates with function lines on every machine; ActionBar shows name + live status + function |
 | I2 traffic split | ◐ partly | gateway/firewall/protected-app/subnet signs explain each part in place; the guided explanation stays in 11F |
 | X1 (11B) | ✅ extended | near-miss now previews the object (name, function, dimmed keys) and says what to change |
+
+## 9. Status after Phase 11D (camera, movement, comfort)
+
+| Finding | Status | How |
+|---|---|---|
+| C1 keyboard zoom | ✅ fixed | Z/X held (exponential, 2.2–16 m) + wheel; Settings camera view + distance |
+| C2 keyboard pitch | ✅ fixed | T/G held, eased, −30°…60° |
+| C3 camera pulled into the player | ✅ fixed | collision lift: the camera rises over the obstacle (closest camera-to-head in the tightest spots 1.23 m, was 1.17 m with the character filling the view; the view now looks over the obstacle) |
+| C4 no overview | ✅ fixed (map in 11F) | V overview with district labels, "You" marker, destination marker and chevrons |
+| C5 crossing the campus | ✅ improved | snappier movement (0.18 s to sprint speed), navigation guidance (11C), Return to Central Hub in the pause menu |
+| F-11D-1 (new) vault door mixed signals | ✅ fixed | Found while investigating a 1-in-4 regression mismatch: a granted retry within 1.3 s of a denial showed a green ring + opening door **under the red padlock**; a denial while the door was open left it open. Now the latest decision wins (unit tests + t9doors 4/4 runs, 0 mismatches) |

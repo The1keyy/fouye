@@ -326,3 +326,12 @@
 .nav-dest__name { font: 700 var(--fy-text-md) / 1.25 var(--fy-font-sans); }
 .nav-dest__purpose { font-size: var(--fy-text-sm); color: var(--fy-text-muted); }
 @media (max-width: 1100px) { .nav-picker__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Settings groups (Phase 11D): Camera / Mouse / Graphics / Navigation. */
+.panel--settings { width: min(94vw, 54rem); }
+.panel--settings .panel__body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fy-space-5, 1.5rem); align-items: start; }
+.settings-column { display: grid; gap: var(--fy-space-4); align-content: start; }
+.settings-group { display: grid; gap: 0.2rem; }
+.panel--settings .setting { padding: 0.45rem 0.2rem; }
+.settings-section { margin: 0 0 var(--fy-space-1); }
+@media (max-width: 760px) { .panel--settings .panel__body { grid-template-columns: 1fr; } }

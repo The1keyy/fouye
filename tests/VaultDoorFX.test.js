@@ -47,3 +47,31 @@ test('denied: shake + red padlock above the door, ring red; nothing left over af
   fx.dispose()
   assert.equal(scene.children.length, 0)
 })
+
+test('the latest decision wins: a granted retry right after a denial shows no red padlock or shake', () => {
+  const { doors, fx } = setup()
+  fx.deny('vault0')
+  run(fx, 0.3)
+  assert.equal(fx.doors[0].lock.visible, true)
+  fx.grant('vault0')
+  run(fx, 0.05)
+  const d = fx.doors[0]
+  assert.equal(d.lock.visible, false, 'padlock gone at once')
+  assert.equal(d.deny, 0)
+  run(fx, 0.9)
+  const c = doors[0].ring.material.color
+  assert.ok(c.g > c.r, 'ring reads green, not red')
+  assert.ok(doors[0].leaf.position.x > 1.4, 'door open (no shake offset fighting it)')
+})
+
+test('a denial while the door is open for someone else closes it promptly under the red padlock', () => {
+  const { doors, fx } = setup()
+  fx.grant('vault0')
+  run(fx, 0.8)
+  fx.deny('vault0')
+  run(fx, 0.6)
+  assert.ok(Math.abs(doors[0].leaf.position.x) < 0.1, `closed within 0.6 s (x = ${doors[0].leaf.position.x.toFixed(2)})`)
+  assert.equal(fx.doors[0].lock.visible, true)
+  const c = doors[0].ring.material.color
+  assert.ok(c.r > c.g, 'ring reads red')
+})

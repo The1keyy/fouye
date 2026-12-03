@@ -80,3 +80,20 @@ test('navigation help (Phase 11C): defaults to Full, accepts the three levels, r
   st.set('navAssist', 'minimal')
   assert.equal(new Settings({ storage: new Storage({ backend }) }).get('navAssist'), 'minimal', 'persisted')
 })
+
+test('resetKeys restores only the listed settings (Reset camera settings, Phase 11D)', () => {
+  const backend = memoryBackend()
+  const events = new EventBus()
+  const seen = []
+  events.on('settings:changed', (e) => seen.push(e.key))
+  const st = new Settings({ storage: new Storage({ backend }), events })
+  st.set('cameraDistance', 12)
+  st.set('cameraView', 'wide')
+  st.set('quality', 'low')
+  st.resetKeys(['cameraDistance', 'cameraView'])
+  assert.equal(st.get('cameraDistance'), 5.5)
+  assert.equal(st.get('cameraView'), 'standard')
+  assert.equal(st.get('quality'), 'low', 'other settings untouched')
+  assert.equal(new Settings({ storage: new Storage({ backend }) }).get('cameraDistance'), 5.5, 'persisted')
+  assert.equal(seen.at(-1), '*')
+})

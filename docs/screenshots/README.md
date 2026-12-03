@@ -23,3 +23,17 @@ Kept in the repository because the test scratch folder is temporary. One folder 
 | `13-guidance-off-panel.jpg` | Help Off: Navigate panel explains and offers Settings |
 | `14-edge-arrow-behind.jpg` | Destination behind the player: edge arrow on the side to turn toward |
 | `15-arrived-database-usable.jpg` | Arrival: "✓ Arrived", the Database targeted with its function and keys |
+
+## phase-11d — Camera, movement and player comfort
+
+| File | Shows |
+|---|---|
+| `00-before-after-sheet.jpg` | Before (11C build) vs after (11D) on one sheet |
+| `01-close-view.jpg` … `03-wide-view.jpg` | The three camera views (Settings → Camera view): Close 3.2 m, Standard 5.5 m, Wide 10 m |
+| `04-overview.jpg` | V overview: indicator with the way back, district labels, "You", destination marker and chevrons |
+| `05-before-farthest-9m.jpg` / `06-after-farthest-16m.jpg` | Farthest zoom before (9 m, wheel only) and after (16 m, Z/X or wheel) |
+| `07-before-tight-spot.jpg` / `08-after-tight-spot-lift.jpg` | Back to the vault wall: before the camera pulled in to 2.3 m; after it rises over the obstacle (3.5 m) |
+| `09-limit-feedback-and-tip.jpg` | "Farthest view · press V for the overview" + the one-time camera tip + 3-row help strip |
+| `10-settings-two-columns.jpg` | Settings regrouped (Camera / Navigation · Mouse / Graphics), fits without scrolling |
+| `11-controls-guide.jpg` | Controls guide with Z/X, T/G, V and N (coming soon) |
+| `12-stuck-hint.jpg` | "Stuck?" hint after pushing against a wall |
