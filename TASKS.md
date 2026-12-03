@@ -20,7 +20,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 |---|---|---|
 | 11A | UI/UX audit and design system | ✅ |
 | 11B | Professional interface redesign | approved, in progress |
-| 11C | Navigation, signage and wayfinding | done — awaiting approval |
+| 11C | Navigation, signage and wayfinding | done (committed `3f70ec1`) |
 | 11D | Camera zoom, tilt, overview, movement, comfort (keys Z/X/T/G/V approved) | planned |
 | 11E | UMass Boston campus interpretation: Beacon-inspired blue monument with the floating cloud, circular plaza, landscape | planned |
 | 11F | Minimap + full campus map (key N approved), onboarding, accessibility | planned |
