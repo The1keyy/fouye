@@ -54,6 +54,13 @@ import { SoundStatus } from './ui/SoundStatus.js'
  * frame of input; the camera after the player so it frames the player's *new* position (otherwise
  * the camera lags one frame and the character appears to jitter).
  */
+/**
+ * Debug mode (`?debug`: stats, lil-gui, `window.FOUYE`) exists in development and local builds, where the browser
+ * test suites use it. The public site is built with `VITE_DEBUG=off` (GitHub Pages workflow, 13.9): the condition is
+ * then the constant `false`, so the Debug chunk is not even emitted and `?debug` does nothing.
+ */
+const DEBUG_ALLOWED = import.meta.env.VITE_DEBUG !== 'off'
+
 const ORDER = { input: -100, flow: -90, player: 0, companion: 5, interaction: 8, camera: 10, world: 20, debug: 1000 }
 
 /**
@@ -126,7 +133,7 @@ export class Game {
     const ctx = { config, events, camera, renderer, scene, loop, input, collision, uiRoot: this.uiRoot, debug: null }
     this.ctx = ctx
 
-    if (isDebugEnabled(config.debug.queryFlag)) {
+    if (DEBUG_ALLOWED && isDebugEnabled(config.debug.queryFlag)) {
       const { Debug } = await import('./core/Debug.js') // separate chunk; never loaded otherwise
       ctx.debug = new Debug({ ctx, config: config.debug })
       this._register(ctx.debug, ORDER.debug)
