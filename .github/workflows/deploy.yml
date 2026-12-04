@@ -1,10 +1,12 @@
 # Builds FOUYE and publishes dist/ to GitHub Pages (Phase 13.9).
 # Runs on pushes to main and on demand (Actions → Deploy to GitHub Pages → Run workflow).
+# phase-13/release is listed only so the release candidate can be deployed and checked before it is merged into
+# main; remove it after the merge.
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, phase-13/release]
   workflow_dispatch:
 
 permissions:
