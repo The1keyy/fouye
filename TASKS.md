@@ -628,7 +628,9 @@ tests (no claim that anything was heard unless someone actually listened).
 - [x] **13.7 Cross-browser test** — Chrome, Firefox, Safari, Edge; log the results
   (done 2026-12-04: Chrome, Edge, Firefox 16/16; Safari untested (owner must allow remote automation); no-WebGL 4/4)
 - [ ] **13.8 Fresh-player playtest** (1–3 classmates) — collect feedback; fix the top issues
-- [ ] **13.9 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
+  (outstanding 2026-12-04: no real players yet; nothing recorded or invented; needs 1–3 people)
+- [x] **13.9 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
+  (done 2026-12-04: https://the1keyy.github.io/fouye/ via Actions; debug compiled out; `t13deployed` 13/13 on the live URL)
 - [ ] **13.10 README.md** — overview, controls, run/build instructions, screenshots, credits
 - [ ] **13.11 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
 - [ ] **13.12 Tag release `v1.0.0`**

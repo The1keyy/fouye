@@ -5,8 +5,8 @@
 | | |
 |---|---|
 | **Current phase** | **Phase 13 — Final optimization, testing, deployment, submission** (in progress on `phase-13/release`). Phases 10, 11G and 12 complete and merged into `main` (11G.10 passed on mains power 2026-12-04) |
-| **Next task** | 13.6 bug bash (13.1 and 13.5 done) |
-| **Next action** | Rebuild; re-run `t13panels` (glossary keyboard-scroll fix); README network-view shot from the compute aisle; then 13.2 (bundle analysis), 13.6, 13.7 (`tests/browser/t13browsers.mjs` in Chrome, Edge, Firefox, Safari + WebGL-off check) |
+| **Next task** | 13.10 README, 13.11 capstone docs, 13.12 release notes (13.1–13.7 and 13.9 done; 13.8 needs real players) |
+| **Next action** | Finish the README against the live URL; write PROJECT_OVERVIEW and SUBMISSION_CHECKLIST; draft the v1.0.0 notes; then stop for the user's final approval (no tag, no release until then) |
 | **Branch** | `phase-13/release` (from `main` = `ca5c338`). `main` = 11G → Phase 10 → Phase 12 + the 11G.10 gate commit, fast-forward, pushed. Repository **public** since 2026-12-04 at the user's request (history scanned first: no secrets) |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
 | **Last updated** | 2026-12-04 |
@@ -846,6 +846,27 @@ not merged. Audio work continues on `phase-12/audio`.
   - **No WebGL:** new `tests/browser/t13nowebgl.mjs` (Chrome with WebGL disabled) passes 4/4. It shows the
     readable "FOUYE could not start" WebGL 2 message (`role="alert"`, on screen, not hidden by the loading screen).
     Screenshot `phase-13/browsers/no-webgl.jpg`.
+- ⏸ **13.8 Fresh-player playtest — not done.** No classmates or other people have played the game yet. No
+  participants, observations or results are recorded, and none will be invented. This needs 1–3 real players (the
+  11G protocol in `docs/USABILITY_TEST_PROTOCOL.md` can be reused). It is listed in the final report as outstanding.
+- ✅ **13.9 Production build and deploy** — live at **https://the1keyy.github.io/fouye/** (GitHub Pages):
+  - `vite.config.js` `base: './'`: every asset path is relative (`./assets/…`). Nothing names the repository.
+  - New `.github/workflows/deploy.yml`, using GitHub's official Pages actions: `npm ci` → `npm test` → `npm run build`
+    with `VITE_DEBUG=off` → a check that no Debug chunk was emitted → upload → deploy. It runs on pushes to `main`.
+    Until the merge it also runs on `phase-13/release`, so the release candidate could be checked first. The Pages
+    environment allows that branch too; remove both after the merge.
+  - **No debug-only interfaces on the public site:** `Game.js` compiles the `?debug` gate out when
+    `VITE_DEBUG=off`. The Pages build has no Debug chunk, no stats.js or lil-gui and no `window.FOUYE`. Local
+    builds keep `?debug`, which the browser test suites use. The credits now say that debug mode is in development
+    builds only.
+  - Pages settings: build type changed from "legacy (main, /)", which served the unbuilt source, to "GitHub
+    Actions". Workflow run 47369913639: build ✔ (413 unit tests inside), deploy ✔.
+  - **Checked independently** against the live URL with the new `tests/browser/t13deployed.mjs`, a black-box
+    test that uses only the DOM, the network log and the keyboard: **13/13, 0 console warnings**. HTTPS; menu
+    after 2.3 s; all 4 files return 200 from the site folder; no Debug chunk; Enter → play with the HUD; Esc →
+    pause; N → campus map; `?debug` does nothing (no handle, no chunk, no panels). Screenshots in
+    `phase-13/deployed/`. `curl` also checked each asset (index 430 kB, three 586 kB, CSS 52 kB, favicon).
+  - Security: the Pages build and the new files contain no emails, tokens, keys or local paths (scanned).
 
 ## Known issues and limitations
 
