@@ -1,0 +1,101 @@
+{
+ "browser": "chrome",
+ "url": "http://localhost:5198/",
+ "date": "2026-12-04T15:48:47.627Z",
+ "checks": [
+  {
+   "ok": true,
+   "label": "WebGL 2 context",
+   "detail": "WebGL 2.0 (OpenGL ES 3.0 Chromium) · ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+  },
+  {
+   "ok": true,
+   "label": "loads to the main menu without the error screen",
+   "detail": "1.6 s from launch (includes browser start)"
+  },
+  {
+   "ok": true,
+   "label": "Enter starts Free Roam (keyboard menu navigation)",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "arrow keys move the character",
+   "detail": "4.7 m in 1.5 s"
+  },
+  {
+   "ok": true,
+   "label": "W does not move the character (no WASD)",
+   "detail": "0.06 m"
+  },
+  {
+   "ok": true,
+   "label": "Space jumps and the character lands",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "Q rotates the camera",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "audio running after a key press",
+   "detail": "running"
+  },
+  {
+   "ok": true,
+   "label": "frame rate at the hub (rAF, 5 s)",
+   "detail": "60 FPS, 135 draw calls"
+  },
+  {
+   "ok": true,
+   "label": "S opens the Security Console",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "F sends a test wave; the gate decides",
+   "detail": "13 decisions"
+  },
+  {
+   "ok": true,
+   "label": "Esc closes the console",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "N opens the campus map",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "M mutes and unmutes",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "a mission starts (Level 1)",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "the mission exits back to Free Roam",
+   "detail": ""
+  }
+ ],
+ "menuReadySeconds": 1.6,
+ "version": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+ "gl": {
+  "webgl2": true,
+  "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+  "maxTexture": 16384
+ },
+ "fps": 60,
+ "drawCalls": 135,
+ "console": [],
+ "passed": 16,
+ "total": 16
+}

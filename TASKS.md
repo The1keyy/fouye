@@ -625,7 +625,8 @@ tests (no claim that anything was heard unless someone actually listened).
 - [x] **13.6 Bug bash** — fix all known issues logged in `PROGRESS.md`
   (done 2026-12-04: all suites pass on the release build; every open issue classified; K75 and K82 need the user / a person)
   - **AC:** meets the performance budget in `ARCHITECTURE.md` §6 → request approval
-- [ ] **13.7 Cross-browser test** — Chrome, Firefox, Safari, Edge; log the results
+- [x] **13.7 Cross-browser test** — Chrome, Firefox, Safari, Edge; log the results
+  (done 2026-12-04: Chrome, Edge, Firefox 16/16; Safari untested (owner must allow remote automation); no-WebGL 4/4)
 - [ ] **13.8 Fresh-player playtest** (1–3 classmates) — collect feedback; fix the top issues
 - [ ] **13.9 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
 - [ ] **13.10 README.md** — overview, controls, run/build instructions, screenshots, credits

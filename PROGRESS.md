@@ -831,6 +831,21 @@ not merged. Audio work continues on `phase-12/audio`.
     environment; K84 by design; K85 accepted (low). Stale rows updated (K3, K18, K22, K31, K35, K39, K43, K47, K54,
     K55, K59, K64, K65). **K75 needs the user's decision** (university name on a public site; disclaimer present).
   - **No open issue of severity ≥ medium** except K82 (needs a person) and K75 (needs a decision).
+- ✅ **13.7 Cross-browser test** (report: `docs/CROSS_BROWSER_REPORT.md`):
+  - New `tests/browser/t13browsers.mjs` (the same 16 checks in every browser) and `tests/browser/drivers.mjs`
+    (Firefox over its built-in WebDriver BiDi, Safari over macOS safaridriver; no dependencies). On the final
+    release build: **Chrome 158.0.8127.108 16/16, Edge 158.0.4370.45 16/16, Firefox 128.0.2 16/16**, each 60 FPS
+    at the hub, 134–135 draw calls and 0 console warnings.
+  - **Bug fixed:** in Firefox (no `KHR_parallel_shader_compile`), three's `compileAsync` logged "extension not
+    supported". The warm-up now uses `compileAsync` only where the extension exists and `compile` otherwise.
+  - **Test limitation found:** Firefox driven over BiDi without OS window focus skips a button's native Enter
+    activation (a plain control page: 0 activations). The script clicks the focused menu item there and says
+    so. The driver had first sent `\uE007`, which is numpad Enter; it now sends `\uE006`.
+  - **Safari 26.6.2 not tested:** safaridriver needs "Allow remote automation" (Safari Settings → Developer), a
+    setting for the owner to change. Instructions are in the report.
+  - **No WebGL:** new `tests/browser/t13nowebgl.mjs` (Chrome with WebGL disabled) passes 4/4. It shows the
+    readable "FOUYE could not start" WebGL 2 message (`role="alert"`, on screen, not hidden by the loading screen).
+    Screenshot `phase-13/browsers/no-webgl.jpg`.
 
 ## Known issues and limitations
 
@@ -840,7 +855,7 @@ not merged. Audio work continues on `phase-12/audio`.
 | K2 | No `test` script | Low | ✅ Fixed in 1.4 |
 | K3 | No git remote, so there is no off-machine backup | Medium | ✅ Resolved: GitHub remote `The1keyy/fouye` (pushed; public since 2026-12-04) |
 | K4 | Template CSS `color-scheme: light dark` | Low | ✅ Fixed in 1.1 |
-| K5 | Browser verification so far is **headless Chrome only** (Apple M2). Firefox, Safari, Edge untested | Medium | Manual check now; full matrix in 13.1 |
+| K5 | Browser verification so far is **headless Chrome only** (Apple M2). Firefox, Safari, Edge untested | Medium | Mostly resolved 13.7: Chrome, Edge and Firefox pass 16/16 (scripted); **Safari untested** (needs "Allow remote automation"); no human tests in other browsers |
 | K6 | Headless Chrome caps at 60 FPS, so real performance headroom is unknown | Low | Re-measure on a real display; profiling pass in 12.1 |
 | K7 | DPR watcher (moving the window to a monitor with a different pixel density) not exercised on real hardware; only the DPR-3 cap was verified | Low | Manual check if you have two monitors |
 | K8 | `DevTestScene` is temporary placeholder content | — | Removed in Phase 4 (4.2–4.6) |
@@ -875,7 +890,7 @@ not merged. Audio work continues on `phase-12/audio`.
 | K37 | Stars are procedural (hashed) and don't twinkle over time | Cosmetic | Could animate in the shader |
 | K38 | Gateway path strip + cable read as strong yellow lines near the spawn | Cosmetic | ✅ Fixed in 5.5 (gateway glow 1.35 → 0.95) |
 | K39 | In `?debug`, the Stats panel (top left) overlaps the HUD objectives box | Cosmetic (debug only) | Accepted (debug only; `?debug` is not part of the release) |
-| K40 | Phase 5 UI verified in headless Chrome only; real-monitor checks of pointer lock + pause, and screen-reader announcements, not done | Test gap | Manual check (instructions in the Phase 5 report); full matrix in 13.1 |
+| K40 | Phase 5 UI verified in headless Chrome only; real-monitor checks of pointer lock + pause, and screen-reader announcements, not done | Test gap | Partly open: scripted checks only (13.7); real-monitor pointer lock and screen-reader use still need a person |
 | K41 | Glossary panel is a placeholder; Challenges are listed but locked | Expected | ✅ Glossary filled in 6.3 (unlocked terms); levels in Phase 10 |
 | K42 | Changing quality to Low/High takes effect immediately but the shadow map is re-allocated (a one-frame hitch) | Cosmetic | Acceptable for a settings change |
 | K43 | Shader warm-up pre-compiles scene materials only; shadow-depth and bloom programs may still compile on the first rendered frame (not measured) | Low | ✅ Measured: no first-use stutter visible in 11G.7 / 13.1 frame p99 (16.8 ms everywhere) |

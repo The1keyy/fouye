@@ -1,0 +1,101 @@
+{
+ "browser": "firefox",
+ "url": "http://localhost:5198/",
+ "date": "2026-12-04T15:48:18.743Z",
+ "checks": [
+  {
+   "ok": true,
+   "label": "WebGL 2 context",
+   "detail": "WebGL 2.0 · Apple M1, or similar"
+  },
+  {
+   "ok": true,
+   "label": "loads to the main menu without the error screen",
+   "detail": "2 s from launch (includes browser start)"
+  },
+  {
+   "ok": true,
+   "label": "Free Roam starts from the focused menu item (clicked: native Enter activation is not automatable here)",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "arrow keys move the character",
+   "detail": "4.7 m in 1.5 s"
+  },
+  {
+   "ok": true,
+   "label": "W does not move the character (no WASD)",
+   "detail": "0.06 m"
+  },
+  {
+   "ok": true,
+   "label": "Space jumps and the character lands",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "Q rotates the camera",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "audio running after a key press",
+   "detail": "running"
+  },
+  {
+   "ok": true,
+   "label": "frame rate at the hub (rAF, 5 s)",
+   "detail": "60 FPS, 134 draw calls"
+  },
+  {
+   "ok": true,
+   "label": "S opens the Security Console",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "F sends a test wave; the gate decides",
+   "detail": "20 decisions"
+  },
+  {
+   "ok": true,
+   "label": "Esc closes the console",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "N opens the campus map",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "M mutes and unmutes",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "a mission starts (Level 1)",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "label": "the mission exits back to Free Roam",
+   "detail": ""
+  }
+ ],
+ "menuReadySeconds": 2,
+ "version": "128.0.2",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:128.0) Gecko/20100101 Firefox/128.0",
+ "gl": {
+  "webgl2": true,
+  "version": "WebGL 2.0",
+  "renderer": "Apple M1, or similar",
+  "maxTexture": 8192
+ },
+ "fps": 60,
+ "drawCalls": 134,
+ "console": [],
+ "passed": 16,
+ "total": 16
+}

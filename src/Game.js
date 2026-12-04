@@ -333,9 +333,11 @@ export class Game {
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
     // (a visible hitch). Compiling every material up front, while the loading screen is still showing,
     // moves the cost to boot. compileAsync uses KHR_parallel_shader_compile where available, so the
-    // driver compiles in the background and the page stays responsive.
+    // driver compiles in the background and the page stays responsive. Without the extension (Firefox, 13.7) the
+    // same work runs synchronously: three's compileAsync would only add a console warning there.
     await onProgress(0.8, 'Compiling shaders…')
-    await renderer.webgl.compileAsync(scene, camera)
+    if (renderer.webgl.extensions.has('KHR_parallel_shader_compile')) await renderer.webgl.compileAsync(scene, camera)
+    else renderer.webgl.compile(scene, camera)
   }
 
   /** Starts the frame loop and opens the main menu. */

@@ -36,11 +36,11 @@ function keyInfo (code) {
 }
 
 /** Launches Chrome, opens `url`, returns a page handle. */
-export async function launch (url, { width = 1280, height = 720, port = 9333 + Math.floor(Math.random() * 400) } = {}) {
+export async function launch (url, { width = 1280, height = 720, port = 9333 + Math.floor(Math.random() * 400), extraArgs = [] } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'fouye-cdp-'))
   const chrome = spawn(CHROME, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
-    '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist', 'about:blank'
+    '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist', ...extraArgs, 'about:blank'
   ], { stdio: 'ignore' })
   // Never leave a headless Chrome rendering the game after the script ends, crashes or is interrupted (11G.4:
   // three orphans from failed runs kept the GPU busy for hours and throttled later measurements).
