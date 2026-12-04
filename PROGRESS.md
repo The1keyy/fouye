@@ -5,8 +5,8 @@
 | | |
 |---|---|
 | **Current phase** | **Phase 13 — Final optimization, testing, deployment, submission** (in progress on `phase-13/release`). Phases 10, 11G and 12 complete and merged into `main` (11G.10 passed on mains power 2026-12-04) |
-| **Next task** | 13.10 README, 13.11 capstone docs, 13.12 release notes (13.1–13.7 and 13.9 done; 13.8 needs real players) |
-| **Next action** | Finish the README against the live URL; write PROJECT_OVERVIEW and SUBMISSION_CHECKLIST; draft the v1.0.0 notes; then stop for the user's final approval (no tag, no release until then) |
+| **Next task** | Final approval of the Phase 13 report (13.1–13.7, 13.9–13.11 done; 13.8 needs real players; 13.12 prepared, not published) |
+| **Next action** | Wait for the user: approve the report; decide K75, LICENSE and Safari remote automation; then merge → main, tag v1.0.0, publish the release |
 | **Branch** | `phase-13/release` (from `main` = `ca5c338`). `main` = 11G → Phase 10 → Phase 12 + the 11G.10 gate commit, fast-forward, pushed. Repository **public** since 2026-12-04 at the user's request (history scanned first: no secrets) |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
 | **Last updated** | 2026-12-04 |
@@ -888,6 +888,12 @@ not merged. Audio work continues on `phase-12/audio`.
     LICENSE, slides and video, the human playtest, the K82 listening check, K75, the merge and the v1.0.0 tag.
   - Stale counts fixed (411 → 413 tests in the outline and the architecture doc).
   - `docs/screenshots/README.md` gained phase-13 and readme sections.
+- ⏸ **13.12 Release v1.0.0 — prepared, not published.** The notes are in `docs/RELEASE_NOTES_v1.0.0.md`. No tag and
+  no GitHub release exist. Both wait for the user's approval of the final report. Proposed steps after approval:
+  1. Merge `phase-13/release` into `main` (fast-forward).
+  2. Remove the temporary branch trigger and the environment branch policy.
+  3. Push; the deploy runs from `main`.
+  4. `git tag -a v1.0.0`, push the tag, and `gh release create v1.0.0 --notes-file docs/RELEASE_NOTES_v1.0.0.md`.
 
 ## Known issues and limitations
 
