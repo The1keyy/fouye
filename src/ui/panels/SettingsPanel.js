@@ -1,4 +1,6 @@
-import { CAMERA_VIEWS, COLOR_VISION, NAV_ASSIST, QUALITY_PRESETS, SETTINGS_SCHEMA, TEXT_SIZES } from '../../core/Settings.js'
+import { AUDIO_KEYS, CAMERA_VIEWS, COLOR_VISION, NAV_ASSIST, QUALITY_PRESETS, SETTINGS_SCHEMA, TEXT_SIZES } from '../../core/Settings.js'
+import { AUDIO_SETTINGS_TEXT } from '../../content/audio.js'
+import { promptFor } from '../../content/controls.js'
 import { el, Panel } from './Panel.js'
 
 /** Settings restored by "Reset camera settings" (the camera section + mouse camera). */
@@ -10,12 +12,13 @@ const CAMERA_KEYS = ['cameraView', 'cameraDistance', 'cameraTurnSpeed', 'reduceC
  * checkboxes, Enter/Space opens a list (graphics quality, navigation help).
  * @param {import('../UIManager.js').UIManager} ui
  * @param {import('../../core/Settings.js').Settings} settings
+ * @param {{ bindings?: Record<string, string[]> }} [opts] key bindings (the mute key shown in the Audio note)
  */
-export function createSettingsPanel (ui, settings) {
+export function createSettingsPanel (ui, settings, { bindings = {} } = {}) {
   const panel = new Panel({ id: 'settings', title: 'Settings', subtitle: 'Changes apply instantly and are saved on this device.', variant: 'settings' })
   const rows = {}
-  // Groups (Gestalt: proximity) in three columns so every setting fits on screen without scrolling.
-  const columns = [el('div', 'settings-column'), el('div', 'settings-column'), el('div', 'settings-column')]
+  // Groups (Gestalt: proximity) in four columns (Audio added in Phase 12) so every setting fits on screen without scrolling.
+  const columns = [0, 1, 2, 3].map(() => el('div', 'settings-column'))
   panel.body.append(...columns)
   let group = null
   const section = (title, column) => {
@@ -83,8 +86,19 @@ export function createSettingsPanel (ui, settings) {
   select('colorVision', COLOR_VISION, (v) => COLOR_VISION[v].summary)
   slider('hudOpacity', (v) => `${Math.round(v * 100)} %`)
   checkbox('showHelpStrip')
+  // Audio (Phase 12): four volumes in %, mute. Sound is never the only way information is given.
+  section(AUDIO_SETTINGS_TEXT.heading, 3)
+  const pct = (v) => `${Math.round(v * 100)} %`
+  slider('masterVolume', pct)
+  slider('musicVolume', pct)
+  slider('ambienceVolume', pct)
+  slider('sfxVolume', pct)
+  checkbox('muted')
+  rows.muted.format = (v) => (v ? 'Muted' : 'Sound on')
+  group.append(el('p', 'settings-note', `${promptFor(bindings, 'mute', 'mutes or unmutes during play.')} ${AUDIO_SETTINGS_TEXT.note}`))
 
   panel.addButton('Reset camera settings', () => { settings.resetKeys(CAMERA_KEYS); refresh() }, { parent: panel.footer })
+  panel.addButton(AUDIO_SETTINGS_TEXT.reset, () => { settings.resetKeys(AUDIO_KEYS); refresh() }, { parent: panel.footer })
   panel.addButton('Reset all settings', () => { settings.reset(); refresh() }, { parent: panel.footer })
   panel.addButton('Back', () => ui.close(panel), { hint: 'Esc', parent: panel.footer })
 
@@ -94,6 +108,7 @@ export function createSettingsPanel (ui, settings) {
       if (row.control.type === 'checkbox') row.control.checked = v
       else row.control.value = v
       row.value.textContent = row.format(v)
+      if (row.control.type === 'range') row.control.setAttribute('aria-valuetext', row.format(v)) // e.g. "80 %", not "0.8"
     }
   }
   refresh()

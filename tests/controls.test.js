@@ -31,7 +31,7 @@ test('availableOnly hides controls that are not implemented yet', () => {
   assert.ok(shown.some((c) => c.label.startsWith('Interact')), 'interact is available since 6.1')
   assert.ok(shown.some((c) => c.label.startsWith('Send a test')), 'execute (F) is available since 7.3')
   assert.ok(shown.some((c) => c.label.startsWith('Open the Security Console')), 'S is available since Phase 8')
-  assert.ok(!shown.some((c) => c.label.startsWith('Mute')), 'mute (M) arrives with audio in Phase 11')
+  assert.ok(shown.some((c) => c.label.startsWith('Mute')), 'mute (M) is available since Phase 12 (audio)')
 })
 
 test('promptFor builds HUD prompts from bindings', () => {

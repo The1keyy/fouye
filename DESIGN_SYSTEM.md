@@ -122,6 +122,8 @@ guide, minimap, action bar, notifications, help strip. Everything else appears o
 | **Stars** (Phase 10) | ★ / ☆ shapes (never colour alone), gold when earned, `role="img"` + aria-label "n of 3 stars" |
 | **Level card** (Phase 10) | Title on its own line (full width, wraps with large text); below it theme + stars or Locked badge + status words; Play / Play again on the right (disabled while locked) |
 | **Briefing / Results** (Phase 10) | Briefing variant (40 rem, zone-coloured top border; danger-red border when failed); the body scrolls while header and actions stay on screen at 720 px. Results: Completed / Not completed badge, 1–2 sentence reasons, each star criterion as an Earned / Missed badge, objectives as Done / Not done, concepts; Retry / Next mission / Free Roam (Esc) / Main menu |
+| **Sound status row** (Phase 12) | HUD status card, only while muted: crossed-speaker pictogram (warning colour) + "Sound off" + KeyCap of the mute key; separated by a top border like the discovery row. Never colour alone |
+| **Settings → Audio** (Phase 12) | Fourth Settings column: Master / Music / Ambience / Sound effects sliders with "%" value text (also `aria-valuetext`), "Mute all sound" checkbox (value "Muted" / "Sound on"), a plain-text note with the mute KeyCap text, **Reset audio** in the footer |
 
 ## 5. In-world wayfinding (Lynch: paths, edges, districts, nodes, landmarks)
 
@@ -201,6 +203,12 @@ recolours the network-view packets whose meaning was colour-only (successful res
 = orange, server ↔ database = dark blue; `packetColor()` in `visuals/statusColors.js`, legend follows live).
 Measured by `tests/browser/t11ga11y.mjs`: text contrast ≥ 6.1 : 1 in every view (≥ 6.4 : 1 high contrast),
 smallest text 12 px (18 px at 150 %).
+
+**Audio (Phase 12): sound is redundant, never required.** Every sound repeats something already shown (toast, panel,
+HUD row, pendant, door, packet effect, mission card), so muting or not hearing it loses nothing. Mute is reachable
+three ways (M in play, Settings checkbox, Reset audio) and its state is always visible in the HUD while muted. Sounds
+are short and soft by design (peaks ≤ 0.23 before the bus gains, ≈ −29 dBFS RMS background), with no flashing-style
+repetitive alarms: repeated news is rate-limited. Volume preferences persist like every setting.
 
 ## 7b. HCI principles → where they live in the code (11F.6)
 

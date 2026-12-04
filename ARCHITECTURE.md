@@ -8,7 +8,7 @@
 | Language | Vanilla JavaScript, ES modules | — | No TypeScript, no framework |
 | Build/dev | Vite | `vite@8.4.0` | HMR dev server, production bundling |
 | UI | HTML + CSS overlay | — | DOM panels above the canvas |
-| Audio | Web Audio API (+ `THREE.AudioListener`/`PositionalAudio`) | — | Mostly synthesized SFX |
+| Audio | Web Audio API (own `PannerNode`s and listener; no `THREE.Audio*`) | — | Everything synthesized live (Phase 12): no audio files |
 | Tests | Node built-in test runner (`node --test`) | Node 24 | Pure-logic modules only |
 | Debug | `stats.module.js`, `lil-gui` (bundled in `three/addons/libs`) | — | Loaded only with `?debug` |
 | VCS | Git | — | Repo root is `fouye/` |
@@ -136,9 +136,17 @@ fouye/
     │   └── ChallengeMode.js   # Phase 10: level select → briefing → mission (a layer inside FREE_ROAM) → results;
     │                          #   snapshot/restore of the sandbox, mission hooks, objective → arrows, Tab hints
     │
-    ├── audio/
-    │   ├── AudioManager.js    # AudioContext, buses (master/music/sfx), unlock on gesture
-    │   └── sfx.js             # synthesized sound recipes
+    ├── audio/                 # Phase 12 (see §5.9 and docs/AUDIO.md)
+    │   ├── AudioManager.js    # one lazy AudioContext, buses master/music/ambience/sfx → makeup → limiter, mute (M),
+    │   │                      #   pause duck, hidden-tab suspend, listener at the player, module host, ?noaudio
+    │   ├── setupAudio.js      # builds the manager + modules from ctx (the only audio import in Game.js)
+    │   ├── voices.js          # one-shot voice pool: envelopes, priorities, voice limit, cleanup, positional output
+    │   ├── synth.js           # panner / LFO / noise-loop helpers, shared deterministic noise buffer
+    │   ├── sfx.js, sfxBody.js # 48 synthesized recipes (UI, infrastructure, security, missions, movement, Byte)
+    │   ├── soundEvents.js     # EventBus → sounds: cooldowns, UI slot, packet rate limit, latest IAM decision wins
+    │   ├── movementSounds.js  # footsteps / paws on the gait-phase foot plants, jump, landing, bark, pant
+    │   ├── ambience.js        # five positional district beds, culled by distance
+    │   └── music.js           # one generative pad (gliding chords + plucks), moods menu / play / focus
     │
     ├── ui/
     │   ├── UIManager.js       # panel stack, Esc handling, input gating, pointer-lock handoff
@@ -335,7 +343,7 @@ Phase 10 adds `challenge:started` / `challenge:ended` ({ level }), `challenge:ob
   | execute (`F`) | press | 7.3 (send request), 8.5, 10.x | active mode / level |
   | openSecurity (`S`) | press | 8.2 (Firewall tab), 9.2 (IAM tab) | `UIManager` → Security Console |
   | objectives (`Tab`) | hold | 10.1 | HUD objectives panel |
-  | mute (`M`) | press | 11.1 | `AudioManager` |
+  | mute (`M`) | press | 12.1 | `AudioManager` (toast + HUD row; also Settings → Audio) |
 
 - **Debug hook convention:** a system may implement `addDebugControls(debug)`. `Game._register`
   calls it only in `?debug` mode, so systems build their own lil-gui folders and `Game` stays thin.
@@ -631,12 +639,35 @@ with `FOUYE_SHOTS=1`; otherwise to a temp folder, so ordinary runs never replace
   at 3). The best result is kept (`scoring.bestResult`), and level n + 1 unlocks when n is completed
   (`Progress.isLevelUnlocked`).
 
-### 5.9 Audio
-- `AudioManager` creates the `AudioContext` lazily and resumes it on the first user gesture (the
-  menu click). It has three `GainNode` buses (master → music, sfx).
-- SFX are synthesized from oscillators, filtered noise, and ADSR envelopes. Each recipe in `sfx.js`
-  is a function `(ctx, destination, opts) => void`.
-- `THREE.AudioListener` sits on the camera. `PositionalAudio` is used for server hum and gate zaps.
+### 5.9 Audio (Phase 12)
+- **One context, created late.** `AudioManager` listens (capture phase) for `pointerdown` / `keydown` on the document
+  and creates the single `AudioContext` on the first event that is a real user activation
+  (`navigator.userActivation.isActive`; Shift or Esc alone are not, and a context made then would start suspended
+  with a console warning). The gesture listeners are removed once the context runs. This is the one documented
+  exception to "never listen to keydown in a system": the listener reads no keys, it only satisfies the browser's
+  autoplay policy. `?noaudio` (or a browser without Web Audio) → no context at all; the game is unchanged.
+- **Mixer:** `music`, `ambience`, `sfx` → `master` → `makeup` (fixed ×3) → `DynamicsCompressor` limiter → speakers.
+  Slider value v is heard as gain v² × the bus mix level; every change ramps (`setTargetAtTime`, ~80 ms), so sliders
+  and mute never click. Mute ramps only `master` (the bus levels stay, unmute restores them). Pause ducks music and
+  ambience to 35 %; the main menu keeps ambience at 25 %; a hidden tab suspends the context.
+- **Modules** (`use()`; each gets `{ ac, buses, voices, config, audio }` once the context exists, plus `setMode`,
+  `update`, `dispose`): `Music`, `Ambience`, `SoundEvents`, `MovementSounds`. Each builds its loops exactly once per
+  context; state changes only move gains and filters (tests check that restarts never add loops).
+- **One-shots** (`voices.js`): a recipe adds enveloped partials (`tone`, `noise`) to a voice; every partial starts and
+  ends at gain 0 (linear attack, exponential decay to 1e-4, then 0). At `maxVoices` (14) a lower-priority voice is
+  faded out in ~20 ms to make room; equal priority → the new detail sound is skipped. When a voice's last source
+  ends, all its nodes are disconnected. Positional sounds use a `PannerNode` (equal-power, linear distance); a
+  positional sound beyond `maxDistance` from the listener is not scheduled at all.
+- **Positional audio without `THREE.AudioListener`.** The plan named three's audio classes; they were not used
+  because they attach to the render camera and create one context at construction (before any gesture). Instead,
+  `AudioManager` moves the Web Audio listener itself at 10 Hz (glided): position = the character's head, forward =
+  the camera's flattened view direction (`camera.matrixWorld` −Z column).
+- **No audio calls in systems.** Systems only emit events; `soundEvents.js` maps them (a unit test fails if any file
+  outside `src/audio/` and `Game.js` imports audio code). Events added for audio in Phase 12:
+  `infra:stateChanged.quiet`, `firewall:rulesChanged { byPlayer }`, `firewall:breach { type, near }`,
+  `security:warning { source }`, `challenge:unlocked { level }`, `ui:navigate { id }`, `ui:activate { id, kind }`.
+- **Accessibility:** every sound has a visual twin (toast, panel, HUD, pendant, door, packet effect); mute status is
+  visible in the HUD (`ui/SoundStatus.js`). Full inventory, event map and listening protocol: `docs/AUDIO.md`.
 
 ### 5.10 Persistence
 `localStorage` key `fouye:v1` stores `{ version: 1, settings, progress: { levelStars }, discoveredTerminals }`
@@ -686,6 +717,7 @@ tight shadow camera frustum that follows the player.
 | Manual | Visual/interactive modules | Acceptance-criteria checklist in `TASKS.md`, run in the browser with `?debug` |
 | Smoke | Regressions | Load → menu → Free Roam → move/look/collide → interact → pause → each level start |
 | Browser (scripted) | Real key events in headless Chrome: journey, world walk, every key, accessibility, performance, 11F acceptance | `node tests/browser/<script>.mjs [url]` (§5.8c–d) |
+| Audio (Phase 12) | Unit: fake Web Audio (`tests/helpers/fakeAudio.js`) records nodes, automation and source start/stop. Browser: `t12audio.mjs` (state, events, loops, offline renders, analyser levels, settings, movement), `t12perf.mjs` (audio on vs `?noaudio`). Automated checks measure state and signals only; listening is a separate manual protocol (`docs/AUDIO.md` §7) | `npm test`; `node tests/browser/t12audio.mjs [url]` |
 | Human usability | 3–5 first-time players, 10 tasks, SEQ/SUS | `docs/USABILITY_TEST_PROTOCOL.md` (not yet run) |
 | Cross-browser | Final phase | Chrome, Firefox, Safari, Edge |
 
@@ -765,7 +797,9 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Orthographic top-down projection as a 2D viewport transform (and its inverse for picking) | Minimap, campus map | `ui/map/mapModel.js` (`mapTransform`) |
 | Closest free point against radius-expanded AABBs (ring search) | Map waypoints never inside buildings/water | `navigation/pathfinding.js` (`snapToWalkable`) |
 | Hierarchical transforms + easing for a one-shot procedural animation (parent-bone spin, smoothstep, \|sin\| hops) | Byte celebrates a completed mission (10.7) | `companion/DogAnimator.js` (`celebrate`) |
-| Spatial (3D) audio | Positional audio | — |
+| Spatial (3D) audio: listener transform from the camera, PannerNode equal-power panning, linear distance attenuation (silent beyond maxDistance) | District beds, packet ticks, doors, power switches, Byte | `audio/synth.js` (`panner`), `audio/AudioManager.js` (`_moveListener`), `audio/ambience.js` |
+| Animation-synchronised events: gait phase crossing (foot plants at 0 / 0.5) as sound markers | Footsteps, Byte's paws | `audio/movementSounds.js` |
+| Signal envelopes (linear attack, exponential decay) and parameter ramps against discontinuities ("clicks") | Every synthesized sound, volume changes | `audio/voices.js` (`envelope`), `audio/AudioManager.js` (`rampGain`) |
 
 ## 9. Conventions recap
 - 1 unit = 1 m, Y up, right-handed coordinates; the forward direction of models is −Z.

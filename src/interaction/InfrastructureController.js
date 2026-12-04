@@ -203,7 +203,7 @@ export class InfrastructureController {
     // Switching power is the player's own action: confirm it in the action bar + log (routine), but a
     // failure is news: show it.
     if (!this.quiet) this.events.emit('hud:toast', { title: text, text: to === 'failed' ? failureHelp(name) : '', kind: to === 'online' ? 'success' : to === 'failed' ? 'danger' : 'warning', routine: to !== 'failed' })
-    this.events.emit('infra:stateChanged', { id, from, to })
+    this.events.emit('infra:stateChanged', { id, from, to, quiet: this.quiet }) // quiet: a mission's setup, not news
     this._refreshTimer = 0
   }
 }

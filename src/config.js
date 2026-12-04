@@ -106,6 +106,54 @@ export const config = {
   },
 
   /** Challenge Mode (Phase 10): thresholds and timings per level. Percentages are 0–100. */
+  /**
+   * Audio (Phase 12). Every sound is synthesized with the Web Audio API (no audio files). Levels are bus gains
+   * before the player's volume sliders; times are seconds; distances meters.
+   */
+  audio: {
+    makeup: 3, // fixed gain between master and limiter: recipes are written quiet (peaks ≤ 0.2) and lifted here
+    rampTime: 0.08, // s: smooth gain changes (volume sliders, mute) without clicks
+    duck: { paused: 0.35, menuAmbience: 0.25 }, // bus factors in the pause menu / main menu
+    mix: { music: 0.55, ambience: 0.7, sfx: 0.9 }, // internal bus levels (the mix), times the sliders
+    maxVoices: 14, // simultaneous one-shot sounds; more are skipped (low priority first)
+    listenerHz: 10, // how often the listener follows the player (positional audio)
+    toastDedupe: 0.3, // s: a toast's generic sound is skipped if a specific sound just played
+    positional: { refDistance: 3, maxDistance: 34, rolloff: 1 }, // one-shots in the world (gate, doors, dog)
+    // Footsteps (12.6): one sound per foot plant (gait phase 0 and 0.5) while grounded and faster than minSpeed;
+    // above runSpeed the run variant. Landings softer than minLanding m/s (step-downs) are silent.
+    steps: { minSpeed: 0.4, runSpeed: 4.7, walkGain: 0.8, runGain: 1, pawGain: 0.55, minLanding: 2.5, hardLanding: 9 },
+    // Byte (12.6): a bark at most every barkCooldown s, only on some arrivals; a few pants after running a while.
+    dog: { barkCooldown: 45, barkChance: 0.5, pantAfterRun: 3, runSpeed: 3.6, pantCount: 4, pantGap: 0.34, pantCooldown: 20, happyCooldown: 4 },
+    // District beds (12.3): one quiet positional loop per district; linear falloff → silent beyond `reach` (m), so
+    // at most two are ever heard together. Beds beyond reach + cullMargin are disconnected (no processing).
+    beds: {
+      hub: { at: [0, 0], reach: 16, level: 0.22 },
+      compute: { at: [-38, 0], reach: 24, level: 0.5 },
+      security: { at: [30, 0], reach: 22, level: 0.4 },
+      identity: { at: [0, -40], reach: 22, level: 0.45 },
+      harborwalk: { at: [44, 33], reach: 20, level: 0.5 }
+    },
+    cullMargin: 3,
+    // Event wiring (12.4): minimum seconds between two plays of the same sound group, the packet tick rate and
+    // the door timing (VaultDoorFX: open 2.2 s, eased close 0.5 s).
+    events: {
+      cooldown: { ui: 0.05, arrive: 1.5, objective: 0.6, rules: 0.15, pendant: 1.5, breach: 1.5, warn: 3, infra: 0.25, request: 0.2, iam: 0.3, preview: 0.15, toast: 0.4 },
+      packetGap: 0.16, // s between two packet ticks of the same kind (a busy wave is a calm, steady pattern)
+      packetGain: 0.8,
+      doorClose: 1.7,
+      starDelay: 1.1, starStep: 0.32
+    },
+    equipTick: { every: [3, 9], gain: 0.5 }, // s between soft equipment ticks near the servers
+    // Music (12.3): one generative pad; a chord every `chordTime` s, a soft pluck every `pluck` s (by mood).
+    music: {
+      chordTime: 9, glide: 2.5, fadeIn: 4,
+      moods: {
+        menu: { level: 1, cutoff: 1400, pluck: [3, 6] },
+        play: { level: 0.7, cutoff: 900, pluck: [7, 13] },
+        focus: { level: 0.75, cutoff: 1150, pluck: [4, 7] }
+      }
+    }
+  },
   challenges: {
     helpAfter: 45, // s on one objective before Tab also shows the more detailed help
     nudgeAfter: 60, // s on one objective before a one-time "Hold Tab for a hint" reminder
@@ -158,7 +206,7 @@ export const config = {
       // Interface
       objectives: ['Tab'], // held to show                   Phase 10 (10.1)
       pause: ['Escape'], // press                            Phase 5 (5.4)
-      mute: ['KeyM'], // press                               Phase 12 (audio, deferred)
+      mute: ['KeyM'], // press                               Phase 12 (audio)
       confirm: ['Enter'], // press: next tutorial step         Phase 11F (gameplay never used Enter)
       back: ['Backspace'] // press: previous tutorial step     Phase 11F
     },

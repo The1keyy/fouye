@@ -17,7 +17,8 @@ const out = label ? `${base}/${label}` : base
 const c = checker('t11gperf')
 const page = await launch('about:blank')
 await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 2, mobile: false })
-await page.send('Page.navigate', { url: BASE + '?debug' })
+// FOUYE_QUERY adds URL flags (Phase 12: FOUYE_QUERY=noaudio for the audio-off side of the A/B comparison).
+await page.send('Page.navigate', { url: BASE + '?debug' + (process.env.FOUYE_QUERY ? '&' + process.env.FOUYE_QUERY : '') })
 
 // ---- Load time: navigation start → main menu ready (polled every 20 ms in the page's clock) ----
 let loadMs = null
@@ -117,7 +118,7 @@ try {
   c.ok(after.geo <= before.geo && after.tex <= before.tex && after.prog <= before.prog, 'no GPU resource growth over 5 menu ⇄ play cycles', `geometries ${before.geo}→${after.geo}, textures ${before.tex}→${after.tex}, programs ${before.prog}→${after.prog}`)
   c.ok(after.dom <= before.dom + 5 && after.listeners <= before.listeners, 'no DOM node or listener growth', `DOM ${before.dom}→${after.dom}, listeners ${before.listeners}→${after.listeners}`)
   c.ok(after.heapMB <= before.heapMB * 1.1 + 2, 'JS heap stable after GC (≤ +10 % + 2 MB)', `${before.heapMB} → ${after.heapMB} MB`)
-  writeFileSync(evidence(`${out}/${label ? 'results' : 'baseline'}.json`), JSON.stringify({ date: new Date().toISOString(), label: label ?? 'baseline', power: process.env.FOUYE_POWER ?? null, url: BASE, viewport: '1280x720@2x', loadMs, nav, results, cycles: { before, after } }, null, 1))
+  writeFileSync(evidence(`${out}/${label ? 'results' : 'baseline'}.json`), JSON.stringify({ date: new Date().toISOString(), label: label ?? 'baseline', power: process.env.FOUYE_POWER ?? null, query: process.env.FOUYE_QUERY ?? null, url: BASE, viewport: '1280x720@2x', loadMs, nav, results, cycles: { before, after } }, null, 1))
 } catch (e) { c.ok(false, 'script error', e.stack) }
 c.done(page)
 await page.close()

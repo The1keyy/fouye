@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 10 — Challenge Mode: **complete, committed and pushed** on `phase-10/challenge-mode` (approved 2026-12-04). Phase 11G committed; 11G.10 still open (mains-power FPS re-check) |
-| **Next task** | Wait for the user. Do not start Phase 12 (Audio) without approval |
-| **Next action** | **11G.10:** when `pmset -g ps` shows AC Power and Low Power Mode is 0, serve the frozen worktree build (`/private/tmp/claude-502/s/709532366805/scratchpad/fouye-11g`, `npx vite preview --port 5198 --strictPort`) and run `FOUYE_SHOTS=1 FOUYE_POWER=AC node tests/browser/t11gperf.mjs http://localhost:5198/ after-g18` with no other browser test running → if 7/7, tick 11G.10, commit on `phase-11g/polish`, merge into main and push (with approval), then merge main into `phase-10/challenge-mode` |
-| **Branch** | `phase-10/challenge-mode` (from `phase-11g/polish` at `ad86bda`). `phase-11g/polish`: `fb79915` pushed, `ad86bda` local only; **not merged into `main`** (main = `811e41e`) |
+| **Current phase** | Phase 12 — Audio: **in progress** on `phase-12/audio` (approved 2026-12-04; branched from `574d75b`). 12.1–12.6 done; 12.7 open. Phase 10 committed and pushed (`574d75b`). 11G.10 still open (mains-power FPS re-check: battery + Low Power Mode at every check) |
+| **Next task** | 12.7 verification + docs (regression suites, audio on/off performance, documentation, manual listening instructions) |
+| **Next action** | 12.7: (1) `npm run build`; (2) regression: t10challenge, t11freg, t11fmap, t11flearn, t11fa11y, t11faccept, t11gkeys, t11gworld, t11ga11y, t11gjourney, one at a time; (3) performance A/B on the production preview (:5198) with `?noaudio` vs audio on, written to the temp folder (never over `docs/screenshots/phase-11g/perf/baseline.json`), noting the power state; (4) docs: ARCHITECTURE §5.9 + concept map, GAME_DESIGN §9, DESIGN_SYSTEM, `docs/AUDIO.md` (inventory, event map, listening protocol, licensing); (5) final report + proposed commit message; stop. **11G.10 (independent):** when `pmset -g ps` shows AC Power and Low Power Mode is 0, serve the frozen worktree build (`a temporary worktree of `ad86bda` (rebuild with `git worktree add <dir> ad86bda && npm ci && npm run build` in it)`, `npx vite preview --port 5198 --strictPort`) and run `FOUYE_SHOTS=1 FOUYE_POWER=AC node tests/browser/t11gperf.mjs http://localhost:5198/ after-g18` with no other browser test running; merge 11G and Phase 10 into main only after it passes and with approval |
+| **Branch** | `phase-12/audio` (from `phase-10/challenge-mode` at `574d75b`, pushed). `phase-11g/polish`: `fb79915` pushed, `ad86bda` local only; **neither 11G nor Phase 10 is merged into `main`** (main = `811e41e`) because 11G.10 is not done |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
 | **Last updated** | 2026-12-04 |
 
@@ -32,7 +32,7 @@
 | 11E | UMass Boston campus identity | ✅ Done (approved 2026-12-03, committed, pushed) |
 | 11F | Interactive map, onboarding, accessibility | ✅ Done (approved 2026-12-03, committed `64aa71f`, pushed) |
 | 11G | Usability testing, optimization and final polish | ⏳ Committed (`fb79915`, `ad86bda`); 11G.10 waits for the mains-power FPS re-check; not merged into main |
-| 12 | Audio (formerly numbered 11) | ⏸ Deferred — after Phase 10 (not started) |
+| 12 | Audio (formerly numbered 11) | 🔊 In progress on `phase-12/audio` (12.1 done) |
 | 13 | Final optimization, testing, deployment, submission (M4; absorbs the old polish list) | ⏳ Last |
 
 ---
@@ -629,7 +629,7 @@ camera, map, navigation, consoles and accessibility are the same as in the sandb
 - Unit tests added: `Progress` levels (unlock order, persistence, cleaning of bad saved values, reset) and
   `AccessRoutine.tour` (door to door in order, home afterwards, `resetAvatars`). Unit tests **363/363**.
 
-- ✅ **Phase 10 final gate (2026-12-04)**, one pass (`scratchpad/regress10.sh`), battery power:
+- ✅ **Phase 10 final gate (2026-12-04)**, one pass (a local script running the suites one at a time), battery power:
   - **Unit:** 363/363. **Build:** ✓ (K80 chunk advisory only).
   - **11F/11G suites (all unchanged):** t11freg 12/12, t11fmap 13/13, t11flearn 9/9, t11fa11y 25/25,
     t11faccept 33/33, t11gworld 43/43, t11ga11y 45/45, t11gkeys 22/22, t11gjourney 0 layout issues at
@@ -654,6 +654,64 @@ camera, map, navigation, consoles and accessibility are the same as in the sandb
   - Challenge Mode adds no geometry (HTML UI only); the celebration animates existing bones.
 - **Committed and pushed (approved 2026-12-04):** `feat(challenge): Phase 10 Challenge Mode with three missions, scoring,
   level select and saved stars`
+
+### Phase 12 — Audio (in progress, approved 2026-12-04)
+Pre-flight (2026-12-04): `574d75b` is on `origin/phase-10/challenge-mode`; the working tree was clean; `pmset` showed battery
+with Low Power Mode 1, so the 11G.10 mains-power FPS check was **not** run and stays open (no baseline touched). Main was
+not merged. Audio work continues on `phase-12/audio`.
+
+- ✅ **12.1 AudioManager** — `src/audio/AudioManager.js`, `voices.js`, `setupAudio.js`, `content/audio.js`; settings
+  `masterVolume` / `musicVolume` / `ambienceVolume` / `sfxVolume` / `muted` + `AUDIO_KEYS`; `config.audio`; `controls.js`
+  mute `available: true`; registered in `Game.js` (`ctx.audio`, ungated: menus and pause need it). One context, created only
+  on a real user activation (first run showed that Shift created a *suspended* context with Chrome's autoplay warning →
+  fixed by checking `navigator.userActivation.isActive`). Gains are perceptual (v²), ramped with `setTargetAtTime`; mute ramps
+  only the master. Hidden tab → `suspend()`. Fake Web Audio for Node (`tests/helpers/fakeAudio.js`). **Tests:**
+  `AudioManager.test.js` 17/17, unit 380/380 (`controls.test.js` now expects M listed), build ✓; browser smoke
+  (temporary script, now part of `t12audio.mjs` A/B) 7/7, 0 console warnings. Also fixed a test-helper bug: `cdp.mjs`'s crash handler
+  called the shadowed `console` array (`console.error is not a function`) → `globalThis.console`.
+  Automated checks only: **no sound has been listened to yet.**
+
+- ✅ **12.2 Sound recipes** — `src/audio/sfx.js` (UI, Challenge, infrastructure, security) + `sfxBody.js` (movement, Byte):
+  48 recipes made of enveloped sine/triangle/saw/square partials and filtered slices of one shared deterministic noise buffer.
+  `securityWarn` added (distinct from `breach`). **Tests:** `tests/sfx.test.js` 5/5; offline render in headless Chrome
+  (temporary script, now `t12audio.mjs` section F): every recipe starts and ends silent
+  (≤ 0.0003), peak 0.02–0.19, max step 0.042. Door open/close raised after the first render (peak 0.016 → 0.05/0.09).
+  Automated only: no listening yet.
+
+- ✅ **12.3 Ambience + music** — `src/audio/ambience.js` (5 district beds, PannerNode linear falloff, cull + fade beyond
+  reach, relay ticks via the voice pool), `music.js` (one pad: 8 detuned saws + sine bass + filter LFO, chord glides every
+  9 s, plucks on a separate 3-voice pool), `synth.js` (panner / lfo / noise loop helpers; `noiseBuffer` moved here to avoid
+  an import cycle). `config.audio.beds`, `music`, `makeup` (×3: the first analyser measurement showed the whole mix at
+  ≈ −38 dBFS RMS, too quiet → master → makeup → limiter). **Tests:** `audioLoops.test.js` 5/5, unit 390/390; browser
+  analyser sweep of the six positions (now `t12audio.mjs` section E): one bed per district,
+  none between, ≈ −29 dBFS RMS overall, 0 when the sliders are 0, 0 console warnings. Automated only: no listening yet.
+
+- ✅ **12.4 Event wiring** — `src/audio/soundEvents.js` + small emits in InfrastructureController (`quiet`), FirewallController
+  (`firewall:rulesChanged`, `firewall:breach`, `security:warning`), IAMController (`security:warning`), ChallengeMode
+  (`challenge:unlocked`), UIManager (`ui:navigate` / `ui:activate` from focusin / click on the UI root, removed in dispose).
+  AudioManager skips positional sounds beyond `maxDistance` (`culled`). **Found while testing:** (1) the first D5 run left
+  voices active: ambient Free Roam traffic was scheduling packet ticks at the gate from anywhere on campus → culling at
+  the source; (2) A4 read 0 gains right after the gesture: headless Chrome reports `running` but its audio clock starts
+  ~1 s later (currentTime 0) → the check now waits for the clock; not a game bug. **Tests:** `soundEvents.test.js` 11/11,
+  unit 402/402; `t10challenge` 61/61 with audio active; new `tests/browser/t12audio.mjs` 30/31 (B3 = HUD mute row,
+  12.5). Temporary scripts removed. Automated only: no listening yet.
+
+- ✅ **12.5 Settings + HUD** — `ui/panels/SettingsPanel.js` Audio column (+ `bindings` option, `aria-valuetext` on every
+  slider), `ui/SoundStatus.js` + `.hud-sound` CSS, `soundOff` icon, `content/audio.js` texts, schema label "Mute all
+  sound" (the key now comes from the bindings, CLAUDE.md rule). **Found while testing:** the first layout (Audio under
+  Camera) made the card scroll (867 / 660 px) and the note inherited the uppercase caption style → Audio got its own
+  column and the note plain text; still 16 px over (wrapped values in narrower columns) → row padding 0.3 → 0.2 rem
+  → 656 / 656 px. **Tests:** `t12audio` G5 then passed in the full run (656 / 656 px);
+  `t11fa11y` 25/25; unit 402/402.
+
+- ✅ **12.6 Character + Byte sounds** — `src/audio/movementSounds.js` (CG CONCEPT: animation-synchronised sound),
+  registered after the player and dog updates so it reads this frame's gait phase; `config.audio.steps` / `dog` tuned
+  (voice gains 0.55–1 instead of the first draft's 0.07–0.26, which would have been inaudible after the recipe levels).
+  CG CONCEPT comment for positional audio added in `synth.js`. **Found while testing:** M2's first expectation
+  (2.8 m per gait cycle) was wrong: the animator's cycle is 4 × halfStep ≈ 1.39 m, so 14 steps over 9.5 m was correct;
+  the check now counts the animator's own foot plants (14 sounds / 15 plants — the last plant is below minSpeed).
+  M3's first sprint ran into the Beacon monument (test path) → east path. **Tests:** `movementSounds.test.js` 7/7,
+  unit 409/409, `t12audio` 48/48, 0 console warnings. Automated only: no listening yet.
 
 ## Known issues and limitations
 
@@ -738,6 +796,10 @@ camera, map, navigation, consoles and accessibility are the same as in the sandb
 | K77 | High preset (pixel ratio 2) on **battery with Low Power Mode**: 47–60 FPS at the vaults and overview (GPU fill rate; CPU ≤ 5 ms) | Environment | On AC it holds 60 FPS everywhere (11G.7) → no preset change; suggest Medium on battery |
 | K78 | Browser scripts used to overwrite the committed evidence screenshots on every run (phase-11f) | Test hygiene | ✅ Fixed in 11G.8: `cdp.evidence()` writes into `docs/` only with `FOUYE_SHOTS=1`, otherwise to a temp folder |
 | K79 | t11faccept pressed A + S while the player was still decelerating after a guided walk (the wrong-key hint is for standing players) → intermittent failure | Flaky check | ✅ Fixed in 11G.4: waits until speed < 0.05 |
+| K82 | No one has listened to the Phase 12 audio yet: every audio result is automated (state, event counts, offline renders, analyser levels). Loudness balance, pleasantness and fatigue (e.g. Byte's paw taps, packet ticks during long waves) are unverified | Medium | Manual listening protocol in `docs/AUDIO.md` §7; record listener, device and notes here before claiming results |
+| K83 | Headless Chrome reports an AudioContext as `running` ~1 s before its clock starts (`currentTime` 0), so gains read 0 right after the first gesture | Info (test environment) | `t12audio` A4 waits for the clock; not a game bug |
+| K84 | M works only during play (Free Roam, missions): in menus and panels gameplay keys are disabled by design (CLAUDE.md panel rule) | Low (by design) | Settings → Audio → "Mute all sound" works everywhere; documented in the panel note and `docs/AUDIO.md` |
+| K85 | At 125 % / 150 % text the Settings card scrolls (it fits 1280×720 only at 100 %; with four columns since Phase 12) | Low | Every control stays reachable by keyboard (t12audio G7); pre-existing behaviour at larger text |
 | K81 | Elements hidden with the `hidden` attribute stayed visible when their class sets `display`: Free Roam pause menu listed Restart/Exit mission; failed results listed Next mission; the Level 3 console showed the "Least privilege" solution preset; the IAM "effective permissions" grid showed while its toggle said "Show" (pre-existing since Phase 9) | Medium | **Fixed** (Phase 10): global `[hidden] { display: none !important }` in `base.css`; an in-browser audit of 11 screens showed it changes only these intended-hidden elements; asserted by `t10challenge` |
 | K80 | `npm run build` prints Vite's advisory that the main chunk is > 500 kB (709 kB, 203 kB gzip); not an error | Low | Load is 0.66 s (11G.7); splitting the bundle is a Phase 13 optimisation if load time ever matters |
 

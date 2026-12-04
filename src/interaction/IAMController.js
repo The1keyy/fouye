@@ -165,6 +165,7 @@ export class IAMController {
     if (!risky.length) return
     this.progress.setFlag(HINT_FLAG)
     const names = risky.map((id) => PRINCIPALS.find((p) => p.id === id).name).join(' and ')
+    this.events.emit('security:warning', { source: 'iam' })
     this.events.emit('hud:toast', { title: 'Too much access', text: `${names} can open doors they don't need. Press S.`, kind: 'warning', duration: 8 })
   }
 

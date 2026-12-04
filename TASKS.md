@@ -26,7 +26,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11F | Interactive map (minimap + N), tutorial, learning help, accessibility | done (committed `64aa71f`) |
 | 11G | Usability testing, optimization and final polish | in progress |
 | 10 | Challenge Mode, 3 levels | ⏸ deferred |
-| 12 | Audio (formerly numbered 11) | ⏸ deferred |
+| 12 | Audio (formerly numbered 11) | in progress (`phase-12/audio`) |
 | 13 | Final optimization, testing, deployment, submission (absorbs the former Phase 12 polish list) | planned |
 
 "Phase 11" now means only the UI/UX redesign milestones 11A–11G; audio is Phase 12.
@@ -528,15 +528,71 @@ no participants or results are invented.
 
 ---
 
-## Phase 12 — Audio (≈2 sessions) ⏸ DEFERRED (formerly numbered 11; not started)
-- [ ] **12.1 `audio/AudioManager.js`** — lazy AudioContext, unlock on gesture, master/music/sfx buses, mute
-  (`M`, `mute` action; shows a toast)
-- [ ] **12.2 `audio/sfx.js`** — synthesized recipes for every event in GAME_DESIGN §9
-- [ ] **12.3 Ambience** — hum + pad loop; positional server hum
-- [ ] **12.4 Event wiring** — AudioManager subscribes to the EventBus (no audio calls inside systems)
-- [ ] **12.5 Volume sliders in Settings**
-- [ ] **12.6 (Should) Companion and character sounds** — synthesized bark/pant, paw and sneaker footsteps
-  (from `foot` markers and the dog's trot phase), landing thud (`player:landed`)
+## Phase 12 — Audio (≈2 sessions) 🔊 IN PROGRESS (approved 2026-12-04, branch `phase-12/audio`)
+Brief: original synthesized audio only (no files, no copyrighted music); every sound has a visual twin; no WASD movement;
+11G.10 is still open and is **not** affected by this phase. Automated audio-state checks are kept apart from listening
+tests (no claim that anything was heard unless someone actually listened).
+- [x] **12.1 `audio/AudioManager.js`** — one lazy AudioContext created on the first real user activation
+  (`navigator.userActivation`; Shift/Esc do not count, so no autoplay warning), master → limiter, music / ambience / sfx buses,
+  perceptual (squared) ramped gains, instant mute (`M`, toast tagged `sound`), persisted volume/mute settings, pause
+  ducking, hidden tab suspends the context, listener follows the player (10 Hz), `?noaudio` disables everything,
+  `dispose()` removes listeners and closes the context. Voice pool (`voices.js`): limit + priority stealing with a fade,
+  enveloped partials, every node disconnected when a voice ends.
+  - ✅ Unit: `tests/AudioManager.test.js` 17/17 (one context, lazy unlock, activation gate, no-Web-Audio fallback, gains,
+    mute persistence, reset audio keys, ducking, visibility, listener rate, module lifecycle, envelopes 0→0, no leaked
+    nodes, voice limit, panner). All unit 380/380. Build ✓.
+  - ✅ Browser (Chrome headless, automated state only): no context before a gesture, Shift creates none, Enter creates one
+    running context, gains ramp to target, M mutes/unmutes, one context after play; 0 console warnings.
+- [x] **12.2 Sound recipes** (`sfx.js`, `sfxBody.js`) — 48 synthesized recipes: UI (9 + toggle), infrastructure (9),
+  security (11), Challenge Mode (7), navigation (2), movement/Byte (8). One palette (sine/triangle tones in A-minor
+  pentatonic / C major); good news rises, problems fall; opposite outcomes differ in timbre and pitch; frequent sounds
+  are < 0.3 s and priority 1, results priority 3.
+  - ✅ Unit `tests/sfx.test.js` 5/5 (whole inventory exists, durations, priorities, opposite outcomes differ, scheduling).
+  - ✅ Offline render in Chrome (`OfflineAudioContext`, every recipe): first/last audible sample ≤ 0.0003, peaks
+    0.02–0.19 (no clipping, before bus gains), largest sample-to-sample step 0.042 (click proxy). Doors were too quiet
+    (peak 0.016) → raised to 0.05–0.09. *Not listened to yet.*
+- [x] **12.3 Ambience + music** (`ambience.js`, `music.js`, `synth.js`) — five positional district beds (Hub beacon tone,
+  Compute server hum + fan hiss + random relay ticks, Security gate fifth with a slow pulse, Identity airy shimmer + faint
+  bell, Harborwalk water) with linear falloff (silent beyond `reach`; beds beyond reach + 3 m fade out and are
+  disconnected); one generative pad (Am7 → Fmaj7 → C → Em7, original, gliding voices, sparse pentatonic plucks) with
+  moods menu / play / focus; fixed makeup gain before the limiter.
+  - ✅ Unit `tests/audioLoops.test.js` 5/5: built once, 20 cycles of state changes + repeated `start()`/`unlock()` add no
+    loops, chords glide on schedule, moods follow the state (pause keeps a mission's mood), culling per district,
+    ≤ 2 beds overlap anywhere (grid check), dispose stops every loop. Unit 390/390.
+  - ✅ Browser (analyser on the limiter, automated level only): exactly one bed connected in each district and none
+    between districts; music + ambience ≈ −29 dBFS RMS (peaks ≤ 0.134), ambience alone at the hub ≈ −38 dBFS RMS;
+    music/ambience sliders at 0 → exactly 0; 0 console warnings. *Not listened to yet.*
+- [x] **12.4 Event wiring** (`soundEvents.js`) — EventBus → sounds only (a unit test fails if any file outside
+  `src/audio/` and `Game.js` imports audio code). New small emits: `infra:stateChanged.quiet`, `firewall:rulesChanged
+  { byPlayer }`, `firewall:breach`, `security:warning`, `challenge:unlocked`, UIManager `ui:navigate` / `ui:activate`.
+  Cooldowns per group, one UI sound per frame (close > open > select > move), packet ticks ≤ 1 per kind per 0.16 s at
+  the gate (quietly everywhere while a console is open), latest IAM decision wins, doors mirror VaultDoorFX, toasts get
+  a generic severity sound only when no specific sound just played, positional sounds out of earshot are not scheduled.
+  - ✅ Unit `tests/soundEvents.test.js` 11/11 (+1 culling test in AudioManager.test.js). Unit 402/402.
+  - ✅ `t10challenge` 61/61 with audio active (missions unchanged, 0 warnings, leak probe flat).
+  - ✅ `tests/browser/t12audio.mjs` sections A–F, H: 30/31 (the open check is B3 = 12.5's HUD row). Real keys for
+    entering play, M, Esc, walking up to a server and E; wave → 15 ticks for 34 verdicts; 4 IAM decisions in one frame →
+    last sound = last decision; 4 mission restarts + 4 menu/play/pause cycles → 1 context, 1 pad (10 osc), 1 bed set.
+- [x] **12.5 Settings + HUD** — Settings → Audio (4th column): Master / Music / Ambience / Sound effects in %, "Mute all
+  sound", a note with the mute key (from the bindings) and "nothing important is shown only by sound", **Reset audio**
+  in the footer (audio keys only). Sliders announce "70 %" (`aria-valuetext`). HUD `SoundStatus` row "Sound off · M"
+  (crossed-speaker pictogram) only while muted. Main-menu hint now "Camera · audio · accessibility". Settings rows
+  0.3 → 0.2 rem padding so the four columns fit 1280×720 at 100 % text (656/656 px).
+  - ✅ `t12audio` G1–G11 (keyboard only: ←/→ on sliders, Space on mute, Enter on Reset audio; live bus targets;
+    150 % text + high contrast: no clipping, controls reachable; HUD row in Free Roam and Challenge Mode, no HUD
+    overlap; Settings from the mission pause menu). `t11fa11y` 25/25. Unit 402/402.
+- [x] **12.6 Character + Byte sounds** (`movementSounds.js`, `sfxBody.js`) — footsteps on the animator's foot plants
+  (gait phase crossing 0 / 0.5) while grounded and > 0.4 m/s, walk vs run variant (> 4.7 m/s), random pitch ±8 %;
+  jump whoosh; landing thud weighted by touchdown speed (step-downs < 2.5 m/s silent); Byte's paws on his trot phase
+  (positional at the dog; none when sitting or celebrating), a bark on some arrivals (≤ 1 per 45 s, 50 % chance),
+  4 pants after ≥ 3 s of running (≤ 1 per 20 s), a happy double bark on mission success. Silent outside gameplay.
+  - ✅ Unit `tests/movementSounds.test.js` 7/7. Unit 409/409.
+  - ✅ `t12audio` M1–M6 with real keys: standing → 0 steps; ↓ 3 s → 14 steps for 15 animator foot plants (9.6 m);
+    Shift + ↑ → run steps; Space → 1 jump, 0 steps while airborne, 1 landing; Byte paws while following; ≤ 2 barks in
+    the whole run. Full suite **48/48**, 0 console warnings.
+- [ ] **12.7 Verification + docs** — `t12audio.mjs` (state transitions, restarts, reload, no loop duplication, offline
+  render click/peak checks), audio on/off performance A/B (new files only; baselines untouched), regression suites,
+  ARCHITECTURE / GAME_DESIGN §9 / DESIGN_SYSTEM, manual listening instructions, licensing note
   - **AC:** no console autoplay warnings; muting is instant; no clicks or pops at sound start/end
     (use envelopes) → request approval
 

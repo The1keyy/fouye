@@ -115,3 +115,18 @@ is played with real keys.
 | `14-level3-shift.jpg` | Level 3: the work shift passed, the stolen-badge drill is next |
 | `15-level3-results.jpg` | Level 3 completed, 3 stars |
 | `16-level-select-after.jpg` | Level select after a reload: 3 × 3 stars saved |
+
+## phase-12 — Audio
+
+Written only with `FOUYE_SHOTS=1 node tests/browser/t12audio.mjs` (ordinary runs go to the temp folder).
+
+| File | Shows |
+|---|---|
+| `01-settings-audio.jpg` | Settings with the Audio column (four volumes in %, mute, note with the M key, Reset audio) at 1280×720 |
+| `02-settings-audio-150-contrast.jpg` | The same at 150 % text with high contrast (scrolls; controls reachable) |
+| `03-hud-sound-off.jpg` | The HUD status card's "Sound off · M" row while muted |
+| `t12audio-report.json` | Event counts, district bed levels, offline-render measurements of every recipe, settings and movement data |
+| `perf-ab.json` | `t12perf.mjs`: audio on vs `?noaudio` (frame time, loop CPU, Chrome process-tree CPU) |
+
+Screenshots show the interface only; sound cannot be captured in an image and has not been listened to (K82).
+

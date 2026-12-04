@@ -401,8 +401,8 @@ they stop; sits after ~3 s; catches up instantly if left far behind.
 **Animations (implemented):** **idle** (breathing, slow look-around, an occasional sniff at the ground,
 sit with a curious head tilt), **walk** (trot: diagonal leg pairs), **run** (gallop: front pair then
 back pair, flexing spine, ears pinned back, tail streaming), plus tail wag, ear flop and panting.
-**Later (optional):** sniff/point at interactables (6.1), celebrate on level complete (10.7), bark and
-footstep sounds (11.6), naming the dog.
+**Later (optional):** sniff/point at interactables (6.1), naming the dog. Done: celebrate on level complete
+(10.7); paw steps, a rare bark, panting and a happy bark (Phase 12.6).
 
 ### 8.3 Character art rules
 - Polished stylized 3D: sculpted smooth shapes (utils/lowpoly.js `sculpt`), recognizable anatomy and
@@ -411,16 +411,34 @@ footstep sounds (11.6), naming the dog.
 - Tasteful and school-appropriate; respectful representation; no logos or brands of real companies.
 - Keep the silhouette elements (twists + bandana, chain + pendant, sneakers) and the bone names stable.
 
-## 9. Audio direction
+## 9. Audio direction (built in Phase 12)
 
-- **Ambience:** a low server-room hum plus a soft synth pad, louder near server racks
-  (positional audio).
-- **Sound effects:** footsteps (subtle), interact blip, panel open/close, packet allowed (soft tick),
-  packet blocked (zap), door open/deny, success chime, failure buzz, star awarded.
-- **Synthesis:** most effects are synthesized with the Web Audio API (oscillators, noise,
-  envelopes), so few or no audio files are needed. Any audio files must be CC0 and credited.
-- **Mixing:** Master, Music/Ambience, and SFX buses with volume sliders in Settings. Audio starts
-  only after a user gesture (browser autoplay policy).
+**Principle:** calm, original, informative, never required. Every sound is synthesized live by the game with the Web
+Audio API (no recordings, no audio files, no borrowed music), and every sound has a visual twin, so the game is fully
+playable muted or deaf. Full inventory, event map, tests and the listening protocol: `docs/AUDIO.md`.
+
+- **Identity:** one palette of soft sine / triangle "glass" tones in A minor pentatonic around C major. Good news
+  rises (major intervals), problems fall (a soft minor step or a low thud, never a harsh alarm). Opposite outcomes
+  differ in timbre *and* pitch: allow = light high tick vs block = low filtered zap; grant = bright two-note chime vs
+  deny = low double bonk.
+- **Music:** one understated generative pad (Am7 → Fmaj7 → C → Em7, gliding, with sparse pentatonic plucks). Moods
+  only change level and brightness: menu, play (quieter, darker), focus (Challenge Mode). Ducked to 35 % in the
+  pause menu. There is only ever one pad.
+- **Ambience:** one quiet positional bed per district, heard only near it (linear falloff, at most two overlap):
+  Hub — a slow-beating two-note beacon tone; Compute — server-room hum, fan hiss and occasional relay ticks;
+  Security — the firewall gate's low pulsing fifth; Identity — airy shimmer and a faint bell; Harborwalk — water.
+- **Effects:** interface (move, select, open, close, confirm, notify, warning, error, objective), infrastructure
+  (power on/off at the component, connection established, request sent / delivered / failed, server failure),
+  security (rule applied, allowed / blocked packet, security warning, breach, IAM granted / denied, vault door
+  open / close, pendant secure / threat), Challenge Mode (intro, objective done, wave start, success, failure,
+  one rising chime per star, level unlocked), navigation (arrival, discovery), movement (footsteps walk / run,
+  jump, landing) and Byte (paws, rare bark, panting, happy bark).
+- **Restraint:** cooldowns per kind of news; one interface sound per frame; packet ticks limited to one per kind
+  every 0.16 s and heard at the gate; the latest access decision is the one heard; footsteps follow the animated
+  foot plants (none standing or airborne); Byte barks on some arrivals only, at most once per 45 s.
+- **Mixing and control:** buses Master → Music, Ambience, Sound effects with sliders in Settings → Audio (%, saved),
+  "Mute all sound" and **M** (in play) with a toast and a visible "Sound off · M" HUD row, and **Reset audio**.
+  Audio starts only after a real user gesture (autoplay policy); a hidden tab suspends it.
 
 ## 10. UI and HUD
 

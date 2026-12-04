@@ -185,7 +185,10 @@ export class ChallengeMode {
     }
     if (type === 'challenge:finished') {
       const prev = this.ctx.progress.levelResult(this.def.n)
+      const next = this.def.n + 1
+      const wasOpen = this.ctx.progress.isLevelUnlocked(next)
       this.ctx.progress.recordLevel(this.def.n, bestResult(prev, payload))
+      if (!wasOpen && LEVELS.some((l) => l.n === next) && this.ctx.progress.isLevelUnlocked(next)) events.emit('challenge:unlocked', { level: next })
       nav.clearMissionDestination()
       this._resultsTimer = RESULTS_DELAY
       if (payload.success) this.ctx.companion?.celebrate(!this.ctx.reducedMotion) // 10.7: Byte celebrates

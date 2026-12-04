@@ -16,7 +16,7 @@ export function createMainMenu (actions) {
   panel.addButton('Free Roam', actions.onFreeRoam, { primary: true, hint: 'Explore the campus' })
   panel.addButton('Challenges', actions.onChallenges, { hint: '3 missions' })
   panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
-  panel.settingsButton = panel.addButton('Settings', actions.onSettings, { hint: 'Camera · accessibility' })
+  panel.settingsButton = panel.addButton('Settings', actions.onSettings, { hint: 'Camera · audio · accessibility' })
   panel.addButton('Credits', actions.onCredits)
   panel.body.append(el('p', 'menu-footnote', '↑ ↓ to choose · Enter to select'))
   return panel

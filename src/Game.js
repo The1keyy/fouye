@@ -46,6 +46,8 @@ import { WaypointMarker } from './ui/WaypointMarker.js'
 import { PRINCIPALS } from './content/iam.js'
 import { applySettings, GameFlow } from './modes/GameFlow.js'
 import { ChallengeMode } from './modes/ChallengeMode.js'
+import { createAudio } from './audio/setupAudio.js'
+import { SoundStatus } from './ui/SoundStatus.js'
 
 /**
  * Update order (Loop `order` values; lower runs first). Input first so every system sees the same
@@ -201,7 +203,7 @@ export class Game {
         cameraRig.snap()
       }
     })
-    flow.setSettingsPanel(createSettingsPanel(flow.ui, settings))
+    flow.setSettingsPanel(createSettingsPanel(flow.ui, settings, { bindings: config.input.bindings }))
     const living = () => flow.living // MENU + FREE_ROAM: frozen while PAUSED
     const gameplay = () => flow.gameplay // FREE_ROAM only
     this._register(player, ORDER.player, living)
@@ -323,6 +325,9 @@ export class Game {
 
     // Challenge Mode (Phase 10): three missions in the same campus, on top of Free Roam (main menu → Challenges).
     ctx.challenge = this._register(new ChallengeMode({ ctx }), ORDER.flow + 3, gameplay)
+    // Audio (Phase 12): reacts to events only; runs in every state (menus have music, pause ducks it).
+    ctx.audio = this._register(createAudio(ctx), ORDER.world + 1)
+    this._own(new SoundStatus({ hud: ctx.hud, events, settings, bindings: config.input.bindings })) // visible mute state
 
     // CG CONCEPT: Shader warm-up (pre-compilation).
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
@@ -419,6 +424,7 @@ function isDebugEnabled (flag) {
  * @property {Minimap} [minimap]
  * @property {Tutorial} [tutorial]
  * @property {ChallengeMode} [challenge]
+ * @property {import('./audio/AudioManager.js').AudioManager} [audio]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

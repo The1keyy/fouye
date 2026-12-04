@@ -12,12 +12,16 @@
  * Panels are objects with `id`, `show()`, `hide()` and optionally `onEscape()`, `onClosed()`,
  * `closable` (see ui/panels/Panel.js). The key target is injectable for Node tests.
  */
+/** Elements whose focus / activation gets interface feedback. */
+const CONTROL = 'button, select, input, [role="button"], [role="tab"], summary'
+
 export class UIManager {
   /**
    * @param {object} opts
    * @param {HTMLElement|null} opts.root element panels are mounted into (#ui-root)
    * @param {import('../core/InputManager.js').InputManager} opts.input
-   * @param {import('../core/EventBus.js').EventBus} [opts.events] emits 'panel:open' / 'panel:close' { id }
+   * @param {import('../core/EventBus.js').EventBus} [opts.events] emits 'panel:open' / 'panel:close' { id },
+   *   'ui:navigate' { id } (focus moved) and 'ui:activate' { id, kind } (a control was used)
    * @param {EventTarget} [opts.keyTarget=window]
    */
   constructor ({ root, input, events = null, keyTarget = globalThis.window }) {
@@ -36,6 +40,15 @@ export class UIManager {
       else if (top.closable !== false) this.close(top)
     }
     keyTarget.addEventListener('keydown', this._onKeyDown)
+    // Interface feedback for the audio (Phase 12): focus moving between controls and a control being activated
+    // (click, or Enter/Space on a focused button). Only announced while a panel is open; audio reacts to the events.
+    this._onFocus = (e) => { if (this.stack.length && e.target?.matches?.(CONTROL)) this.events?.emit('ui:navigate', { id: this.top.id }) }
+    this._onClick = (e) => {
+      const c = this.stack.length ? e.target?.closest?.(CONTROL) : null
+      if (c && !c.disabled && c.type !== 'range') this.events?.emit('ui:activate', { id: this.top.id, kind: c.type === 'checkbox' || c.type === 'radio' ? 'toggle' : 'button' })
+    }
+    root?.addEventListener('focusin', this._onFocus)
+    root?.addEventListener('click', this._onClick)
   }
 
   /** The panel on top of the stack (or null). */
@@ -112,6 +125,8 @@ export class UIManager {
 
   dispose () {
     this.keyTarget.removeEventListener('keydown', this._onKeyDown)
+    this.root?.removeEventListener('focusin', this._onFocus)
+    this.root?.removeEventListener('click', this._onClick)
     for (const p of this.stack) p.hide()
     this.stack = []
   }

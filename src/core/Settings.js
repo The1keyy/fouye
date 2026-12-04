@@ -41,8 +41,17 @@ export const SETTINGS_SCHEMA = {
   highContrast: { type: 'boolean', default: false, label: 'High-contrast interface' },
   colorVision: { type: 'enum', default: 'standard', options: Object.keys(COLOR_VISION), label: 'Status colours' },
   hudOpacity: { type: 'number', default: 1, min: 0.5, max: 1, step: 0.05, label: 'HUD panel opacity' },
-  showHelpStrip: { type: 'boolean', default: true, label: 'Show key help (bottom right)' }
+  showHelpStrip: { type: 'boolean', default: true, label: 'Show key help (bottom right)' },
+  // Audio (Phase 12): slider 0–1, heard as a perceptual (squared) gain; mute keeps the slider values.
+  masterVolume: { type: 'number', default: 0.8, min: 0, max: 1, step: 0.05, label: 'Master volume' },
+  musicVolume: { type: 'number', default: 0.6, min: 0, max: 1, step: 0.05, label: 'Music' },
+  ambienceVolume: { type: 'number', default: 0.7, min: 0, max: 1, step: 0.05, label: 'Ambience' },
+  sfxVolume: { type: 'number', default: 0.8, min: 0, max: 1, step: 0.05, label: 'Sound effects' },
+  muted: { type: 'boolean', default: false, label: 'Mute all sound' }
 }
+
+/** Settings restored by "Reset audio" (Phase 12). */
+export const AUDIO_KEYS = ['masterVolume', 'musicVolume', 'ambienceVolume', 'sfxVolume', 'muted']
 
 /** Camera views (Phase 11D; distances and angles in config.thirdPerson.presets). */
 export const CAMERA_VIEWS = {

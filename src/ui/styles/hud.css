@@ -262,6 +262,12 @@
 .hud-location__label { color: var(--fy-text-muted); font-size: var(--fy-text-caption); letter-spacing: 0.08em; text-transform: uppercase; }
 .hud-location__zone, .hud-route__name { color: var(--fy-text); font-weight: 700; }
 .hud-route__dist { margin-left: auto; font: 700 var(--fy-text-sm) var(--fy-font-mono); color: var(--fy-text); font-variant-numeric: tabular-nums; }
+/* Mute status (Phase 12.5): shown only while muted; icon + words + key (never colour alone). */
+.hud-sound { display: flex; align-items: center; gap: var(--fy-space-2); font-size: var(--fy-text-sm); white-space: nowrap; padding-top: var(--fy-space-1); border-top: 1px solid var(--fy-border); }
+.hud-sound[hidden] { display: none; }
+.hud-sound__icon { color: var(--fy-warning, #ffc24a); }
+.hud-sound__label { color: var(--fy-text); font-weight: 700; }
+.hud-sound__key { margin-left: auto; }
 .hud-status__card .hud-discovery { padding-top: var(--fy-space-1); border-top: 1px solid var(--fy-border); }
 
 /* Zone banner: top center, shown for ~2.6 s when you enter a district. */

@@ -73,7 +73,7 @@ export class FirewallController {
       ui, bindings, firewall: this.engine, onSendWave: () => this.sendWave(), getStats: () => this.stats()
     })
     const render = this.engine.onChange
-    this.engine.onChange = () => { render?.(); this._save() }
+    this.engine.onChange = () => { render?.(); this._save(); this.events.emit('firewall:rulesChanged', { byPlayer: this.ui.isShowing(this.console.id) }) }
 
     const sim = traffic.sim
     this.scheduler = new AttackScheduler({ spawn: ({ type, port }) => this._spawn(type, port), random: sim.random })
@@ -195,6 +195,7 @@ export class FirewallController {
     if (event === 'breach') {
       if (p.verdictEntry) p.verdictEntry.breach = true
       if (!this.isPlaying()) return
+      this.events.emit('firewall:breach', { type: p.type, near })
       if (near && this.time - this._lastThreat > 1) {
         this._lastThreat = this.time
         this.events.emit('security:indicator', { state: 'threat', duration: 2 })
@@ -215,6 +216,7 @@ export class FirewallController {
     if (Math.hypot(this.player.position.x - this.gatePoint.x, this.player.position.z - this.gatePoint.z) > HINT_RANGE) return
     if (!this.engine.rules.some((r) => r.action === 'ALLOW' && r.source === 'ANY' && r.port === 'ANY')) return
     this.progress.setFlag(HINT_FLAG)
+    this.events.emit('security:warning', { source: 'firewall' })
     this.events.emit('hud:toast', { ...OPEN_GATE_HINT, kind: 'warning', duration: 8 })
   }
 

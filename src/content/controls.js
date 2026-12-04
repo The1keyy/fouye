@@ -53,7 +53,7 @@ export const CONTROL_GROUPS = [
       { actions: ['campusMap'], label: 'Full campus map (zoom, pan, choose where to go)', type: 'press', available: true },
       { actions: ['confirm'], label: 'Tutorial: next (information steps)', type: 'press', available: true },
       { actions: ['back'], label: 'Tutorial: back', type: 'press', available: true },
-      { actions: ['mute'], label: 'Mute / unmute audio', type: 'press', available: false }
+      { actions: ['mute'], label: 'Mute / unmute audio', type: 'press', available: true }
     ]
   }
 ]

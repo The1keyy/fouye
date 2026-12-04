@@ -46,8 +46,8 @@ export async function launch (url, { width = 1280, height = 720, port = 9333 + M
   const reap = () => { try { chrome.kill('SIGKILL') } catch {} try { rmSync(profile, { recursive: true, force: true }) } catch {} }
   process.once('exit', reap)
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(sig, () => { reap(); process.exit(130) })
-  process.once('uncaughtException', (e) => { console.error(e); reap(); process.exit(1) })
-  process.once('unhandledRejection', (e) => { console.error(e); reap(); process.exit(1) })
+  process.once('uncaughtException', (e) => { globalThis.console.error(e); reap(); process.exit(1) })
+  process.once('unhandledRejection', (e) => { globalThis.console.error(e); reap(); process.exit(1) })
   let targets
   for (let i = 0; i < 60; i++) {
     try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch {}

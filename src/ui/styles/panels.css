@@ -340,12 +340,14 @@
 
 /* Settings groups (Phase 11D): Camera / Mouse / Graphics / Navigation. */
 .panel--settings { width: min(96vw, 76rem); }
-/* Three groups side by side (Phase 11F added Accessibility) so everything fits a 720-px window at 100 % text. */
-.panel--settings .panel__body { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--fy-space-5, 1.5rem); align-items: start; }
+/* Four columns side by side (11F added Accessibility, Phase 12 Audio) so everything fits a 720-px window at 100 % text. */
+.panel--settings .panel__body { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--fy-space-5, 1.5rem); align-items: start; }
 .settings-column { display: grid; gap: var(--fy-space-4); align-content: start; }
 .settings-group { display: grid; gap: 0.2rem; }
-.panel--settings .setting { padding: 0.3rem 0.2rem; }
+.panel--settings .setting { padding: 0.2rem 0.2rem; } /* 0.3 → 0.2 rem in Phase 12 (four columns still fit 720 px) */
 .settings-section { margin: 0 0 var(--fy-space-1); }
+/* Audio note (Phase 12.5): the mute key and "nothing is sound-only"; wraps, never truncates. */
+.settings-note { margin: var(--fy-space-1) 0 0; font: 400 var(--fy-text-caption)/1.45 var(--fy-font-sans); color: var(--fy-text-muted); }
 @media (max-width: 1100px) { .panel--settings .panel__body { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .panel--settings .panel__body { grid-template-columns: 1fr; } }
 
