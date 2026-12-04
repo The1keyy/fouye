@@ -6,6 +6,10 @@
  *
  * Units: 1 unit = 1 meter, angles in radians, times in seconds, colors as hex.
  */
+/** Results screen star reveal (13.4): seconds after the screen opens, and between stars. Shared by the star pop
+ *  animation and the star chimes so you hear each star as it appears. */
+const STAR_REVEAL = { delay: 0.45, step: 0.32 }
+
 export const config = {
   renderer: {
     antialias: true,
@@ -44,6 +48,7 @@ export const config = {
     overview: { distance: 44, pitch: 1.12, minDistance: 20, maxDistance: 60, minPitch: 0.75, maxPitch: 1.35 },
     transitionSharpness: 7, // damping λ for view changes (preset, overview in/out): ~0.4 s
     reducedTransitionSharpness: 40, // with "Reduce camera motion": ~0.08 s, no glide
+    spawnIntro: { distanceScale: 1.8, pitchOffset: 0.16, sharpness: 3.2 }, // 13.4: menu → play glides in (~1 s) from wider and higher
     /** Collision lift: when an obstacle pulls the camera in closer than this fraction of the wanted distance, it rises over it. */
     liftThreshold: 0.6,
     maxLift: 0.55, // rad of extra pitch at most
@@ -141,7 +146,7 @@ export const config = {
       packetGap: 0.16, // s between two packet ticks of the same kind (a busy wave is a calm, steady pattern)
       packetGain: 0.8,
       doorClose: 1.7,
-      starDelay: 1.1, starStep: 0.32
+      starDelay: STAR_REVEAL.delay, starStep: STAR_REVEAL.step // after the results screen opens (challenge:results)
     },
     equipTick: { every: [3, 9], gain: 0.5 }, // s between soft equipment ticks near the servers
     // Music (12.3): one generative pad; a chord every `chordTime` s, a soft pluck every `pluck` s (by mood).
@@ -155,6 +160,7 @@ export const config = {
     }
   },
   challenges: {
+    starReveal: STAR_REVEAL,
     helpAfter: 45, // s on one objective before Tab also shows the more detailed help
     nudgeAfter: 60, // s on one objective before a one-time "Hold Tab for a hint" reminder
     // demand: this level's traffic profile (CloudInfrastructure.demandCurve shape), 1030–1250 req/s: the 3

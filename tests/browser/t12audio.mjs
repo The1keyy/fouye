@@ -116,6 +116,8 @@ await P('FOUYE.challenge.mission.finish(true), true'); await page.sleep(2600)
 c.ok(await played('missionSuccess') >= 1 && await played('star') >= 1, 'D4 mission success: success sound + stars', `stars played ${await played('star')}`)
 await P('FOUYE.challenge.exit({ silent: true }), FOUYE.flow.ui.closeAll(), true')
 await place(page, 0, 2, 0) // at the hub: out of earshot of the gate's ambient packet ticks
+// Byte beside the player (13.6): otherwise he trots over from the mission and his paw steps keep starting new voices.
+await P('FOUYE.companion.controller.teleportToSlot(), true')
 await page.waitFor('FOUYE.audio.voices.active.size === 0', 5000).catch(() => {})
 c.ok((await stats()).voices === 0, 'D5 all one-shot voices finished and released after the sounds end', await P(`JSON.stringify([...FOUYE.audio.voices.active].map((v) => [v.name, +(v.end - FOUYE.audio.ac.currentTime).toFixed(2), v.sources.map((x) => x._done ? 1 : 0).join('')]))`))
 

@@ -267,7 +267,7 @@ The player's input is disabled and the simulation keeps running so the effect of
 ({ kind, mode }), `player:stuck` ({ x, z }), and in 11F `traffic:answered` ({ seconds, path }), `traffic:blocked`
 ({ at, reason }), `tutorial:started`, `tutorial:ended` ({ completed }), `tutorial:step` (card view model: index, total, step, phase, hint, praise, result).
 Phase 10 adds `challenge:started` / `challenge:ended` ({ level }), `challenge:objective` ({ index, id, completed }),
-`challenge:progress` ({ text }), `challenge:finished` (the result), `challenge:saved`, `firewall:verdict`
+`challenge:progress` ({ text }), `challenge:finished` (the result), `challenge:results` ({ level, success, stars }; 13.4, when the results screen opens), `challenge:saved`, `firewall:verdict`
 ({ type, malicious, allowed, text }). 11G adds no events; `hud:toast` gained an optional `tag` (a new toast with the same tag replaces the old one, e.g.
 `'nav'` guidance).
 
@@ -737,7 +737,7 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Depth buffer precision, z-fighting | Helpers, decals | `core/Debug.js` (helper offsets), `Game.js` (near/far note) |
 | Coordinate spaces (local ↔ world ↔ camera) | Camera-relative movement | `player/PlayerController.js` (input rotated by camera yaw) |
 | Spherical coordinates; view matrix via `lookAt` | Third-person orbit camera | `player/ThirdPersonCamera.js` |
-| Interpolation: lerp, exponential damping, quaternion slerp, smoothstep | Camera, character turning | `utils/math.js` (proved frame-rate independent in tests), `PlayerController.js` (slerp), `ThirdPersonCamera.js` |
+| Interpolation: lerp, exponential damping, quaternion slerp, smoothstep | Camera, character turning, spawn ease-in (13.4) | `utils/math.js` (proved frame-rate independent in tests), `PlayerController.js` (slerp), `ThirdPersonCamera.js` (incl. `introGlide`) |
 | Inverse kinematics (analytic two-bone, law of cosines) | Character legs | `player/CharacterAnimator.js` (`solveLeg`) |
 | Bounding volumes (AABB, capsule), collision response (MTV), wall sliding | Collision | `physics/collide.js` (`circleVsAABB`), `physics/CollisionWorld.js`, `PlayerController.js` (velocity projection) |
 | Tunneling and sub-stepping | Collision | `physics/CollisionWorld.js` (`moveCharacter`), tested at dt = 0.1 s |

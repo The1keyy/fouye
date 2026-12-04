@@ -795,6 +795,27 @@ not merged. Audio work continues on `phase-12/audio`.
   - **Verified:** build ✓ (Vite's > 500 kB advisory now refers only to the three.js vendor chunk, 587 kB / 147 kB
     gzip, which cannot be split further); `t11freg` 12/12 on the split build; production load without `?debug`:
     only `index` + `three` fetched, no Debug chunk, `window.FOUYE` undefined, menu ready ≈ 0.4 s (3 loads).
+- ✅ **13.3 UI polish** (audit of the existing UI on the release build; no redesign):
+  - Layout: `t11gjourney` (29 steps, every HUD/panel state of a first session) at **1280×720, 1366×768 and
+    1920×1080: 0 overlaps, 0 clipped texts, 0 off-screen panels**, 0 console warnings (temp output; the committed
+    11G evidence is untouched). Accessibility: `t11ga11y` 45/45, `t11fa11y` 25/25 (contrast, focus, 150 % text,
+    high contrast, reduced motion); colour is never the only cue (badges carry an icon + word, stars use ★/☆ + an
+    aria-label). Fixes found by this phase: the Credits overflow and K86 (13.5).
+- ✅ **13.4 Game feel** (only the TASKS items; footstep sync = 12.6, highlight pulse = `Highlighter`, Byte's celebration = 10.7):
+  - **Camera ease-in on spawn:** menu → play now glides from 1.8× the distance and +0.16 rad pitch into the chosen
+    view (~1 s, `config.thirdPerson.spawnIntro`; `ThirdPersonCamera.introGlide`, `// CG CONCEPT` exponential damping).
+    Skipped with "Reduce camera motion"; any manual zoom/tilt, a view preset or C takes over at once. Browser sample:
+    7.7 → 5.5 m over ~1.5 s; with reduced motion 5.5 m from the first frame. 2 new unit tests.
+  - **Star animation + bug fixed (K87):** the star chimes were timed from `challenge:finished` (1.1 / 1.42 / 1.74 s)
+    while the results screen opens 1.6 s later, so the first chimes played before any star was visible. New event
+    `challenge:results` (when the screen opens); the chimes and a new star pop (CSS keyframes, off with reduced
+    motion) share `STAR_REVEAL` (0.45 s, then every 0.32 s). Browser check: 2 stars hidden at 150 ms, first at
+    600 ms, both at 950 ms; the unlock chime follows the last star.
+  - **Flaky checks fixed (K88):** `t12audio` M6 asserted "≤ 2 barks" although the arrival bark is random (50 %, 45 s
+    cooldown) and the count included the mission-success bark → now counts happy barks apart and checks the rule
+    itself (no two arrival barks within the cooldown). D5 sampled voices while Byte was still trotting back from the
+    mission (new paw voices) → Byte is placed beside the player first. `t12audio` **48/48 twice** on the dev server.
+  - Regression on the release build: `t11gkeys` 22/22, `t11gworld` 43/43, `t10challenge` 61/61, unit 413/413.
 
 ## Known issues and limitations
 
@@ -883,6 +904,8 @@ not merged. Audio work continues on `phase-12/audio`.
 | K83 | Headless Chrome reports an AudioContext as `running` ~1 s before its clock starts (`currentTime` 0), so gains read 0 right after the first gesture | Info (test environment) | `t12audio` A4 waits for the clock; not a game bug |
 | K84 | M works only during play (Free Roam, missions): in menus and panels gameplay keys are disabled by design (CLAUDE.md panel rule) | Low (by design) | Settings → Audio → "Mute all sound" works everywhere; documented in the panel note and `docs/AUDIO.md` |
 | K85 | At 125 % / 150 % text the Settings card scrolls (it fits 1280×720 only at 100 %; with four columns since Phase 12) | Low | Every control stays reachable by keyboard (t12audio G7); pre-existing behaviour at larger text |
+| K87 | Results star chimes played before the stars were on screen (timed from the mission end, the screen opens 1.6 s later) | Low (game feel) | **Fixed 13.4** (`challenge:results`, shared `STAR_REVEAL`) |
+| K88 | `t12audio` M6 / D5 could fail by chance (random bark; Byte still walking) | Info (test) | **Fixed 13.4** (rule-based M6, Byte placed before D5); 48/48 twice |
 | K86 | Glossary and activity log could not be scrolled with the keyboard (only Back was reachable) | Medium (accessibility) | **Fixed 13.5** (`scrollRegion`, `t13panels` 15/15) |
 | K81 | Elements hidden with the `hidden` attribute stayed visible when their class sets `display`: Free Roam pause menu listed Restart/Exit mission; failed results listed Next mission; the Level 3 console showed the "Least privilege" solution preset; the IAM "effective permissions" grid showed while its toggle said "Show" (pre-existing since Phase 9) | Medium | **Fixed** (Phase 10): global `[hidden] { display: none !important }` in `base.css`; an in-browser audit of 11 screens showed it changes only these intended-hidden elements; asserted by `t10challenge` |
 | K80 | `npm run build` prints Vite's advisory that a chunk is > 500 kB | Low | **Investigated 13.2:** the chunk is now the three.js vendor build only (587 kB, 147 kB gzip), split from the game code for caching; lazy loading game modules would save ≤ 8 % of the first download with no measurable load-time gain → advisory accepted |

@@ -615,8 +615,10 @@ tests (no claim that anything was heard unless someone actually listened).
   (done 2026-12-04: `t11gperf` p13-release 7/7 on battery, `t13soak` 10 min 5/5 after warm-up; see PROGRESS)
 - [x] **13.2 Merge static geometry and audit instancing**; quality presets verified
   (done 2026-12-04: batching/instancing already within budget, ≤ 137 calls; three.js vendor chunk for caching; see PROGRESS)
-- [ ] **13.3 UI polish** — transitions, consistent spacing/typography, color-blind-safe cues
-- [ ] **13.4 Game feel** — camera ease-in on spawn, footstep sync, highlight pulse, star animations
+- [x] **13.3 UI polish** — transitions, consistent spacing/typography, color-blind-safe cues
+  (done 2026-12-04: audit on the release build, 0 layout issues at 3 sizes, a11y suites pass; credits layout fixed in 13.5)
+- [x] **13.4 Game feel** — camera ease-in on spawn, footstep sync, highlight pulse, star animations
+  (done 2026-12-04: spawn glide, star pop synced with the chimes; footsteps (12.6) and highlight pulse (6.x) existed)
 - [x] **13.5 Glossary panel and Credits** (CC0 asset attributions)
   (done 2026-12-04: 35 beginner terms incl. every required concept; credits verified against package.json and the
   code — no third-party assets to attribute; AI-assisted development disclosed; `t13panels` 12/12)

@@ -337,3 +337,31 @@ test('reduced camera motion: view changes and the C swing finish in ~0.1 s inste
   assert.ok(reduced.viewDone < 0.02 && normal.viewDone > 0.05, JSON.stringify({ normal, reduced }))
   assert.ok(reduced.yawLeft < 0.2 && normal.yawLeft > 0.6, JSON.stringify({ normal, reduced }))
 })
+
+test('spawn ease-in (13.4): starts wider and higher, glides into the chosen view in about a second', () => {
+  const { rig, frame } = setup()
+  rig.snap()
+  const view = { distance: rig.targetDistance, pitch: rig.pitch }
+  rig.introGlide(config.thirdPerson.spawnIntro)
+  assert.ok(rig.distance > view.distance * 1.5 && rig.pitch > view.pitch, 'starts wider and higher')
+  for (let i = 0; i < 30; i++) frame()
+  assert.ok(rig.distance > view.distance + 0.3, 'still gliding after 0.5 s (not a cut)')
+  for (let i = 0; i < 90; i++) frame()
+  assert.ok(Math.abs(rig.distance - view.distance) < 0.15 && Math.abs(rig.pitch - view.pitch) < 0.02, 'arrived after 2 s')
+  for (let i = 0; i < 120; i++) frame()
+  assert.equal(rig._introSharpness, null, 'the glide ends; normal zoom damping again')
+})
+
+test('spawn ease-in: none with reduced motion; manual zoom takes over at once', () => {
+  const calm = setup()
+  calm.rig.reducedMotion = true
+  calm.rig.snap()
+  const d = calm.rig.distance
+  calm.rig.introGlide(config.thirdPerson.spawnIntro)
+  assert.equal(calm.rig.distance, d)
+  const { rig, frame, held } = setup()
+  rig.snap()
+  rig.introGlide(config.thirdPerson.spawnIntro)
+  held.add('zoomIn'); frame(); held.delete('zoomIn')
+  assert.equal(rig._introSharpness, null)
+})
