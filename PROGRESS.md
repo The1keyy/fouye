@@ -880,6 +880,9 @@ not merged. Audio work continues on `phase-12/audio`.
     stack badges (Three.js, JavaScript, WebGL 2, Vite, Web Audio, tests), then short sections: About, Missions,
     captioned screenshots, a three-column controls table, a **Tech stack** table, Run locally, Documentation and
     Credits. **469 visible words.** Rendered with GitHub's Markdown API and checked in light and dark themes.
+  - **"Why I built this" added at the user's request:** a first-person paragraph: learning Three.js by building
+    something real, combined with the cybersecurity the user studies on the side, in a playful tone (the user's
+    own reasons, nothing invented). About was tightened to make room. About 610 visible words.
 - ✅ **13.11 Capstone materials** (`docs/capstone/`):
   - **PROJECT_OVERVIEW:** goals, audience, what was built, scope tiers delivered and not built, CG summary,
     §5 results table (every number from the measurements above), limitations, process.

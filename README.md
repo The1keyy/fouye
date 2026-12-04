@@ -18,10 +18,23 @@ A 3D browser game that teaches cloud computing and cybersecurity by letting you 
 
 ## About
 
-In FOUYE, servers are machines you walk up to, requests are light pulses running along cables, the firewall is an
-energy gate, and access permissions are vault doors. You change how the system behaves and watch the result in 3D.
+Servers are machines you walk up to, requests are light pulses along cables, the firewall is an energy gate, and
+permissions are vault doors. Change the system and watch the result in 3D. It is a **CS460 Computer Graphics
+capstone**, and every model, texture and sound is generated in code.
 
-Built as a **CS460 Computer Graphics capstone**. Every model, texture and sound is generated in code.
+## Why I built this
+
+I wanted to really learn **Three.js** by building something real, not by spinning a cube. I've also been learning
+**cybersecurity** on the side, so I combined the two. If I'm going to study firewalls and access control anyway,
+why not build a world where you can walk right up to one?
+
+It turns out that "first matching rule wins" makes a lot more sense once you write one bad rule and watch a port
+scan stroll straight through your gate. So FOUYE merges my two side quests into one main quest:
+
+- **Graphics:** shaders, shadows, inverse kinematics, instancing and camera collision, built on top of Three.js
+- **Security:** load balancing, firewall rules, least privilege, and a stolen badge or two
+- **Personality:** a tattooed streetwear cloud engineer with a gold chain, and **Byte**, a very good dog who
+  follows you everywhere and has no idea what a subnet is
 
 ## Missions
 
@@ -48,7 +61,7 @@ Between missions, **Free Roam** lets you explore the campus, read 16 info termin
 
 ## Controls
 
-Arrow keys move, the left hand acts. **WASD does not move the character.** The mouse is optional.
+Arrow keys move, the left hand acts. **No WASD.** The mouse is optional.
 
 | Move | Act | Interface |
 |---|---|---|
