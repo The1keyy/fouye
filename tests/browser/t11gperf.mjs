@@ -1,15 +1,19 @@
 // 11G.7 — performance baseline. Run against the PRODUCTION build on mains power:
 //   npm run build && npx vite preview --port 5198 --strictPort
-//   node tests/browser/t11gperf.mjs http://localhost:5198/
+//   node tests/browser/t11gperf.mjs http://localhost:5198/ [label]
+// Without a label the run is the baseline (perf/baseline.json + screenshots). With a label (e.g. after-g18) it goes to
+// perf/<label>/ and every row is compared with perf/baseline.json, which is never overwritten by a labelled run.
 // Per quality preset × location: frame interval p50/p95/p99 (display-paced, so ≤ 60 FPS), CPU work per frame
 // (the whole loop tick: updates + render submission; GPU time is not visible here), renderer.info, JS heap,
 // DOM nodes and DOM mutations/s. Plus load time and 5 menu ⇄ play cycles checking for growth.
 // Headless Chrome on this Mac with a 1280×720 viewport at devicePixelRatio 2 (so the presets' pixel-ratio caps matter).
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { launch, checker, evidence } from './cdp.mjs'
 import { BASE, hideDebugOverlays, place } from './common.mjs'
 
-const out = 'docs/screenshots/phase-11g/perf'
+const label = process.argv[3]
+const base = 'docs/screenshots/phase-11g/perf'
+const out = label ? `${base}/${label}` : base
 const c = checker('t11gperf')
 const page = await launch('about:blank')
 await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 2, mobile: false })
@@ -65,6 +69,16 @@ try {
   const rows = Object.entries(results)
   console.log('  preset · location              FPS  p50   p95   p99   cpu50 cpu95  calls  tris   geo tex prog heapMB dom  mut/s')
   for (const [k, r] of rows) console.log(`  ${k.padEnd(32)} ${String(r.fps).padStart(3)} ${String(r.p50).padStart(5)} ${String(r.p95).padStart(5)} ${String(r.p99).padStart(5)}  ${String(r.cpu50).padStart(5)} ${String(r.cpu95).padStart(5)}  ${String(r.calls).padStart(4)} ${String((r.tris / 1000).toFixed(1) + 'k').padStart(6)} ${String(r.geo).padStart(4)} ${String(r.tex).padStart(3)} ${String(r.prog).padStart(3)} ${String(r.heapMB).padStart(6)} ${String(r.dom).padStart(4)} ${String(r.mutPerS).padStart(5)}`)
+  if (label && existsSync(`${base}/baseline.json`)) {
+    const b = JSON.parse(readFileSync(`${base}/baseline.json`, 'utf8'))
+    console.log(`  compared with the baseline of ${b.date}: Δ FPS · Δ p99 ms · Δ cpu95 ms · Δ calls · Δ tris`)
+    for (const [k, r] of rows) {
+      const o = b.results[k]; if (!o) continue
+      const d = (a, z, f = 0) => { const v = +(a - z).toFixed(f); return (v > 0 ? '+' : '') + v }
+      console.log(`  ${k.padEnd(32)} ${d(r.fps, o.fps).padStart(4)} ${d(r.p99, o.p99, 1).padStart(6)} ${d(r.cpu95, o.cpu95, 2).padStart(6)} ${d(r.calls, o.calls).padStart(4)} ${d(r.tris, o.tris).padStart(6)}`)
+    }
+    console.log(`  load: ${loadMs} ms (baseline ${b.loadMs} ms)`)
+  }
   console.log(`  load: menu ready ${loadMs} ms after navigation (DOMContentLoaded ${nav.dcl} ms, load ${nav.load} ms, ${nav.transferKB} KB transferred)`)
   c.ok(rows.every(([, r]) => r.calls <= 150), 'draw calls ≤ 150 everywhere (incl. shadow + bloom passes)', Math.max(...rows.map(([, r]) => r.calls)) + ' max')
   c.ok(rows.every(([, r]) => r.cpu95 < 8), 'CPU work per frame p95 < 8 ms (half a 60 Hz frame) everywhere', Math.max(...rows.map(([, r]) => r.cpu95)) + ' ms max')
@@ -103,7 +117,7 @@ try {
   c.ok(after.geo <= before.geo && after.tex <= before.tex && after.prog <= before.prog, 'no GPU resource growth over 5 menu ⇄ play cycles', `geometries ${before.geo}→${after.geo}, textures ${before.tex}→${after.tex}, programs ${before.prog}→${after.prog}`)
   c.ok(after.dom <= before.dom + 5 && after.listeners <= before.listeners, 'no DOM node or listener growth', `DOM ${before.dom}→${after.dom}, listeners ${before.listeners}→${after.listeners}`)
   c.ok(after.heapMB <= before.heapMB * 1.1 + 2, 'JS heap stable after GC (≤ +10 % + 2 MB)', `${before.heapMB} → ${after.heapMB} MB`)
-  writeFileSync(evidence(`${out}/baseline.json`), JSON.stringify({ date: new Date().toISOString(), url: BASE, viewport: '1280x720@2x', loadMs, nav, results, cycles: { before, after } }, null, 1))
+  writeFileSync(evidence(`${out}/${label ? 'results' : 'baseline'}.json`), JSON.stringify({ date: new Date().toISOString(), label: label ?? 'baseline', power: process.env.FOUYE_POWER ?? null, url: BASE, viewport: '1280x720@2x', loadMs, nav, results, cycles: { before, after } }, null, 1))
 } catch (e) { c.ok(false, 'script error', e.stack) }
 c.done(page)
 await page.close()
