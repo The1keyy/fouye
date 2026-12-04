@@ -149,11 +149,16 @@ Automated checks measure **state and signals, not perception.** They do not prov
 
 | Check | Result |
 |---|---|
-| Unit: `AudioManager.test.js`, `sfx.test.js`, `audioLoops.test.js`, `soundEvents.test.js`, `movementSounds.test.js` (fake Web Audio, `tests/helpers/fakeAudio.js`) | see PROGRESS (Phase 12) |
+| Unit: `AudioManager.test.js`, `sfx.test.js`, `audioLoops.test.js`, `soundEvents.test.js`, `movementSounds.test.js` (fake Web Audio, `tests/helpers/fakeAudio.js`) | 46 audio tests; whole suite 409/409 |
 | Browser: `tests/browser/t12audio.mjs` (+ `t12settings.mjs`, `t12movement.mjs`) — headless Chrome, real keys | 48/48 |
 | Offline render of every recipe (`OfflineAudioContext`) | first / last audible sample ≤ 0.0003, peaks 0.016–0.225, largest sample step 0.042 |
 | Analyser on the limiter in each district | background ≈ −29 dBFS RMS, peaks ≤ 0.14; exactly one bed per district |
-| Performance A/B (`?noaudio` vs audio on) | see PROGRESS (Phase 12, 12.7) |
+| Performance A/B (`t12perf.mjs`, `?noaudio` vs audio on, production build, Medium) | 60 FPS and frame p95 16.7 ms both ways, same draw calls; loop CPU p95 +0.2–0.3 ms; whole-Chrome CPU +≈ 6 points of one core |
+
+**Measurement limits.** Headless Chrome on one laptop (Apple M2, 8 GB, macOS 26.6.2, Chrome 158), on battery with Low
+Power Mode off, 1280×720. FPS is display-paced (capped at 60), so it cannot show headroom. Loop CPU covers only the
+main thread; the Web Audio rendering thread is counted only in the process-tree CPU, which also includes the GPU and
+browser processes and varies run to run by ±2 points. Results describe this machine, not all hardware.
 
 ## 7. Manual listening protocol (not yet done)
 

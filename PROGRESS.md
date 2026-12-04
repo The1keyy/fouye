@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 12 — Audio: **in progress** on `phase-12/audio` (approved 2026-12-04; branched from `574d75b`). 12.1–12.6 done; 12.7 open. Phase 10 committed and pushed (`574d75b`). 11G.10 still open (mains-power FPS re-check: battery + Low Power Mode at every check) |
-| **Next task** | 12.7 verification + docs (regression suites, audio on/off performance, documentation, manual listening instructions) |
-| **Next action** | 12.7: (1) `npm run build`; (2) regression: t10challenge, t11freg, t11fmap, t11flearn, t11fa11y, t11faccept, t11gkeys, t11gworld, t11ga11y, t11gjourney, one at a time; (3) performance A/B on the production preview (:5198) with `?noaudio` vs audio on, written to the temp folder (never over `docs/screenshots/phase-11g/perf/baseline.json`), noting the power state; (4) docs: ARCHITECTURE §5.9 + concept map, GAME_DESIGN §9, DESIGN_SYSTEM, `docs/AUDIO.md` (inventory, event map, listening protocol, licensing); (5) final report + proposed commit message; stop. **11G.10 (independent):** when `pmset -g ps` shows AC Power and Low Power Mode is 0, serve the frozen worktree build (`a temporary worktree of `ad86bda` (rebuild with `git worktree add <dir> ad86bda && npm ci && npm run build` in it)`, `npx vite preview --port 5198 --strictPort`) and run `FOUYE_SHOTS=1 FOUYE_POWER=AC node tests/browser/t11gperf.mjs http://localhost:5198/ after-g18` with no other browser test running; merge 11G and Phase 10 into main only after it passes and with approval |
-| **Branch** | `phase-12/audio` (from `phase-10/challenge-mode` at `574d75b`, pushed). `phase-11g/polish`: `fb79915` pushed, `ad86bda` local only; **neither 11G nor Phase 10 is merged into `main`** (main = `811e41e`) because 11G.10 is not done |
+| **Current phase** | Phase 12 — Audio: **complete** (`f3d64d8` + docs commit on `phase-12/audio`, pushed). Next: Phase 13 on `phase-13/release` (approved 2026-12-04). 11G.10 still open (needs mains power) |
+| **Next task** | Phase 13.1 final performance profiling (production build) |
+| **Next action** | Create `phase-13/release` from `phase-12/audio`; 13.1: write the profiling plan (presets × locations via `t11gperf` labelled run, 10-min soak, transitions) and run it on the production preview, recording power state. **11G.10 (independent):** when `pmset -g ps` shows AC Power and Low Power Mode is 0, serve the frozen worktree build (`a temporary worktree of `ad86bda` (rebuild with `git worktree add <dir> ad86bda && npm ci && npm run build` in it)`, `npx vite preview --port 5198 --strictPort`) and run `FOUYE_SHOTS=1 FOUYE_POWER=AC node tests/browser/t11gperf.mjs http://localhost:5198/ after-g18` with no other browser test running; merge 11G and Phase 10 into main only after it passes and with approval |
+| **Branch** | `phase-12/audio` (pushed). Repository made **public** on 2026-12-04 at the user's request (history scanned first: no secrets). `phase-11g/polish` `ad86bda` local only; **11G, Phase 10 and Phase 12 are not merged into `main`** (main = `811e41e`) until 11G.10 passes on mains power |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
 | **Last updated** | 2026-12-04 |
 
@@ -32,7 +32,7 @@
 | 11E | UMass Boston campus identity | ✅ Done (approved 2026-12-03, committed, pushed) |
 | 11F | Interactive map, onboarding, accessibility | ✅ Done (approved 2026-12-03, committed `64aa71f`, pushed) |
 | 11G | Usability testing, optimization and final polish | ⏳ Committed (`fb79915`, `ad86bda`); 11G.10 waits for the mains-power FPS re-check; not merged into main |
-| 12 | Audio (formerly numbered 11) | 🔊 In progress on `phase-12/audio` (12.1 done) |
+| 12 | Audio (formerly numbered 11) | ✅ Done (approved 2026-12-04; committed `f3d64d8`, pushed on `phase-12/audio`; not merged: waits for 11G.10) |
 | 13 | Final optimization, testing, deployment, submission (M4; absorbs the old polish list) | ⏳ Last |
 
 ---
@@ -655,7 +655,7 @@ camera, map, navigation, consoles and accessibility are the same as in the sandb
 - **Committed and pushed (approved 2026-12-04):** `feat(challenge): Phase 10 Challenge Mode with three missions, scoring,
   level select and saved stars`
 
-### Phase 12 — Audio (in progress, approved 2026-12-04)
+### Phase 12 — Audio (complete, approved 2026-12-04)
 Pre-flight (2026-12-04): `574d75b` is on `origin/phase-10/challenge-mode`; the working tree was clean; `pmset` showed battery
 with Low Power Mode 1, so the 11G.10 mains-power FPS check was **not** run and stays open (no baseline touched). Main was
 not merged. Audio work continues on `phase-12/audio`.
@@ -712,6 +712,23 @@ not merged. Audio work continues on `phase-12/audio`.
   the check now counts the animator's own foot plants (14 sounds / 15 plants — the last plant is below minSpeed).
   M3's first sprint ran into the Beacon monument (test path) → east path. **Tests:** `movementSounds.test.js` 7/7,
   unit 409/409, `t12audio` 48/48, 0 console warnings. Automated only: no listening yet.
+
+- ✅ **12.7 Verification + docs** — Regression one at a time: t10challenge 61/61, t11freg 12/12, t11fmap 13/13,
+  t11flearn 9/9, t11fa11y 25/25, t11faccept 33/33, t11gkeys 22/22, t11gworld 43/43, t11ga11y 45/45, t11gjourney
+  29 steps / 0 layout issues, t12audio 48/48; 0 console warnings in all; unit 409/409; build ✓. **Audio A/B**
+  (`t12perf.mjs`, production preview, Medium, hub / compute / gate + wave / harborwalk, 15 s each, off-on-on-off; Apple
+  M2 8 GB, macOS 26.6.2, Chrome 158 headless, 1280×720, battery with Low Power Mode **off**): FPS 60 → 60, frame p95
+  16.7 → 16.7 ms, draw calls equal, loop CPU p95 1.45–1.65 → 1.65–1.85 ms, Chrome process-tree CPU 25.4–28.8 % →
+  31.8–35.1 % of one core. Limits in `docs/AUDIO.md` §6 (display-capped FPS, audio thread visible only in the process
+  CPU, ±2 points run to run, one machine). Saved as `docs/screenshots/phase-12/perf-ab.json` (new file; 11G baseline
+  untouched). `t11gperf.mjs` gained `FOUYE_QUERY` (URL flags) and records it in its JSON.
+- **K82–K85 review:** K82 open (listening needs a person); K83 test-environment note; K84 by design; K85 low, accepted.
+- **Phase 12 acceptance:** no autoplay warnings ✅, instant mute ✅, envelopes with silent edges ✅ (perceptual check
+  pending K82), one context / no duplicated loops ✅, persisted settings ✅, Free Roam + Challenge Mode ✅,
+  keyboard + high contrast + 150 % text ✅, nothing sound-only ✅ (every event already had a visual), all three levels,
+  WASD rule and earlier suites unchanged ✅.
+- **Committed and pushed:** `f3d64d8 feat(audio): Phase 12 synthesized audio system, …` (at the user's request, before
+  the last two suites finished; they then passed) + docs follow-up.
 
 ## Known issues and limitations
 

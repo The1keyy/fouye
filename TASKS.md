@@ -26,7 +26,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11F | Interactive map (minimap + N), tutorial, learning help, accessibility | done (committed `64aa71f`) |
 | 11G | Usability testing, optimization and final polish | in progress |
 | 10 | Challenge Mode, 3 levels | ⏸ deferred |
-| 12 | Audio (formerly numbered 11) | in progress (`phase-12/audio`) |
+| 12 | Audio (formerly numbered 11) | done (`phase-12/audio`, not merged: waits for 11G.10) |
 | 13 | Final optimization, testing, deployment, submission (absorbs the former Phase 12 polish list) | planned |
 
 "Phase 11" now means only the UI/UX redesign milestones 11A–11G; audio is Phase 12.
@@ -528,7 +528,7 @@ no participants or results are invented.
 
 ---
 
-## Phase 12 — Audio (≈2 sessions) 🔊 IN PROGRESS (approved 2026-12-04, branch `phase-12/audio`)
+## Phase 12 — Audio (≈2 sessions) ✅ DONE (approved 2026-12-04; committed `f3d64d8` on `phase-12/audio`, pushed)
 Brief: original synthesized audio only (no files, no copyrighted music); every sound has a visual twin; no WASD movement;
 11G.10 is still open and is **not** affected by this phase. Automated audio-state checks are kept apart from listening
 tests (no claim that anything was heard unless someone actually listened).
@@ -590,11 +590,20 @@ tests (no claim that anything was heard unless someone actually listened).
   - ✅ `t12audio` M1–M6 with real keys: standing → 0 steps; ↓ 3 s → 14 steps for 15 animator foot plants (9.6 m);
     Shift + ↑ → run steps; Space → 1 jump, 0 steps while airborne, 1 landing; Byte paws while following; ≤ 2 barks in
     the whole run. Full suite **48/48**, 0 console warnings.
-- [ ] **12.7 Verification + docs** — `t12audio.mjs` (state transitions, restarts, reload, no loop duplication, offline
-  render click/peak checks), audio on/off performance A/B (new files only; baselines untouched), regression suites,
-  ARCHITECTURE / GAME_DESIGN §9 / DESIGN_SYSTEM, manual listening instructions, licensing note
-  - **AC:** no console autoplay warnings; muting is instant; no clicks or pops at sound start/end
-    (use envelopes) → request approval
+- [x] **12.7 Verification + docs** — `t12audio.mjs` (state transitions, restarts, reload, no loop duplication, offline
+  render click/peak checks), audio on/off performance A/B (`t12perf.mjs`, new file only; baselines untouched), regression
+  suites, ARCHITECTURE / GAME_DESIGN §9 / DESIGN_SYSTEM, `docs/AUDIO.md` (inventory, event map, listening protocol,
+  licensing).
+  - ✅ Regression, one at a time on the dev server: t10challenge 61/61, t11freg 12/12, t11fmap 13/13, t11flearn 9/9,
+    t11fa11y 25/25, t11faccept 33/33, t11gkeys 22/22, t11gworld 43/43, t11ga11y 45/45, t11gjourney 29 steps / 0 layout
+    issues, t12audio 48/48 — all with 0 console warnings. Unit 409/409. Build ✓.
+  - ✅ Performance A/B (production preview, Medium, 4 spots × 15 s, off/on/on/off; Apple M2 8 GB, macOS 26.6.2, Chrome
+    158 headless, 1280×720, **battery, Low Power Mode off**): 60 FPS and frame p95 16.7 ms both ways; draw calls
+    identical; loop CPU p95 +0.2–0.3 ms; Chrome process-tree CPU +5.6–6.5 points of one core (≈ 26–29 % → 31–35 %).
+    `docs/screenshots/phase-12/perf-ab.json`.
+  - ⏳ Not done: human listening (K82, protocol in `docs/AUDIO.md` §7).
+  - **AC:** ✅ no console autoplay warnings; ✅ muting is instant (master ramp, 0 within 0.4 s); ✅ no clicks or pops at
+    sound start/end by the offline-render proxy (envelopes; perceptual confirmation pending K82)
 
 ---
 

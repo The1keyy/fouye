@@ -1,0 +1,287 @@
+{
+ "date": "2026-12-04T14:43:17.568Z",
+ "url": "http://localhost:5198/",
+ "power": "Now drawing from 'Battery Power'",
+ "preset": "medium",
+ "windowMs": 15000,
+ "summary": {
+  "hub": {
+   "fps": {
+    "off": 60,
+    "on": 60
+   },
+   "p95": {
+    "off": 16.75,
+    "on": 16.75
+   },
+   "cpu95": {
+    "off": 1.55,
+    "on": 1.8
+   },
+   "calls": {
+    "off": 136,
+    "on": 135
+   },
+   "chromeCpuPct": {
+    "off": 28.65,
+    "on": 35.05
+   }
+  },
+  "compute aisle": {
+   "fps": {
+    "off": 60,
+    "on": 60
+   },
+   "p95": {
+    "off": 16.7,
+    "on": 16.75
+   },
+   "cpu95": {
+    "off": 1.65,
+    "on": 1.85
+   },
+   "calls": {
+    "off": 105,
+    "on": 105
+   },
+   "chromeCpuPct": {
+    "off": 28.75,
+    "on": 34.4
+   }
+  },
+  "security gate + wave": {
+   "fps": {
+    "off": 60,
+    "on": 60
+   },
+   "p95": {
+    "off": 16.7,
+    "on": 16.7
+   },
+   "cpu95": {
+    "off": 1.55,
+    "on": 1.85
+   },
+   "calls": {
+    "off": 123,
+    "on": 123
+   },
+   "chromeCpuPct": {
+    "off": 25.35,
+    "on": 31.8
+   }
+  },
+  "harborwalk": {
+   "fps": {
+    "off": 60,
+    "on": 60
+   },
+   "p95": {
+    "off": 16.7,
+    "on": 16.75
+   },
+   "cpu95": {
+    "off": 1.45,
+    "on": 1.65
+   },
+   "calls": {
+    "off": 120,
+    "on": 120
+   },
+   "chromeCpuPct": {
+    "off": 26.55,
+    "on": 32.4
+   }
+  }
+ },
+ "runs": [
+  {
+   "audio": false,
+   "state": "none",
+   "spots": {
+    "hub": {
+     "fps": 60,
+     "p95": 16.8,
+     "cpu50": 1.1,
+     "cpu95": 1.4,
+     "calls": 136,
+     "heapMB": 21.2,
+     "chromeCpuPct": 27.6,
+     "voices": 0
+    },
+    "compute aisle": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.2,
+     "cpu95": 1.5,
+     "calls": 105,
+     "heapMB": 24.3,
+     "chromeCpuPct": 28,
+     "voices": 0
+    },
+    "security gate + wave": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.2,
+     "cpu95": 1.4,
+     "calls": 123,
+     "heapMB": 23.8,
+     "chromeCpuPct": 24.5,
+     "voices": 0
+    },
+    "harborwalk": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.1,
+     "cpu95": 1.3,
+     "calls": 120,
+     "heapMB": 26.1,
+     "chromeCpuPct": 25.3,
+     "voices": 0
+    }
+   },
+   "console": []
+  },
+  {
+   "audio": true,
+   "state": "running",
+   "spots": {
+    "hub": {
+     "fps": 60,
+     "p95": 16.8,
+     "cpu50": 1.3,
+     "cpu95": 1.8,
+     "calls": 135,
+     "heapMB": 24.4,
+     "chromeCpuPct": 34.5,
+     "voices": 2
+    },
+    "compute aisle": {
+     "fps": 60,
+     "p95": 16.8,
+     "cpu50": 1.4,
+     "cpu95": 1.8,
+     "calls": 105,
+     "heapMB": 26.6,
+     "chromeCpuPct": 34,
+     "voices": 2
+    },
+    "security gate + wave": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.3,
+     "cpu95": 1.8,
+     "calls": 123,
+     "heapMB": 27.2,
+     "chromeCpuPct": 31.3,
+     "voices": 3
+    },
+    "harborwalk": {
+     "fps": 60,
+     "p95": 16.8,
+     "cpu50": 1.2,
+     "cpu95": 1.6,
+     "calls": 120,
+     "heapMB": 30.4,
+     "chromeCpuPct": 31.5,
+     "voices": 3
+    }
+   },
+   "console": []
+  },
+  {
+   "audio": true,
+   "state": "running",
+   "spots": {
+    "hub": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.4,
+     "cpu95": 1.8,
+     "calls": 135,
+     "heapMB": 28.8,
+     "chromeCpuPct": 35.6,
+     "voices": 2
+    },
+    "compute aisle": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.4,
+     "cpu95": 1.9,
+     "calls": 105,
+     "heapMB": 27.7,
+     "chromeCpuPct": 34.8,
+     "voices": 2
+    },
+    "security gate + wave": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.4,
+     "cpu95": 1.9,
+     "calls": 123,
+     "heapMB": 29,
+     "chromeCpuPct": 32.3,
+     "voices": 3
+    },
+    "harborwalk": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.3,
+     "cpu95": 1.7,
+     "calls": 120,
+     "heapMB": 27.1,
+     "chromeCpuPct": 33.3,
+     "voices": 3
+    }
+   },
+   "console": []
+  },
+  {
+   "audio": false,
+   "state": "none",
+   "spots": {
+    "hub": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.2,
+     "cpu95": 1.7,
+     "calls": 136,
+     "heapMB": 25.3,
+     "chromeCpuPct": 29.7,
+     "voices": 0
+    },
+    "compute aisle": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.3,
+     "cpu95": 1.8,
+     "calls": 105,
+     "heapMB": 25.4,
+     "chromeCpuPct": 29.5,
+     "voices": 0
+    },
+    "security gate + wave": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.3,
+     "cpu95": 1.7,
+     "calls": 123,
+     "heapMB": 25.7,
+     "chromeCpuPct": 26.2,
+     "voices": 0
+    },
+    "harborwalk": {
+     "fps": 60,
+     "p95": 16.7,
+     "cpu50": 1.2,
+     "cpu95": 1.6,
+     "calls": 120,
+     "heapMB": 29.1,
+     "chromeCpuPct": 27.8,
+     "voices": 0
+    }
+   },
+   "console": []
+  }
+ ]
+}
