@@ -613,7 +613,8 @@ tests (no claim that anything was heard unless someone actually listened).
 *(13.1–13.6 = the former Phase 12 polish list; most UI items now land in 11B–11G)*
 - [x] **13.1 Profiling pass** — `renderer.info`, Chrome Performance tab, memory snapshot before/after 10 min
   (done 2026-12-04: `t11gperf` p13-release 7/7 on battery, `t13soak` 10 min 5/5 after warm-up; see PROGRESS)
-- [ ] **13.2 Merge static geometry and audit instancing**; quality presets verified
+- [x] **13.2 Merge static geometry and audit instancing**; quality presets verified
+  (done 2026-12-04: batching/instancing already within budget, ≤ 137 calls; three.js vendor chunk for caching; see PROGRESS)
 - [ ] **13.3 UI polish** — transitions, consistent spacing/typography, color-blind-safe cues
 - [ ] **13.4 Game feel** — camera ease-in on spawn, footstep sync, highlight pulse, star animations
 - [x] **13.5 Glossary panel and Credits** (CC0 asset attributions)

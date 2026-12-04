@@ -779,6 +779,22 @@ not merged. Audio work continues on `phase-12/audio`.
     every terminal, list focused on open and scrolled 538 px by ↓ ×4 + PgDn, Tab → Back, focus stays in the panel, no
     movement while open). Screenshots:
     `docs/screenshots/phase-13/credits.jpg`, `glossary.jpg`.
+- ✅ **13.2 Rendering and bundle optimisation** (only measured changes):
+  - **Rendering audit:** static batching (525 parts → 8 meshes), instancing (racks, light strips, ≤ 400 packets in one
+    call) and the shared sign atlas are in place; the 13.1 profile shows 92–137 draw calls (budget 150), 81–92 k
+    triangles and 60 FPS in every preset at every location, so no further merging would change a measured number.
+    Quality presets: Low / Medium / High each verified at all 7 locations (13.1 on battery, 11G.10 on AC).
+  - **K80 investigated:** a source-map attribution of the 783 kB main chunk showed ~55–60 % three.js (its WebGL
+    renderer plus shader strings) and ~370 kB of game code; the only lazy-load candidates are audio (29 kB) and
+    Challenge Mode (~25 kB), 5–8 % of the first download, while menu-ready time is dominated by shader compilation,
+    not download → **no lazy loading** (no measurable gain, added risk).
+  - **Change:** `vite.config.js` puts three's core build in its own chunk (`codeSplitting` group limited to
+    `three/build`, so stats.js / lil-gui stay in the lazy Debug chunk — a first attempt that grouped all of `three/`
+    pulled them into the eager chunk and was rejected). First-load JS unchanged (290.3 → 289.4 kB gzip; 2 files);
+    after an update that changes only game code, the re-download drops from 226.8 to 142.8 kB gzip (−37 %).
+  - **Verified:** build ✓ (Vite's > 500 kB advisory now refers only to the three.js vendor chunk, 587 kB / 147 kB
+    gzip, which cannot be split further); `t11freg` 12/12 on the split build; production load without `?debug`:
+    only `index` + `three` fetched, no Debug chunk, `window.FOUYE` undefined, menu ready ≈ 0.4 s (3 loads).
 
 ## Known issues and limitations
 
@@ -869,7 +885,7 @@ not merged. Audio work continues on `phase-12/audio`.
 | K85 | At 125 % / 150 % text the Settings card scrolls (it fits 1280×720 only at 100 %; with four columns since Phase 12) | Low | Every control stays reachable by keyboard (t12audio G7); pre-existing behaviour at larger text |
 | K86 | Glossary and activity log could not be scrolled with the keyboard (only Back was reachable) | Medium (accessibility) | **Fixed 13.5** (`scrollRegion`, `t13panels` 15/15) |
 | K81 | Elements hidden with the `hidden` attribute stayed visible when their class sets `display`: Free Roam pause menu listed Restart/Exit mission; failed results listed Next mission; the Level 3 console showed the "Least privilege" solution preset; the IAM "effective permissions" grid showed while its toggle said "Show" (pre-existing since Phase 9) | Medium | **Fixed** (Phase 10): global `[hidden] { display: none !important }` in `base.css`; an in-browser audit of 11 screens showed it changes only these intended-hidden elements; asserted by `t10challenge` |
-| K80 | `npm run build` prints Vite's advisory that the main chunk is > 500 kB (709 kB, 203 kB gzip); not an error | Low | Load is 0.66 s (11G.7); splitting the bundle is a Phase 13 optimisation if load time ever matters |
+| K80 | `npm run build` prints Vite's advisory that a chunk is > 500 kB | Low | **Investigated 13.2:** the chunk is now the three.js vendor build only (587 kB, 147 kB gzip), split from the game code for caching; lazy loading game modules would save ≤ 8 % of the first download with no measurable load-time gain → advisory accepted |
 
 ---
 
