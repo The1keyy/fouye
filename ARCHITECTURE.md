@@ -538,6 +538,8 @@ evaluate(principal, action, resource, policies)
 - One `#ui-root` overlay above the canvas. Panels extend `ui/panels/Panel.js`: a `role="dialog"`
   card (header, body, footer) built with `textContent` (never `innerHTML` for data), exposing
   `show()`/`hide()`/`dispose()`, `addButton()`, and ↑/↓/Home/End focus navigation between its items.
+  Long lists inside a panel go through `scrollRegion(node, label)` (13.5): a focusable, labelled region that the
+  focus navigation reaches and that ↑/↓/PgUp/PgDn/Home/End scroll while it has focus (glossary, activity log).
 - `UIManager` keeps a panel stack. Opening a panel disables gameplay input (`input.setEnabled(false)`,
   which also exits pointer lock); `Esc` calls the top panel's `onEscape` or closes it. When the stack
   empties, input is re-enabled; pointer lock returns on the next canvas click (browsers require a

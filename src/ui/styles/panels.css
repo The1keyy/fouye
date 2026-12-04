@@ -285,6 +285,10 @@
 [data-zone='gateway'], [data-zone='harborwalk'] { --zone: #ffc24a; }
 
 /* ---- Info terminal panel (E) ---- */
+/* Credits (13.5): two columns so all eight sections and Back fit a 1280×720 window; one column on narrow screens. */
+.panel--credits { width: min(96vw, 64rem); }
+.panel--credits .panel__body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fy-space-3, 0.9rem) var(--fy-space-5, 1.5rem); align-items: start; }
+@media (max-width: 760px) { .panel--credits .panel__body { grid-template-columns: 1fr; } }
 .panel--terminal { width: min(92vw, 34rem); border-top: 3px solid var(--zone, var(--accent)); }
 .panel--terminal .panel__subtitle { font: 600 var(--fy-text-caption) var(--fy-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--zone, var(--accent)); }
 .terminal-status { margin: 0 0 0.2rem; font: 600 var(--fy-text-sm) var(--fy-font-mono); color: var(--text-dim); }

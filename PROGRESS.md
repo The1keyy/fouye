@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 12 — Audio: **complete**. **11G.10 passed on mains power (2026-12-04)**, so 11G, Phase 10 and Phase 12 are merged into `main` (fast-forward). Phase 13 continues on `phase-13/release` |
-| **Next task** | Phase 13 (see `phase-13/release`) |
-| **Next action** | Continue Phase 13 on `phase-13/release` |
-| **Branch** | `main` = `phase-12/audio` + the 11G.10 gate commit (11G → Phase 10 → Phase 12, all fast-forward), pushed. Repository **public** since 2026-12-04 at the user's request (history scanned first: no secrets) |
+| **Current phase** | **Phase 13 — Final optimization, testing, deployment, submission** (in progress on `phase-13/release`). Phases 10, 11G and 12 complete and merged into `main` (11G.10 passed on mains power 2026-12-04) |
+| **Next task** | 13.6 bug bash (13.1 and 13.5 done) |
+| **Next action** | Rebuild; re-run `t13panels` (glossary keyboard-scroll fix); README network-view shot from the compute aisle; then 13.2 (bundle analysis), 13.6, 13.7 (`tests/browser/t13browsers.mjs` in Chrome, Edge, Firefox, Safari + WebGL-off check) |
+| **Branch** | `phase-13/release` (from `main` = `ca5c338`). `main` = 11G → Phase 10 → Phase 12 + the 11G.10 gate commit, fast-forward, pushed. Repository **public** since 2026-12-04 at the user's request (history scanned first: no secrets) |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
 | **Last updated** | 2026-12-04 |
 
@@ -730,6 +730,56 @@ not merged. Audio work continues on `phase-12/audio`.
 - **Committed and pushed:** `f3d64d8 feat(audio): Phase 12 synthesized audio system, …` (at the user's request, before
   the last two suites finished; they then passed) + docs follow-up.
 
+### Phase 13 — Final optimization, testing, deployment, submission (in progress, branch `phase-13/release`)
+- ✅ **13.1 Profiling pass** (2026-12-04, production build `npm run build` + `vite preview` on :5198; Apple M2 8 GB,
+  macOS 26.6.2, Chrome 158.0.8127.108 headless, 1280×720 at device pixel ratio 2, **battery power, Low Power Mode
+  off** — not the AC conditions of the 11G baseline, so this is a release check, not a replacement baseline).
+  - **Presets × locations** (`FOUYE_SHOTS=1 FOUYE_POWER=battery node tests/browser/t11gperf.mjs … p13-release`,
+    7/7 checks, 0 console warnings; new folder `docs/screenshots/phase-11g/perf/p13-release/`, `baseline.json`
+    untouched): **60 FPS, frame p99 16.8 ms at all 7 locations in Low, Medium and High**; loop CPU p95 1.4–2.9 ms;
+    draw calls 92–136 (budget 150); triangles 80.6–91.4 k; 82–87 geometries, 7–20 textures, 44–47 programs;
+    heap 21–30 MB; ~890 DOM nodes. Against the 11G baseline: Δ FPS 0 and Δ p99 0 everywhere; CPU p95 0.1–2.2 ms
+    lower; compute aisle −16 draw calls / −6.9 k triangles in all presets (other locations within ±1 call).
+  - **Load:** main menu ready 615 ms after navigation (baseline 664 ms); DOMContentLoaded 112 ms; 300 KB transferred.
+  - **Transitions:** 5 menu ⇄ play cycles: geometries 87→87, textures 20→20, programs 47→47, DOM 923→923,
+    listeners 117→117, heap 20.9→20.5 MB.
+  - **Long play** (new `tests/browser/t13soak.mjs`, 10.2 min, 19 rounds of arrow-key walking, sprint, jump, a firewall
+    wave, a Level 1 start → exit, pause → main menu → play, a navigation arrival and every 3rd round the campus map;
+    snapshot after forced GC each round; `docs/screenshots/phase-13/soak.json`): after the first 3 rounds every count
+    is **constant** — geometries 89, textures 20, programs 48, DOM 1,044, EventBus handlers 107, one AudioContext with
+    the same music oscillators — and the heap after GC stays 20.6–21.5 MB (late − early −0.16 MB).
+    - **Analysis correction:** the first run's own verdict was 3/5, because its "early" average still contained
+      one-time lazy allocations: one geometry in round 2 and 117 DOM nodes when the campus map was first opened in
+      round 3. These never repeat, so they are not leaks. The analysis now excludes a warm-up of one full cycle
+      (3 rounds) and checks max − min after it. The saved run re-scored with
+      `node tests/browser/t13soak.mjs --from docs/screenshots/phase-13/soak.json`: **5/5**. The raw file keeps the
+      first run's `growth` field.
+  - **Audio overhead:** measured in Phase 12 (`docs/screenshots/phase-12/perf-ab.json`, same machine and power
+    state): no FPS or frame-time change, loop CPU p95 +0.2–0.3 ms, Chrome process tree +6 points of one core.
+  - **Not measured:** GPU time per pass (headless Chrome has no reliable GPU timer queries; FPS is display-capped
+    at 60, so headroom above 60 is not visible); other machines; mains power (11G.10 still waits for it).
+- ✅ **13.5 Glossary and Credits** (existing panels finalised, no new feature):
+  - **Glossary** (`src/content/terminals.js`, pause menu → Glossary, terms unlock per info terminal): 35 terms. Added
+    Internet gateway, Network traffic, Web server, Redundancy, High availability, Database, Public subnet, Explicit
+    deny, Blast radius; Private subnet redefined for beginners; "Default deny" → "Implicit deny (default deny)", the
+    term the IAM console and GAME_DESIGN use. New unit tests: every required concept has a term, and the credits'
+    library claims match `package.json`.
+  - **Credits** (`src/content/credits.js`, new): what FOUYE is, the libraries actually used (three r187 + the four
+    add-ons imported, Vite, Web Audio), their licences (MIT; stats.js / lil-gui debug-only), original procedural
+    graphics and synthesized audio (no third-party assets, so no CC0 attributions are needed), the campus disclaimer,
+    vendor-neutral teaching content, and AI-assisted development (Claude Code by Anthropic).
+  - **Bug found and fixed:** the longer credits overflowed a 1280×720 window (Back button at y = 1,114 inside a
+    scrolling card). New `panel--credits` variant: two columns (one below 760 px) → everything visible, Back at 665 px.
+  - **Bug found and fixed (K86, accessibility):** a keyboard-only player could not scroll the glossary (or the activity
+    log): ↑ ↓ moved focus between buttons and Tab reached only Back, so most of the 35 terms were mouse-only. New
+    `scrollRegion()` in `Panel.js`: the list is a focusable, labelled region (`role="region"`, focus ring); while it
+    has focus ↑ ↓ PgUp PgDn Home End Space scroll it natively, Tab moves on. The glossary opens with the list focused.
+  - **Verified** with new `tests/browser/t13panels.mjs` on the release build: **15/15**, 0 console warnings (keyboard
+    open/close, sections, AI disclosure, fit at 1280×720, empty-glossary hint, 35 terms alphabetical after reading
+    every terminal, list focused on open and scrolled 538 px by ↓ ×4 + PgDn, Tab → Back, focus stays in the panel, no
+    movement while open). Screenshots:
+    `docs/screenshots/phase-13/credits.jpg`, `glossary.jpg`.
+
 ## Known issues and limitations
 
 | ID | Issue | Severity | Status / planned fix |
@@ -817,6 +867,7 @@ not merged. Audio work continues on `phase-12/audio`.
 | K83 | Headless Chrome reports an AudioContext as `running` ~1 s before its clock starts (`currentTime` 0), so gains read 0 right after the first gesture | Info (test environment) | `t12audio` A4 waits for the clock; not a game bug |
 | K84 | M works only during play (Free Roam, missions): in menus and panels gameplay keys are disabled by design (CLAUDE.md panel rule) | Low (by design) | Settings → Audio → "Mute all sound" works everywhere; documented in the panel note and `docs/AUDIO.md` |
 | K85 | At 125 % / 150 % text the Settings card scrolls (it fits 1280×720 only at 100 %; with four columns since Phase 12) | Low | Every control stays reachable by keyboard (t12audio G7); pre-existing behaviour at larger text |
+| K86 | Glossary and activity log could not be scrolled with the keyboard (only Back was reachable) | Medium (accessibility) | **Fixed 13.5** (`scrollRegion`, `t13panels` 15/15) |
 | K81 | Elements hidden with the `hidden` attribute stayed visible when their class sets `display`: Free Roam pause menu listed Restart/Exit mission; failed results listed Next mission; the Level 3 console showed the "Least privilege" solution preset; the IAM "effective permissions" grid showed while its toggle said "Show" (pre-existing since Phase 9) | Medium | **Fixed** (Phase 10): global `[hidden] { display: none !important }` in `base.css`; an in-browser audit of 11 screens showed it changes only these intended-hidden elements; asserted by `t10challenge` |
 | K80 | `npm run build` prints Vite's advisory that the main chunk is > 500 kB (709 kB, 203 kB gzip); not an error | Low | Load is 0.66 s (11G.7); splitting the bundle is a Phase 13 optimisation if load time ever matters |
 

@@ -64,7 +64,7 @@
 .fy-icon-btn:hover:not(:disabled) { border-color: rgba(62, 230, 255, 0.6); background: rgba(62, 230, 255, 0.1); }
 .fy-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-.fy-btn:focus-visible, .fy-icon-btn:focus-visible, .fy-chip__remove:focus-visible {
+.fy-btn:focus-visible, .fy-icon-btn:focus-visible, .fy-chip__remove:focus-visible, [data-scroll]:focus-visible {
   outline: 2px solid var(--fy-accent);
   outline-offset: 2px;
 }

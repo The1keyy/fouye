@@ -126,6 +126,8 @@ export class Panel {
   /** @private */
   _onKeyDown (e) {
     if (e.code === 'Tab') return this._trapTab(e)
+    // In a focused scroll region (see scrollRegion) the arrow / page keys scroll it natively; Tab moves on.
+    if (document.activeElement?.dataset?.scroll !== undefined && SCROLL_KEYS.includes(e.code)) return
     const items = this.navItems()
     if (items.length === 0) return
     const i = items.indexOf(document.activeElement)
@@ -160,6 +162,23 @@ export class Panel {
 }
 
 const TABBABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Space']
+
+/**
+ * Makes a long list keyboard-scrollable (13.6): focusable (Tab and the panel's arrow navigation reach it), labelled
+ * for screen readers, and while focused ↑ ↓ PgUp PgDn Home End scroll it.
+ * @param {HTMLElement} node an element with overflow: auto
+ * @param {string} label accessible name, e.g. 'Glossary terms'
+ * @returns {HTMLElement} the same node
+ */
+export function scrollRegion (node, label) {
+  node.tabIndex = 0
+  node.dataset.nav = ''
+  node.dataset.scroll = ''
+  node.setAttribute('role', 'region')
+  node.setAttribute('aria-label', label)
+  return node
+}
 
 /** Small DOM helper: element with class and optional text. */
 export function el (tag, className = '', text = null) {

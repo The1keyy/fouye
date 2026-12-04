@@ -18,7 +18,10 @@ export const TERMINALS = {
     summary: 'How this campus maps to a real cloud application.',
     body: 'This campus is a cloud application you can walk through. Requests from users enter at the Internet Gateway and are spread across the servers of the Compute Zone. The Security Zone shows how a firewall filters traffic, and the Identity Zone how permissions decide who may do what. Every terminal explains one of these ideas.',
     seeIt: 'Follow the glowing floor paths: each color leads to a different zone.',
-    terms: []
+    terms: [
+      { term: 'Internet gateway', definition: 'The connection point between a cloud network and the internet: traffic to and from the outside passes through it.' },
+      { term: 'Network traffic', definition: 'The data moving between computers over a network, sent in small units called packets.' }
+    ]
   },
   'hub-cloud': {
     title: 'What is "the cloud"?',
@@ -63,6 +66,9 @@ export const TERMINALS = {
     body: 'Web servers run the application code that answers each request. Cloud applications usually run many identical servers: scaling out adds more of them when traffic grows and removes them when it drops. Because any server can answer any request, losing one does not take the application down.',
     seeIt: 'The four rows of server racks; their lights show the servers at work.',
     terms: [
+      { term: 'Web server', definition: 'A server that runs the application code and answers requests from users\' browsers.' },
+      { term: 'Redundancy', definition: 'Keeping extra copies of servers or data, so another can take over when one fails.' },
+      { term: 'High availability', definition: 'Designing a system to keep working when one of its parts fails, usually through redundancy.' },
       { term: 'Horizontal scaling', definition: 'Adding more machines of the same kind to share the load ("scaling out").' },
       { term: 'Vertical scaling', definition: 'Making one machine bigger, with more CPU or memory ("scaling up").' }
     ]
@@ -73,7 +79,9 @@ export const TERMINALS = {
     body: 'Databases store the application\'s important data, such as accounts and orders. They sit in a private subnet: a part of the network with no direct route from the internet, so only the application\'s own servers can reach them. A replica keeps an up-to-date copy of the data, ready to take over if the primary database fails.',
     seeIt: 'The two silos behind the fence: the primary database and its replica.',
     terms: [
-      { term: 'Private subnet', definition: 'A section of a network with no direct route to or from the internet.' },
+      { term: 'Database', definition: 'An organized store of an application\'s data, such as accounts and orders, that programs can search and update.' },
+      { term: 'Private subnet', definition: 'A part of a network that the internet cannot reach directly; only systems inside the network can connect to it.' },
+      { term: 'Public subnet', definition: 'A part of a network with a route to the internet, for things that must be reachable, such as a load balancer.' },
       { term: 'Replica', definition: 'A copy of a database kept in sync with the primary, used for failover or extra reads.' }
     ]
   },
@@ -104,7 +112,7 @@ export const TERMINALS = {
     seeIt: 'At the gate, allowed packets pass and blocked ones shatter: each was decided by the first rule that matched.',
     terms: [
       { term: 'Port', definition: 'A number that identifies which service on a machine a connection is for (443 = HTTPS).' },
-      { term: 'Default deny', definition: 'Blocking everything that is not explicitly allowed.' }
+      { term: 'Implicit deny (default deny)', definition: 'Blocking everything that no rule or policy explicitly allows.' }
     ]
   },
   'security-threats': {
@@ -136,7 +144,8 @@ export const TERMINALS = {
     seeIt: 'The three vault doors: each one opens only for requests that the policies allow.',
     terms: [
       { term: 'IAM', definition: 'Identity and access management: the system that decides who may do what to which resource.' },
-      { term: 'Policy', definition: 'A document listing actions that are allowed or denied on resources.' }
+      { term: 'Policy', definition: 'A document listing actions that are allowed or denied on resources.' },
+      { term: 'Explicit deny', definition: 'A policy statement that forbids an action; it always overrides any allow.' }
     ]
   },
   'identity-users': {
@@ -154,7 +163,8 @@ export const TERMINALS = {
     body: 'The principle of least privilege means giving each user or service only the permissions it needs for its job. If an account is ever stolen, the damage is limited to what that account was allowed to do. Permissions that are no longer used should be reviewed and removed.',
     seeIt: 'Three doors, three levels of access: not everyone needs a key to all of them.',
     terms: [
-      { term: 'Least privilege', definition: 'Granting only the minimum permissions needed for a task.' }
+      { term: 'Least privilege', definition: 'Granting only the minimum permissions needed for a task.' },
+      { term: 'Blast radius', definition: 'How much damage one failure or one stolen account can cause; least privilege keeps it small.' }
     ]
   },
   'identity-mfa': {

@@ -23,7 +23,8 @@ export function evidence (file) {
 const KEYS = {
   ArrowUp: [38, 'ArrowUp'], ArrowDown: [40, 'ArrowDown'], ArrowLeft: [37, 'ArrowLeft'], ArrowRight: [39, 'ArrowRight'],
   Space: [32, ' '], Enter: [13, 'Enter'], Escape: [27, 'Escape'], Backspace: [8, 'Backspace'], Tab: [9, 'Tab'],
-  ShiftLeft: [16, 'Shift'], Equal: [187, '='], Minus: [189, '-']
+  ShiftLeft: [16, 'Shift'], Equal: [187, '='], Minus: [189, '-'],
+  PageUp: [33, 'PageUp'], PageDown: [34, 'PageDown'], End: [35, 'End'], Home: [36, 'Home']
 }
 function keyInfo (code) {
   if (KEYS[code]) return { keyCode: KEYS[code][0], key: KEYS[code][1] }
