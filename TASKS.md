@@ -24,9 +24,9 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11D | Camera zoom, tilt, presets, overview, movement, comfort (keys Z/X/T/G/V approved) | done |
 | 11E | UMass Boston campus identity: Beacon monument with the floating cloud, plaza, architecture, waterfront | done |
 | 11F | Interactive map (minimap + N), tutorial, learning help, accessibility | done (committed `64aa71f`) |
-| 11G | Usability testing, optimization and final polish | in progress |
-| 10 | Challenge Mode, 3 levels | ⏸ deferred |
-| 12 | Audio (formerly numbered 11) | done (`phase-12/audio`, not merged: waits for 11G.10) |
+| 11G | Usability testing, optimization and final polish | done (11G.10 gate passed on AC 2026-12-04; merged into main) |
+| 10 | Challenge Mode, 3 levels | done (merged into main 2026-12-04) |
+| 12 | Audio (formerly numbered 11) | done (merged into main 2026-12-04) |
 | 13 | Final optimization, testing, deployment, submission (absorbs the former Phase 12 polish list) | planned |
 
 "Phase 11" now means only the UI/UX redesign milestones 11A–11G; audio is Phase 12.
@@ -489,7 +489,7 @@ no participants or results are invented.
   assists, confidence, SEQ/SUS), worksheet + observation guide; results only if sessions really happen
   - **AC (when run by the user):** ≥ 80 % success on core tasks; SUS ≥ 70; no open severity-4 issue
   - [ ] **Sessions with 3–5 first-time players** (run by the user with `docs/USABILITY_TEST_PROTOCOL.md`; not done — no results exist yet)
-- [ ] **11G.10 Documentation + quality gate:** TASKS, PROGRESS, ARCHITECTURE, GAME_DESIGN, UI_UX_AUDIT, README;
+- [x] **11G.10 Documentation + quality gate:** TASKS, PROGRESS, ARCHITECTURE, GAME_DESIGN, UI_UX_AUDIT, README;
   final UI/UX evaluation report (problems, fixes, HCI, before/after screenshots, performance, accessibility,
   tests, human-testing status, known issues, CG techniques); screenshots in `docs/screenshots/phase-11g/`
   - **AC (11G):** 0 console warnings; ≤ 150 draw calls everywhere; 60 FPS on mains power (re-check); no open
@@ -498,7 +498,9 @@ no participants or results are invented.
     final report `docs/UI_UX_EVALUATION_REPORT.md`, final evidence + contact sheets
   - [x] Quality gate on the final build: unit, build, every browser check, 0 console warnings, ≤ 150 calls, no
     open sev ≥ 3 (G18 found and fixed during the gate)
-  - [ ] 60 FPS re-check on mains power after G18 (`t11gperf` 7/7); the gate ran on battery
+  - [x] 60 FPS re-check on mains power after G18 (`t11gperf` 7/7); the gate ran on battery
+    (done 2026-12-04 on AC, Low Power Mode off, frozen build `ad86bda`: 7/7, 60 FPS in all 21 preset × location runs;
+    `docs/screenshots/phase-11g/perf/after-g18/`)
 
 ---
 
