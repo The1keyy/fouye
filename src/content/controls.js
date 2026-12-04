@@ -48,7 +48,7 @@ export const CONTROL_GROUPS = [
     id: 'interface',
     title: 'Interface',
     controls: [
-      { actions: ['objectives'], label: 'Show mission objectives (hold)', type: 'hold', available: false },
+      { actions: ['objectives'], label: 'Mission objectives and hints (hold, in a challenge)', type: 'hold', available: true },
       { actions: ['pause'], label: 'Pause / resume / close panel', type: 'press', available: true },
       { actions: ['campusMap'], label: 'Full campus map (zoom, pan, choose where to go)', type: 'press', available: true },
       { actions: ['confirm'], label: 'Tutorial: next (information steps)', type: 'press', available: true },

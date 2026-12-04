@@ -42,6 +42,8 @@ export class TrafficController {
     this.sim.prewarm(config.prewarmSeconds) // the campus is already busy on the first frame
     this._pendantTimer = 0
     this.probesSent = 0
+    /** Challenge Mode hook (Phase 10): `() => true` when a level uses F itself (start a wave, run a work shift). */
+    this.executeHandler = null
   }
 
   /** F: one visible test request. */
@@ -57,7 +59,7 @@ export class TrafficController {
 
   /** @param {number} dt @param {number} elapsed */
   update (dt, elapsed) {
-    if (this.input.wasActionPressed('execute')) this.sendProbe()
+    if (this.input.wasActionPressed('execute') && !this.executeHandler?.()) this.sendProbe()
     this.sim.update(dt)
     const playing = this.isPlaying()
     this.renderer.update(this.sim.active, elapsed, playing ? this.player.position : null)

@@ -178,6 +178,7 @@ export class IamTab {
     // Presets get their own row, the same "Start from:" pattern as the Firewall tab (consistency, H4).
     const presets = el('div', 'fw-tools')
     presets.append(el('span', 'fw-tools__label', 'Start from:'), least, reset)
+    this.presetRow = presets
     this.testRow.after(presets)
   }
 
@@ -186,6 +187,11 @@ export class IamTab {
    * that door, if any.
    * @param {string} doorId
    */
+  /** Challenge Mode: hide the Start from presets (they are the answer, or the sandbox's start). */
+  setPresetsHidden (hidden) {
+    if (this.presetRow) this.presetRow.hidden = hidden
+  }
+
   setTestDoor (doorId) {
     this.testDoor.value = doorId
     const needs = PRINCIPALS.find((p) => p.jobs.some(([, d]) => d === doorId))

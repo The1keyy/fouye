@@ -36,6 +36,12 @@ export const WEB_GROUP = 'webServers'
 export const WEB_SERVERS = WEB
 export const STATUSES = ['online', 'offline', 'failed']
 
+/**
+ * The sandbox's demand curve (requests/s): mean + a slow and a fast wave, 780–1520 req/s. A Challenge level
+ * may set its own traffic profile (`demandCurve`, same shape); the Free Roam curve is restored afterwards.
+ */
+export const DEMAND_CURVE = Object.freeze({ mean: 1150, slow: 260, fast: 110 })
+
 const PACKETS_PER_REQUEST = 4
 const CONNECTIONS_PER_RPS = 0.12
 
@@ -47,6 +53,8 @@ export class CloudInfrastructure {
   constructor ({ onChange = null } = {}) {
     this.onChange = onChange
     this.time = 0
+    /** @type {{ mean: number, slow: number, fast: number }} */
+    this.demandCurve = DEMAND_CURVE
     /** @type {Record<string, { status: string, arriving: number, throughput: number, dropped: number, load: number, connections: number, packetsHandled: number }>} */
     this.state = {}
     for (const id of Object.keys(COMPONENTS)) {
@@ -108,7 +116,8 @@ export class CloudInfrastructure {
   }
 
   demand (t = this.time) {
-    return 1150 + 260 * Math.sin(t * 0.21) + 110 * Math.sin(t * 0.83 + 1.3)
+    const c = this.demandCurve
+    return c.mean + c.slow * Math.sin(t * 0.21) + c.fast * Math.sin(t * 0.83 + 1.3)
   }
 
   update (dt) {

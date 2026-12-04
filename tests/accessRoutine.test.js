@@ -58,3 +58,22 @@ test('walking speed is constant and the avatar faces where it goes', () => {
   assert.ok(a.moving)
   assert.ok(Math.cos(a.heading) < 0, 'heading toward −Z (the vault)')
 })
+
+test('a tour (Phase 10) tries every door in order, door to door, then goes home; resetAvatars clears it', () => {
+  const { r, attempts, run, pos } = setup()
+  r.ambient = false
+  assert.equal(r.tour('intern', [['storage:Read', 'vault0'], ['db:Read', 'vault1'], ['logs:Read', 'vault2']]), true)
+  assert.equal(r.tour('intern', [['x', 'nowhere']]), false, 'unknown doors are refused')
+  assert.equal(r.busy, true)
+  run(60)
+  const tour = attempts.filter((a) => a.id === 'intern')
+  assert.deepEqual(tour.map((a) => a.door), ['vault0', 'vault1', 'vault2'], 'every door, in order')
+  assert.ok(tour.every((a) => a.at.z === tour[0].at.z), 'each attempt happens at the door line (no trip home in between)')
+  assert.equal(r.busy, false)
+  assert.deepEqual(pos('intern'), HOMES.intern, 'home after the tour')
+  r.tour('dev', [['db:Read', 'vault1']])
+  run(1)
+  r.resetAvatars()
+  assert.equal(r.busy, false)
+  assert.deepEqual(pos('dev'), HOMES.dev)
+})

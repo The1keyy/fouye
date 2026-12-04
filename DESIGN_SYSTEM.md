@@ -118,6 +118,10 @@ guide, minimap, action bar, notifications, help strip. Everything else appears o
 | **WorldLabel** | HTML label pinned in 3D; min 13 px after scaling; overlap avoidance (stack/hide farther) [R3, K63] |
 | **ZoneBanner** | 31 px title + 14 px purpose line, top center, 2 s on zone entry [N5] |
 | **Waypoint** | world beacon (light pillar) + screen-edge arrow when off-screen + distance in meters [N4] |
+| **Mission card** (Phase 10) | Shares the tutorial card's frame: top left, gateway-gold left border. Header "Level n · Title" + "i of m" and a progress bar; one objective line with its KeyCap; one progress line. Holding Tab expands it: full list (current ▸, done dimmed), "Hint:", and "More help" after 45 s or a failed test. Objective changes are announced in a visually hidden live region |
+| **Stars** (Phase 10) | ★ / ☆ shapes (never colour alone), gold when earned, `role="img"` + aria-label "n of 3 stars" |
+| **Level card** (Phase 10) | Title on its own line (full width, wraps with large text); below it theme + stars or Locked badge + status words; Play / Play again on the right (disabled while locked) |
+| **Briefing / Results** (Phase 10) | Briefing variant (40 rem, zone-coloured top border; danger-red border when failed); the body scrolls while header and actions stay on screen at 720 px. Results: Completed / Not completed badge, 1–2 sentence reasons, each star criterion as an Earned / Missed badge, objectives as Done / Not done, concepts; Retry / Next mission / Free Roam (Esc) / Main menu |
 
 ## 5. In-world wayfinding (Lynch: paths, edges, districts, nodes, landmarks)
 

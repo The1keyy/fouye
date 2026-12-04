@@ -82,3 +82,17 @@ All of these are measurements by automated checks or expert review. None are hum
 - Automated checks verify layout and behaviour, not understanding, confidence or enjoyment.
 - The next step is the protocol in [USABILITY_TEST_PROTOCOL.md](USABILITY_TEST_PROTOCOL.md) with 3–5
   first-time players.
+
+## 5. Challenge Mode (Phase 10, 2026-12-04)
+
+- Reviewed the same way as 11G: one evaluator plus automated end-to-end runs (`t10challenge`) and layout audits.
+  The findings are C1–C4 in `UI_UX_AUDIT.md` §13, all fixed.
+- **Not yet tested with players:**
+  - whether the objectives and hints are enough without help
+  - whether the 80 % / 90 % service thresholds feel fair
+  - whether the Level 2 failure explanations ("Too strict" / "Too open" + the first wrong decision) lead to a
+    fix
+  - whether Level 3's work shift and stolen-badge drill make least privilege clear
+
+  The protocol in [USABILITY_TEST_PROTOCOL.md](USABILITY_TEST_PROTOCOL.md) should add one mission per participant
+  (Level 1 for everyone; Level 2 or 3 if time allows). No participant results exist yet.

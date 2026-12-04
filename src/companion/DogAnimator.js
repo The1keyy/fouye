@@ -31,6 +31,17 @@ export class DogAnimator {
     this.time = 0
     this.wagPhase = 0
     this.headYaw = 0
+    this.party = 0 // s left of the celebration
+    this.partySpin = true
+  }
+
+  /**
+   * Level complete (Phase 10, 10.7): one spin on the spot with two hops and a burst of tail wagging.
+   * @param {boolean} [spin] false = hop and wag only (reduced motion)
+   */
+  celebrate (spin = true) {
+    this.party = this.config.anim.celebrateTime
+    this.partySpin = spin
   }
 
   /**
@@ -95,5 +106,18 @@ export class DogAnimator {
     const pant = Math.sin(this.time * lerp(6, 16, m)) * 0.5 + 0.5
     b.tongue.scale.set(1, 1, 0.85 + 0.35 * pant * (0.6 + 0.4 * clamp(motion.speed / 4, 0, 1)))
     b.tongue.position.y = -0.045 - 0.008 * pant
+
+    // CG CONCEPT: Hierarchical transforms. Every bone hangs from `body`, so one rotation of that parent spins
+    // the whole dog (legs, head, tail follow through the scene graph's matrix chain); smoothstep eases the turn
+    // in and out, and |sin| gives two hops in the same 1.4 s.
+    if (this.party > 0) {
+      this.party = Math.max(0, this.party - dt)
+      const k = 1 - this.party / a.celebrateTime
+      b.body.rotation.y = this.partySpin && this.party > 0 ? smoothstep(k) * Math.PI * 2 : 0
+      b.body.position.y += Math.abs(Math.sin(k * Math.PI * 2)) * a.celebrateHop
+      this.wagPhase += dt * a.wagSpeedMove
+      b.tail.rotation.y = Math.sin(this.wagPhase * 1.6) * a.wagAmountIdle * 1.6
+      b.neck.rotation.x -= 0.3 * Math.sin(k * Math.PI) // head up
+    }
   }
 }

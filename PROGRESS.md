@@ -4,12 +4,12 @@
 
 | | |
 |---|---|
-| **Current phase** | Phase 11G — Usability testing, optimization and final polish (approved 2026-12-03; in progress) |
-| **Next task** | see the Phase 11G log below (updated after every subtask) |
-| **Next action** | On mains power (Low Power Mode off): `npm run build && npx vite preview --port 5198 --strictPort`, then `FOUYE_SHOTS=1 node tests/browser/t11gperf.mjs http://localhost:5198/` → expect 7/7 (High ≥ 55 FPS everywhere); record it in the 11G.10 entry, the report §4/§6 and tick 11G.10. Then stop: Phase 11G report to the user, wait for commit approval and for approval before Phase 10 (Challenge Mode) |
-| **Branch** | `phase-11g/polish` (11F committed `64aa71f`, on `main`, pushed) |
+| **Current phase** | Phase 10 — Challenge Mode: **complete, committed and pushed** on `phase-10/challenge-mode` (approved 2026-12-04). Phase 11G committed; 11G.10 still open (mains-power FPS re-check) |
+| **Next task** | Wait for the user. Do not start Phase 12 (Audio) without approval |
+| **Next action** | **11G.10:** when `pmset -g ps` shows AC Power and Low Power Mode is 0, serve the frozen worktree build (`/private/tmp/claude-502/s/709532366805/scratchpad/fouye-11g`, `npx vite preview --port 5198 --strictPort`) and run `FOUYE_SHOTS=1 FOUYE_POWER=AC node tests/browser/t11gperf.mjs http://localhost:5198/ after-g18` with no other browser test running → if 7/7, tick 11G.10, commit on `phase-11g/polish`, merge into main and push (with approval), then merge main into `phase-10/challenge-mode` |
+| **Branch** | `phase-10/challenge-mode` (from `phase-11g/polish` at `ad86bda`). `phase-11g/polish`: `fb79915` pushed, `ad86bda` local only; **not merged into `main`** (main = `811e41e`) |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-04 |
 
 ### Phase overview
 | Phase | Name | Status |
@@ -24,14 +24,14 @@
 | 7 | Network traffic and Free Roam (M2 / MVP) | ✅ Done (approved 2026-12-02, committed) |
 | 8 | Firewall simulation | ✅ Done (committed; approval implied by the Phase 9 go-ahead) |
 | 9 | IAM simulation | ✅ Done (committed) |
-| 10 | Challenge mode, 3 levels (M3) | ⏸ Deferred — after 11G (not started) |
+| 10 | Challenge mode, 3 levels (M3) | ✅ Done (approved 2026-12-04, committed and pushed on `phase-10/challenge-mode`; not merged into main) |
 | 11A | UI/UX audit and design system | ✅ Done (approved 2026-12-02) |
 | 11B | Professional interface redesign | ✅ Done (approved 2026-12-02, committed `4568edd`, pushed) |
 | 11C | Navigation, signage and wayfinding | ✅ Done (approved 2026-12-03, committed `3f70ec1`, pushed) |
 | 11D | Camera, movement and player comfort | ✅ Done (committed `1403dd4`, pushed) |
 | 11E | UMass Boston campus identity | ✅ Done (approved 2026-12-03, committed, pushed) |
 | 11F | Interactive map, onboarding, accessibility | ✅ Done (approved 2026-12-03, committed `64aa71f`, pushed) |
-| 11G | Usability testing, optimization and final polish | 🔄 In progress |
+| 11G | Usability testing, optimization and final polish | ⏳ Committed (`fb79915`, `ad86bda`); 11G.10 waits for the mains-power FPS re-check; not merged into main |
 | 12 | Audio (formerly numbered 11) | ⏸ Deferred — after Phase 10 (not started) |
 | 13 | Final optimization, testing, deployment, submission (M4; absorbs the old polish list) | ⏳ Last |
 
@@ -534,9 +534,126 @@ warnings/errors.
   Locations: hub, Beacon close-up, compute aisle, security gate during a test wave, identity vaults, Harborwalk + pier, overview (V). JS heap 20–26 MB; ~880–890 DOM nodes; ~240 DOM mutations/s (world labels + minimap, throttled). **Load:** main menu ready **664 ms** after navigation (DOMContentLoaded 99 ms; 277 KB transferred gzip; bundle 708.8 kB + three 236 kB minified). **5 menu ⇄ play cycles** (after one warm-up that mounts the pause menu once): geometries 87→87, textures 20→20, programs 47→47, DOM 911→911, window/document/EventBus listeners 66→66, heap 19.9→19.6 MB after GC — **no growth**. All within budget (ARCHITECTURE §6): ≤ 150 calls (max 136), ≤ 300k triangles (max 91k), load < 3 s. **Battery note (K77):** with macOS Low Power Mode the High preset at 2× density dropped to 47–60 FPS (GPU fill rate; capping the pixel ratio at 1.5 restored 60) — on AC it holds 60, so **no preset change**; Medium is the advice for battery play. Limits: the display caps at 60 FPS (K6), so GPU headroom above 60 is not visible; CPU work ≤ 3.7 ms p95 leaves ≥ 75 % of the frame free. Harness: every DevTools call now times out after 60 s (a hung run is reported instead of stalling, K71) and t11gperf prints progress. **Next:** 11G.8.
 - ✅ **11G.9 Human usability test protocol** (taken while 11G.7 waits for AC power; documentation only) — new `docs/USABILITY_TEST_PROTOCOL.md`: goals, pass criteria (≥ 80 % core-task success, SUS ≥ 70, no open severity 4), participants (3–5 first-time players, mixed WASD habits, adults, ethics approval if the course requires it), consent script and data handling (P1–P5, no names, recordings only with consent and never in the repo), setup (production build, mains power, `localStorage.clear()` for a fresh tutorial), think-aloud and a 2-minute assist rule, **10 tasks** with exact task cards, success conditions and limits (T1 tutorial · T2 go to Web Servers · T3 explain the load balancer · T4 test request · T5 switch a server off · T6 return to start · T7 fix the firewall · T8 least privilege · T9 bigger text · T10 glossary + quit), observation codes (WASD, H, E, Q, A, M, L, C, B…), measures (S/P/F, time, errors, WASD attempts, assists, SEQ, SUS with scoring, 5 comprehension questions, confidence), a printable worksheet, an analysis plan (severity 0–4, compare with the expert review) and an **empty** results table. **No sessions have been run; no results are claimed.** The link from `USABILITY_EVALUATION.md` now resolves. **Next:** back to 11G.7 on AC power.
 - ✅ **11G.8 Comprehensive regression** — new `tests/browser/t11gkeys.mjs` (22/22): **every bound key pressed with real key events** in Free Roam and its effect asserted (↑↓←→ camera-relative movement, Shift sprint 6.2 m/s, Space jump + land, Q/R opposite rotation, Z/X zoom, T/G tilt, C reset, V overview in/out, W inspect open/close, E power off/on, D info card, F one probe, A network view, S console, N map, Esc pause/resume; reserved Tab / M / Enter / Backspace harmless, focus stays on the game). **Full suite twice** (flakiness check): unit 347/347 ×2, build ✓ ×2, t11freg 12/12, t11fmap 13/13, t11flearn 9/9, t11fa11y 25/25, t11faccept 33/33, t11gworld 29/29, t11ga11y 45/45, t11gkeys 22/22, t11gjourney 0 layout issues in 29 steps at **1280×720, 1366×768 and 1920×1080** — **identical results in both passes, 0 console warnings, 0 orphaned Chromes, committed evidence untouched**; plus t11gperf 7/7 on the production build (11G.7). Known issues triaged (Known issues table): K27 improved (G16), K66 mitigated (G15), K71 hardened (orphan reaping + 60 s call timeout), **K73 resolved** (60 FPS on AC), **K76 fixed** (`data-panel-open` hides the gameplay key strip while a panel is open), new K77 (High at 2× on battery), **K78 fixed** (evidence written into `docs/` only with `FOUYE_SHOTS=1`; temp folder otherwise), **K79 fixed** (t11faccept wrong-key race). Flaky checks found during 11G and fixed at the cause: K79, the three test-script issues in 11G.6 (unverified view, camera-only facing, D-card toggle state). **Next:** 11G.10.
-- ⏳ **11G.10 Documentation + quality gate** (all done except the 60 FPS re-check on mains power) — Final evidence re-captured with `FOUYE_SHOTS=1`: `after/` (29 steps, 0 layout issues), `world/` (14), `a11y/` (8 + contrast report); new contact sheets `00-contact-sheet-before-after.jpg` (6 pairs) and `00-contact-sheet-world.jpg`; `perf/overview-.jpg` renamed `overview-v.jpg` (script lower-cases the name). **G18 (sev 3) found by the re-capture itself:** `world/14-vaults.jpg` again showed the IAM plate hiding the player. The plate was camera-solid since G15, but the collision ray from the pivot (1.45 m) passed ~0.1 m over its top edge while the plate covered the body → `cameraPlacement.castBoth`: a second, parallel ray from the waist (`thirdPerson.bodyProbeDrop` 0.6 m; skipped during inspect framing), the nearer hit wins (CG: ray casting, ARCHITECTURE §5.3 + concept map). Vault-arrival sweep 7 × 6 positions × 6 yaws: hidden **17/252 → 0/252**; new unit test with the plate geometry; `t11gworld` now checks line of sight from the camera to the player's waist and head (in view on all 14 arrivals; 4–6 of ~764 walking samples blocked briefly). Docs: GAME_DESIGN §10.3 (11G summary), new `docs/UI_UX_EVALUATION_REPORT.md` (problems/fixes, HCI basis, before/after, performance, accessibility, tests, human-testing status, known issues, CG techniques), USABILITY_EVALUATION §3b (final before/after), UI_UX_AUDIT (G18, G13 severity 2, final summary: 30 findings, all 7 sev-3 and 17 sev-2 fixed, none open ≥ 3), `docs/screenshots/README.md` phase-11g section, ARCHITECTURE (§5.3 camera collision, §5.8d, concept map, §6 baseline). **Quality gate** (final build): unit **348/348**, build ✓ (Vite's > 500 kB chunk advisory → K80), t11freg 12/12, t11fmap 13/13, t11flearn 9/9, t11fa11y 25/25, t11faccept 33/33, t11gkeys 22/22, t11gworld 43/43, t11ga11y 45/45, t11gjourney 0 layout issues at 1280×720 / 1366×768 / 1920×1080, 0 console warnings, 0 orphaned Chromes, `phase-11f/` evidence untouched. **Power:** the charger was disconnected during the gate (Low Power Mode on), so t11gperf ran on battery into the temp folder (the AC `baseline.json` was protected; the 7 High screenshots in `perf/` were re-captured on battery, which changes only the images): 6/7, calls ≤ 136, CPU p95 ≤ 3.8 ms, no growth; High 48–60 FPS (the known K77 pattern; Low/Medium 60). **Open:** re-run `t11gperf` on mains power to confirm 60 FPS after G18. **Next:** see Next action.
+- ⏳ **11G.10 Documentation + quality gate** (all done except the 60 FPS re-check on mains power) — Final evidence re-captured with `FOUYE_SHOTS=1`: `after/` (29 steps, 0 layout issues), `world/` (14), `a11y/` (8 + contrast report); new contact sheets `00-contact-sheet-before-after.jpg` (6 pairs) and `00-contact-sheet-world.jpg`; `perf/overview-.jpg` renamed `overview-v.jpg` (script lower-cases the name). **G18 (sev 3) found by the re-capture itself:** `world/14-vaults.jpg` again showed the IAM plate hiding the player. The plate was camera-solid since G15, but the collision ray from the pivot (1.45 m) passed ~0.1 m over its top edge while the plate covered the body → `cameraPlacement.castBoth`: a second, parallel ray from the waist (`thirdPerson.bodyProbeDrop` 0.6 m; skipped during inspect framing), the nearer hit wins (CG: ray casting, ARCHITECTURE §5.3 + concept map). Vault-arrival sweep 7 × 6 positions × 6 yaws: hidden **17/252 → 0/252**; new unit test with the plate geometry; `t11gworld` now checks line of sight from the camera to the player's waist and head (in view on all 14 arrivals; 4–6 of ~764 walking samples blocked briefly). Docs: GAME_DESIGN §10.3 (11G summary), new `docs/UI_UX_EVALUATION_REPORT.md` (problems/fixes, HCI basis, before/after, performance, accessibility, tests, human-testing status, known issues, CG techniques), USABILITY_EVALUATION §3b (final before/after), UI_UX_AUDIT (G18, G13 severity 2, final summary: 30 findings, all 7 sev-3 and 17 sev-2 fixed, none open ≥ 3), `docs/screenshots/README.md` phase-11g section, ARCHITECTURE (§5.3 camera collision, §5.8d, concept map, §6 baseline). **Quality gate** (final build): unit **348/348**, build ✓ (Vite's > 500 kB chunk advisory → K80), t11freg 12/12, t11fmap 13/13, t11flearn 9/9, t11fa11y 25/25, t11faccept 33/33, t11gkeys 22/22, t11gworld 43/43, t11ga11y 45/45, t11gjourney 0 layout issues at 1280×720 / 1366×768 / 1920×1080, 0 console warnings, 0 orphaned Chromes, `phase-11f/` evidence untouched. **Power:** the charger was disconnected during the gate (Low Power Mode on), so t11gperf ran on battery into the temp folder (the AC `baseline.json` was protected; the 7 High screenshots in `perf/` were re-captured on battery, which changes only the images): 6/7, calls ≤ 136, CPU p95 ≤ 3.8 ms, no growth; High 48–60 FPS (the known K77 pattern; Low/Medium 60). **Open:** re-run `t11gperf` on mains power to confirm 60 FPS after G18. **2026-12-04:** still blocked. `pmset` reported battery power with Low Power Mode 1 at every check this session, so 11G.10 stays unticked; an AC watcher is armed. The Phase 10 battery run (above) shows the same K77 pattern. **Next:** see Next action.
 
 ---
+
+### Phase 10 — Challenge Mode (approved 2026-12-04)
+Design as built: GAME_DESIGN §5.4. Missions run as a layer inside FREE_ROAM (no new game state), so movement,
+camera, map, navigation, consoles and accessibility are the same as in the sandbox.
+- ✅ **10.1 `modes/ChallengeMode.js`** — level select → briefing → start, all in the same campus.
+  - **Snapshot/restore:** what a level changes (machine states, demand curve, firewall rules, attack ambient,
+    IAM attachments, NPC routine) is snapshotted at the first start and restored on exit.
+  - **Mission hooks:** while a mission runs, sandbox saving, sandbox hints and the solution presets are off,
+    and F is routed to the level.
+  - **HUD:** a mission card (`ui/ChallengeCard.js`) shows the current objective, its key and progress. Holding
+    Tab shows the full list and a hint; "More help" appears after 45 s or after a failed test, and there is a
+    one-time nudge at 60 s.
+  - **Navigation:** each objective's place drives the arrows (`nav.setMissionDestination`).
+  - **Results:** Completed / Not completed, the reasons, stars, objectives, concepts; Retry / Play again · Next
+    mission · Free Roam · Main menu. The pause menu gets Restart mission and Exit mission.
+  - **Metrics and timer:** the elapsed time is recorded in the result metrics but is never scored (fair to
+    slow and assisted players).
+  - **Pure level logic** in `simulation/challenges/` (Mission base plus one class per level), unit tested.
+- ✅ **10.2 `simulation/challenges/scoring.js`** — cumulative star criteria (completion is the first star), and
+  `bestResult` keeps the most stars and never undoes a completion. Unit tests are in `tests/challenges.test.js`.
+- ✅ **10.3 Level 1 — Bring It Online** — implemented. **Bug found in the browser (2026-12-04):**
+  - **Symptom:** the test-request objective could fail with "Blocked at Web Server 3 — overloaded" although the
+    player had done exactly what was asked (3 web servers online).
+  - **Cause:** the level used the sandbox demand curve (780–1520 req/s). 3 servers carry 3 × 420 = 1260 req/s,
+    so they were overloaded at every peak, and the traffic generator drops a request with probability = the
+    server's drop fraction. The level's own requirement could not reliably meet its objective.
+  - **Fix:** a per-level traffic profile. `CloudInfrastructure.demandCurve` (the same curve shape; the sandbox
+    default `DEMAND_CURVE` is unchanged). Level 1 sets `config.challenges.bringItOnline.demand = { mean: 1140,
+    slow: 80, fast: 30 }` (1030–1250 req/s) at its start; it is restored by `dispose` and by the snapshot.
+  - **What stays real:** capacity, load balancing, overload drops, the failure twist and the 80 / 90 %
+    thresholds. The 3 servers asked for now carry every peak; 2 servers do not.
+  - **Simulated outcomes:**
+
+    | Play | Answered | Result |
+    |---|---|---|
+    | Failure ignored | 77.8 % | not a pass |
+    | Fixed within 5 s / 10 s / 20 s | 97 / 95 / 92 % | pass, ≥ 90 % star |
+    | Fixed after 40 s | 82 % | pass |
+    | 4th server online beforehand | 100 % | pass |
+
+  - **Tests:** new unit test "Level 1: its traffic fits the 3 servers it asks for…" (no drop over 300 s with 3
+    servers; 2 servers ≤ 82 %; sandbox curve restored). Unit tests 360/360. Isolated browser repro: the request
+    is answered (11.3 s), objective → watch.
+  - **Browser (`t10challenge`, real keys), all behaviour correct:**
+    - the full playthrough
+    - the database dialog
+    - the test request answered
+    - the twist, then the spare switched on with E
+    - results with 3 stars, Level 2 unlocked
+    - the failure path: public database + failure ignored → 78 %, "Mission failed" with the reason and Retry,
+      and the best result kept
+    - Free Roam restored exactly afterwards
+  - **Two test-script false negatives fixed:** the title text "Mission complete" is lowercase, so the checks now
+    use `data-result`. The main menu correctly restores focus to "Challenges", so the test picks it by name.
+  - **Bug fixed (K81):** buttons hidden with the `hidden` attribute stayed visible, because `.fy-btn` and
+    `.menu-btn` set `display`. This showed "Restart mission" and "Exit mission" in the **Free Roam** pause menu
+    and "Next mission" on a failed result. Fix: `.fy-btn[hidden], .menu-btn[hidden] { display: none }`
+    (`components.css`). The test now asserts both pause menus and the failed-result buttons.
+- ✅ **10.4 Level 2 — Hold the Line**, ✅ **10.5 Level 3 — Least Privilege**, ✅ **10.6 Level select** —
+  verified end to end (see the final gate below).
+- ✅ **10.7 (Could) Byte celebrates** — implemented (practical: about 20 lines).
+  - `DogAnimator.celebrate(spin)`: one spin of the `body` bone (every bone hangs from it, so the whole dog turns
+    through the scene graph), two |sin| hops and a fast tail wag over `companion.anim.celebrateTime` (1.4 s).
+  - With reduced motion it hops and wags without spinning. `Companion.celebrate()`; `ChallengeMode` calls it on a
+    successful `challenge:finished`.
+  - CG concept comment + concept-map row. Unit test: one full turn, hops, ends facing forward, no spin with
+    reduced motion. The browser test checks it after a success and not after a failure.
+- **Run 2 of `t10challenge`:** all of Level 1 passed (25 checks). Two Level 2 test-script issues, not product
+  bugs:
+  - The "reach" objective completes at 9 m and moves the arrows on before the navigation system's own arrival
+    radius, so `followArrows` now also stops when the destination changes.
+  - The script blurred focus out of the open console before pressing F, so no wave was sent (the console's F only
+    works with focus inside it, and gameplay keys are off while a panel is open). Wave 1 is now sent from the
+    world (Esc, F) and waves 2–3 from inside the console (S, F).
+- **Run 3 of `t10challenge`: 60/61, 0 console warnings.** All three levels completed with 3 stars; failures,
+  retry, restore, saved stars, reload, and 18 start/restart/exit cycles without leaks all pass. The one failure
+  was real: the Level 3 console still showed the "Least privilege" solution preset. `hidden` was set, but
+  `.fw-tools` sets `display: flex`, so the player could have skipped the learning objective. Root cause is the
+  same as K81, so the narrow button rule was replaced by a global `[hidden]` rule. This also fixes a
+  pre-existing Phase 9 issue: the IAM "effective permissions" grid now stays hidden until "Show" is pressed.
+- **Run 4 of `t10challenge`: 61/61, 0 console warnings** (evidence in `docs/screenshots/phase-10/`).
+- **Layout fixes from reviewing that evidence:**
+  - The level select truncated titles ("Level 1 — …") next to the stars and badge. The title now has its own
+    line, and theme + stars + status go below it.
+  - The results screen at 720 px pushed its action buttons below the fold. The briefing/results panel is now a
+    flex column: the body scrolls, the header and actions stay pinned. Width is 40 rem, with labels on one line.
+  - Layout audit (`layoutAudit`) of the select at 100 % and 150 % text and of the results: 0 overlaps, 0 clipped,
+    0 off-screen. `layoutAudit` now skips `.visually-hidden` text, the mission card's screen-reader live region,
+    which is clipped on purpose.
+- Unit tests added: `Progress` levels (unlock order, persistence, cleaning of bad saved values, reset) and
+  `AccessRoutine.tour` (door to door in order, home afterwards, `resetAvatars`). Unit tests **363/363**.
+
+- ✅ **Phase 10 final gate (2026-12-04)**, one pass (`scratchpad/regress10.sh`), battery power:
+  - **Unit:** 363/363. **Build:** ✓ (K80 chunk advisory only).
+  - **11F/11G suites (all unchanged):** t11freg 12/12, t11fmap 13/13, t11flearn 9/9, t11fa11y 25/25,
+    t11faccept 33/33, t11gworld 43/43, t11ga11y 45/45, t11gkeys 22/22, t11gjourney 0 layout issues at
+    1280×720 / 1366×768 / 1920×1080.
+  - **`t10challenge` 61/61** with `FOUYE_SHOTS=1` (16 screenshots in `docs/screenshots/phase-10/`).
+  - 0 console warnings, 0 orphaned Chromes, 11F/11G evidence untouched.
+  - **Leak check:**
+    - 18 start/restart/exit cycles: listeners 69 → 69, scene objects 145 → 145, interactables 30 → 30,
+      geometries 81 → 82.
+    - DOM is flat at 872 nodes after 6/12/18/24 missions once toasts expire; the test's +12 were on-screen
+      toasts.
+  - **Performance** (`t11gperf` on the Phase 10 production build, label `phase10-battery`, **battery + Low Power
+    Mode**, temp folder only; `baseline.json` preserved):
+    - Draw calls ≤ 136 everywhere (budget 150). CPU p95 ≤ 7.3 ms.
+    - No growth over 5 menu ⇄ play cycles (geometries 87, textures 20, programs 47, DOM 918, listeners 78,
+      heap 19.6 MB). Load 0.92 s.
+    - Low/Medium: 60 FPS. High: 40–53 FPS, the known K77 battery throttling, so not comparable with the AC
+      baseline.
+    - The compute aisle drew 16 fewer calls / 6.7k fewer triangles than the stored baseline. The same probe on
+      the frozen 11G build gives identical numbers (105 calls, ~80.7k triangles, dog 14 calls), so Phase 10
+      changed nothing there; the baseline's 122 reflects that earlier run's scene state.
+  - Challenge Mode adds no geometry (HTML UI only); the celebration animates existing bones.
+- **Committed and pushed (approved 2026-12-04):** `feat(challenge): Phase 10 Challenge Mode with three missions, scoring,
+  level select and saved stars`
 
 ## Known issues and limitations
 
@@ -621,6 +738,7 @@ warnings/errors.
 | K77 | High preset (pixel ratio 2) on **battery with Low Power Mode**: 47–60 FPS at the vaults and overview (GPU fill rate; CPU ≤ 5 ms) | Environment | On AC it holds 60 FPS everywhere (11G.7) → no preset change; suggest Medium on battery |
 | K78 | Browser scripts used to overwrite the committed evidence screenshots on every run (phase-11f) | Test hygiene | ✅ Fixed in 11G.8: `cdp.evidence()` writes into `docs/` only with `FOUYE_SHOTS=1`, otherwise to a temp folder |
 | K79 | t11faccept pressed A + S while the player was still decelerating after a guided walk (the wrong-key hint is for standing players) → intermittent failure | Flaky check | ✅ Fixed in 11G.4: waits until speed < 0.05 |
+| K81 | Elements hidden with the `hidden` attribute stayed visible when their class sets `display`: Free Roam pause menu listed Restart/Exit mission; failed results listed Next mission; the Level 3 console showed the "Least privilege" solution preset; the IAM "effective permissions" grid showed while its toggle said "Show" (pre-existing since Phase 9) | Medium | **Fixed** (Phase 10): global `[hidden] { display: none !important }` in `base.css`; an in-browser audit of 11 screens showed it changes only these intended-hidden elements; asserted by `t10challenge` |
 | K80 | `npm run build` prints Vite's advisory that the main chunk is > 500 kB (709 kB, 203 kB gzip); not an error | Low | Load is 0.66 s (11G.7); splitting the bundle is a Phase 13 optimisation if load time ever matters |
 
 ---

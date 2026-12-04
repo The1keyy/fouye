@@ -14,7 +14,7 @@ export function createMainMenu (actions) {
   brand.append(logo, el('p', 'menu-brand__tag', 'Walk inside the cloud. See the traffic. Configure the defenses.'))
   panel.body.append(brand)
   panel.addButton('Free Roam', actions.onFreeRoam, { primary: true, hint: 'Explore the campus' })
-  panel.addButton('Challenges', actions.onChallenges, { hint: 'Coming soon' })
+  panel.addButton('Challenges', actions.onChallenges, { hint: '3 missions' })
   panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
   panel.settingsButton = panel.addButton('Settings', actions.onSettings, { hint: 'Camera · accessibility' })
   panel.addButton('Credits', actions.onCredits)
@@ -33,30 +33,29 @@ export function createPauseMenu (actions) {
   panel.onEscape = actions.onResume
   panel.addButton('Resume', actions.onResume, { primary: true, hint: 'Esc' })
   panel.mapButton = panel.addButton('Campus map', actions.onMap, { hint: 'N · find a place' })
-  panel.addButton('Return to Central Hub', actions.onReturnHub, { hint: 'Back to the start' })
+  // In a mission (Phase 10) Restart / Exit mission take the places of Return to Central Hub / Replay tutorial,
+  // so the menu keeps its size (everything still fits a 720-px window).
+  panel.restartButton = panel.addButton('Restart mission', actions.onRestartMission, { hint: 'From the beginning' })
+  panel.hubButton = panel.addButton('Return to Central Hub', actions.onReturnHub, { hint: 'Back to the start' })
   panel.addButton('Reset position', actions.onResetPosition, { hint: 'If you are stuck' })
   const more = el('div', 'menu-grid')
   panel.body.append(more)
   panel.tutorialButton = panel.addButton('Replay tutorial', actions.onTutorial, { parent: more })
+  panel.exitMissionButton = panel.addButton('Exit mission', actions.onExitMission, { parent: more })
   panel.addButton('Controls', actions.onControls, { parent: more })
   panel.settingsButton = panel.addButton('Settings', actions.onSettings, { parent: more })
   panel.addButton('Glossary', actions.onGlossary, { parent: more })
   panel.addButton('Activity log', actions.onActivity, { parent: more })
   panel.addButton('Quit to Menu', actions.onQuit, { parent: more })
-  return panel
-}
-
-/** Challenge level select (locked placeholders until Phase 10). */
-export function createChallengesPanel (ui) {
-  const panel = new Panel({ id: 'challenges', title: 'Challenges', subtitle: 'Three hands-on missions. Unlocking soon.' })
-  for (const [n, name, topic] of [[1, 'Bring It Online', 'Cloud infrastructure'], [2, 'Hold the Line', 'Firewalls'], [3, 'Least Privilege', 'Identity & access']]) {
-    const card = el('div', 'level-card')
-    const left = el('div')
-    left.append(el('strong', '', `Level ${n} — ${name}`), el('div', 'panel-text', topic))
-    card.append(left, el('span', 'panel-text', '🔒 Coming soon'))
-    panel.body.append(card)
+  /** @param {{ n: number, title: string } | null} level the running mission, or null in Free Roam */
+  panel.setMission = (level) => {
+    panel.restartButton.hidden = !level
+    panel.exitMissionButton.hidden = !level
+    panel.hubButton.hidden = Boolean(level)
+    panel.tutorialButton.hidden = Boolean(level)
+    panel.header.querySelector('.panel__subtitle').textContent = level ? `Level ${level.n} — ${level.title} is paused.` : 'The campus is frozen until you resume.'
   }
-  backButton(panel, ui)
+  panel.setMission(null)
   return panel
 }
 

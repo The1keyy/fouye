@@ -190,3 +190,28 @@ test('rejoins the player when it falls far behind and stops closing the gap (Pha
   const d = Math.hypot(dog.position.x - player.position.x, dog.position.z - player.position.z)
   assert.ok(d < cfg.lagDistance, `back near the player (${d.toFixed(1)} m)`)
 })
+
+test('animator: celebrate (10.7) spins once with hops and ends facing forward; reduced motion skips the spin', () => {
+  const m = new DogModel({ config: cfg })
+  const a = new DogAnimator({ model: m, config: cfg })
+  const idle = { speed: 0, sitting: false, lookYaw: 0 }
+  for (let i = 0; i < 30; i++) a.update(1 / 60, idle)
+  const b = m.bones
+  const restY = b.body.position.y
+  a.celebrate()
+  let maxSpin = 0
+  let maxHop = 0
+  for (let i = 0; i < Math.ceil(cfg.anim.celebrateTime * 60) + 5; i++) {
+    a.update(1 / 60, idle)
+    maxSpin = Math.max(maxSpin, b.body.rotation.y)
+    maxHop = Math.max(maxHop, b.body.position.y - restY)
+  }
+  assert.ok(maxSpin > 6, `one full turn (${maxSpin.toFixed(2)} rad)`)
+  assert.ok(maxHop > 0.1, `hops (${maxHop.toFixed(3)} m)`)
+  assert.equal(b.body.rotation.y, 0, 'faces forward again')
+  a.celebrate(false)
+  let spun = 0
+  for (let i = 0; i < 100; i++) { a.update(1 / 60, idle); spun = Math.max(spun, Math.abs(b.body.rotation.y)) }
+  assert.equal(spun, 0, 'reduced motion: no spin')
+  m.dispose()
+})

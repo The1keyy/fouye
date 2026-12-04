@@ -105,6 +105,18 @@ export const config = {
     tags: { maxDistance: 28, statusTime: 3 } // name tags above the team: visible range, result shown for 3 s
   },
 
+  /** Challenge Mode (Phase 10): thresholds and timings per level. Percentages are 0–100. */
+  challenges: {
+    helpAfter: 45, // s on one objective before Tab also shows the more detailed help
+    nudgeAfter: 60, // s on one objective before a one-time "Hold Tab for a hint" reminder
+    // demand: this level's traffic profile (CloudInfrastructure.demandCurve shape), 1030–1250 req/s: the 3
+    // servers asked for (3 × 420 = 1260) are never overloaded, while 2 cannot keep up (≈ 78 % answered if the
+    // failure is ignored → not a pass; fixed within ~20 s → ≥ 90 %; a 4th server online beforehand → 100 %).
+    bringItOnline: { serversNeeded: 3, watchTime: 60, failAt: 8, failServer: 'web1', passService: 80, goodService: 90, demand: { mean: 1140, slow: 80, fast: 30 } },
+    holdTheLine: { waves: 3, passPct: 90, maxStrikes: 3, leanRules: 4, settle: 4.5 },
+    leastPrivilege: { maxStrikes: 3, walkSpeed: 2.6 }
+  },
+
   /** HUD (Phase 5). */
   hud: { maxToasts: 2, toastDuration: 3.5 }, // Notification v2: at most 2 on screen (DESIGN_SYSTEM §4)
 
@@ -321,6 +333,8 @@ export const config = {
       sitPitch: 0.45, // chest-up angle when sitting (rad)
       sitDrop: 0.1, // hips down (m)
       sitHindFold: 1.25, // back legs fold forward (rad)
+      celebrateTime: 1.4, // s: level-complete celebration (Phase 10, 10.7): one spin, two hops, fast wag
+      celebrateHop: 0.14, // m
       wagSpeedIdle: 9, // rad/s of wag phase
       wagSpeedMove: 16,
       wagAmountIdle: 0.35, // rad

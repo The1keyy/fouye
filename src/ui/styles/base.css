@@ -3,6 +3,10 @@
  * The canvas fills the window; #ui-root is a transparent overlay for HTML UI.
  */
 
+/* The `hidden` attribute always hides, even on components that set their own `display` (K81, Phase 10: mission-only
+   pause items, Next mission on a failed result, the console's solution presets, the IAM permissions grid). */
+[hidden] { display: none !important; }
+
 /* Legacy names bridged onto the design tokens (tokens.css, DESIGN_SYSTEM.md). New code uses --fy-* directly. */
 :root {
   --bg: var(--fy-bg);

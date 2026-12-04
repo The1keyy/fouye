@@ -53,6 +53,9 @@ export class FreeRoamMode {
       events.on('state:changed', ({ to }) => this._onState(to)),
       events.on('tutorial:ended', () => { this._step = undefined; this._renderSteps() }),
       events.on('tutorial:started', () => { this._step = undefined; this._renderSteps() }),
+      // Missions (Phase 10) have their own card and arrows; the first-steps guide steps aside meanwhile.
+      events.on('challenge:started', () => { this._step = undefined; this._renderSteps() }),
+      events.on('challenge:ended', () => { this._step = undefined; this._renderSteps() }),
       events.on('terminal:discovered', ({ id }) => { if (id) this.completeStep('read') }),
       events.on('interact:use', ({ kind }) => { if (kind === 'terminal') this.completeStep('read') }),
       events.on('interact:inspect', ({ kind }) => { if (kind === 'resource') this.completeStep('inspect') }),

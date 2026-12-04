@@ -292,3 +292,21 @@ card can lower it (high contrast makes surfaces opaque); human testing with assi
   hiding the player again. `t11gworld` now checks line of sight, so this kind of regression fails the suite.
 - Human usability testing has **not** been done. The protocol is in `docs/USABILITY_TEST_PROTOCOL.md`; any finding
   from those sessions continues this log as U1, U2, …
+
+## 13. Phase 10 Challenge Mode review (heuristic + automated, 2026-12-04)
+
+Method: every mission played end to end with real keys (`tests/browser/t10challenge.mjs`), evidence screenshots
+reviewed by hand, and `layoutAudit` on the level select (100 % and 150 % text) and on the results screen at
+1280×720. **This is an expert review, not user testing.** Severity uses the same 0–4 scale.
+
+| ID | Where | Finding | Heuristic | Sev | Status |
+|---|---|---|---|---|---|
+| C1 | Level 1 | A correct setup (the 3 servers asked for) could still fail the test-request objective: the level ran on the sandbox demand curve, whose peaks overload 3 servers, so the request was dropped at random | H5 error prevention, fairness | 3 | ✅ fixed: Level 1 has its own traffic profile; 3 servers carry every peak, 2 do not |
+| C2 | Free Roam pause menu, failed results, Level 3 console, IAM tab | Elements hidden with the `hidden` attribute stayed visible when their class sets `display`. Effects: mission-only pause items in Free Roam, "Next mission" after a failure, the "Least privilege" **solution preset** in Level 3 (the objective could be skipped), and the permissions grid ignoring its "Show" toggle (since Phase 9) | H1, H4, learning integrity | 3 | ✅ fixed: global `[hidden]` rule (K81); audit of 11 screens shows nothing else changed |
+| C3 | Level select after completing levels | Stars + "Completed" badge squeezed the titles to "Level 1 — …" | H6 recognition | 2 | ✅ fixed: title on its own line; status below |
+| C4 | Results at 1280×720 | The action buttons sat below the fold (the whole panel scrolled) | H3 user control, Fitts | 2 | ✅ fixed: the body scrolls, the actions stay pinned; labels on one line |
+
+Kept on purpose:
+- **Live feedback:** the IAM list's per-identity "Least privilege ✓" badges and the firewall console's
+  delivered/blocked scores stay visible in missions. They report the player's own configuration after each
+  change (formative feedback, H1). They do not reveal what to change.

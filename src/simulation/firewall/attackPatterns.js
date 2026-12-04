@@ -20,6 +20,29 @@ const DEFAULTS = {
 }
 const SCAN_PORTS = [22, 80, 443, 3306]
 
+/**
+ * Challenge waves (Phase 10, Level 2 "Hold the Line"): each wave adds a new kind of traffic and gets busier, so
+ * a rule set that held wave 1 can fail wave 2 (admins need SSH, brute force uses the same port) or wave 3 (direct
+ * database probes from the internet).
+ *   wave 1: HTTPS visitors + port scans · wave 2: + admin SSH + SSH brute force · wave 3: + database probes, busier
+ * @param {number} n 1–3
+ * @returns {{ at: number, type: string, port: number }[]} spawn times (s from the wave start), sorted
+ */
+export function waveSchedule (n) {
+  const list = []
+  const add = (at, type, port) => list.push({ at: +at.toFixed(2), type, port })
+  const visitors = n === 3 ? 10 : 6
+  for (let i = 0; i < visitors; i++) add(0.2 + i * 0.6, 'https', 443)
+  const scans = n === 3 ? 2 : 1 + (n === 1 ? 1 : 0)
+  for (let k = 0; k < scans; k++) SCAN_PORTS.forEach((port, i) => add(0.5 + k * 2.6 + i * 0.18, 'scan', port))
+  if (n >= 2) {
+    for (const at of [0.4, 1.9, 3.4]) add(at, 'ssh', 22)
+    for (let i = 0; i < 6; i++) add(1.2 + i * 0.18, 'brute', 22)
+  }
+  if (n >= 3) for (let i = 0; i < 4; i++) add(2.3 + i * 0.36, 'dbprobe', 3306)
+  return list.sort((a, b) => a.at - b.at)
+}
+
 export class AttackScheduler {
   /**
    * @param {object} opts
@@ -80,6 +103,14 @@ export class AttackScheduler {
     this.burst('brute', t + 1.2)
     this.burst('dbprobe', t + 2.2)
     this.wavesSent++
+  }
+
+  /**
+   * Queues a scheduled list (e.g. a challenge wave) starting now.
+   * @param {{ at: number, type: string, port: number }[]} list
+   */
+  queueAll (list) {
+    for (const { at, type, port } of list) this._queue(this.time + at, type, port)
   }
 
   /** @private */

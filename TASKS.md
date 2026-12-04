@@ -502,18 +502,29 @@ no participants or results are invented.
 
 ---
 
-## Phase 10 — Challenge Mode, 3 levels (≈4 sessions) 🟠 M3 ⏸ DEFERRED (roadmap revision; not started)
-- [ ] **10.1 `modes/ChallengeMode.js`** — level loading/unloading, objectives (full list while `Tab`
+## Phase 10 — Challenge Mode, 3 levels (≈4 sessions) 🟠 M3 ✅ DONE (approved and committed 2026-12-04; design as built: GAME_DESIGN §5.4)
+- [x] **10.1 `modes/ChallengeMode.js`** — level loading/unloading, objectives (full list while `Tab`
   is held, `objectives` action), timer, metrics, results
-  screen, Retry / Back to Campus
-- [ ] **10.2 `simulation/scoring.js`** + unit tests (star thresholds per level)
-- [ ] **10.3 Level 1 — Bring It Online** (infrastructure path + server-failure twist)
-- [ ] **10.4 Level 2 — Hold the Line** (firewall waves)
-- [ ] **10.5 Level 3 — Least Privilege** (IAM jobs + breach phase)
-- [ ] **10.6 Level select** with stars, locks, persistence
-- [ ] **10.7 (Could) Byte celebrates on level complete** (spin + tail wag burst)
+  screen, Retry / Back to Campus *(done: elapsed time is recorded, never scored; results offer Retry / Next
+  mission / Free Roam / Main menu; pause menu: Restart / Exit mission)*
+- [x] **10.2 `simulation/scoring.js`** + unit tests (star thresholds per level) *(as `simulation/challenges/scoring.js`; tests in `tests/challenges.test.js`)*
+- [x] **10.3 Level 1 — Bring It Online** (infrastructure path + server-failure twist) *(own traffic profile so the 3 servers asked for are enough and 2 are not; verified end to end)*
+- [x] **10.4 Level 2 — Hold the Line** (firewall waves) *(3 judged waves; block-all and allow-all both fail)*
+- [x] **10.5 Level 3 — Least Privilege** (IAM jobs + breach phase) *(work shift + stolen-badge drill)*
+- [x] **10.6 Level select** with stars, locks, persistence
+- [x] **10.7 (Could) Byte celebrates on level complete** (spin + tail wag burst) *(hop + wag only with reduced motion)*
   - **AC (phase):** each level can be completed, failed, and retried; stars save; replaying a level
     doesn't leak objects or listeners → request approval
+    - ✅ All three levels completed (3 stars each) and failed with real keys:
+      - L1: public database + failure ignored → 78 %, not a pass
+      - L2: every rule removed → "Too strict"
+      - L3: a missing job is explained; an over-privileged badge is a strike
+      Retry, Restart and Exit work. Stars persist across a reload. 18 start/restart/exit cycles: listeners
+      69 → 69, scene objects 145 → 145, interactables 30 → 30, geometries 81 → 82, DOM flat (872 nodes after 6, 12, 18 and 24 missions once toasts expire; the +12 seen in the test were on-screen toasts)
+      (`t10challenge` 61/61).
+    - ✅ Free Roam is restored exactly after every mission, and the saved sandbox is untouched.
+    - ✅ The 11F/11G regression suites all pass. Unit 363/363. Build ✓.
+    - ⏳ Human testing not done (protocol extension in `docs/USABILITY_EVALUATION.md` §5).
 
 ---
 

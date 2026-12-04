@@ -53,6 +53,9 @@ export class IAMController {
     this.config = config
     this.time = 0
     this._lastPendant = -10
+    /** Challenge Mode (Phase 10): missions don't save over the sandbox attachments or show sandbox hints. */
+    this.saving = true
+    this.hintsEnabled = true
 
     const saved = storage.read()[SAVE_SECTION]?.iamAttachments
     this.iam = new IAMEngine({
@@ -156,7 +159,7 @@ export class IAMController {
 
   /** @private */
   _maybeHint () {
-    if (!this.progress || this.progress.hasFlag(HINT_FLAG)) return
+    if (!this.hintsEnabled || !this.progress || this.progress.hasFlag(HINT_FLAG)) return
     if (Math.hypot(this.player.position.x, this.player.position.z + 40) > 14) return
     const risky = this.overPrivileged()
     if (!risky.length) return
@@ -167,7 +170,7 @@ export class IAMController {
 
   /** @private */
   _changed () {
-    this.storage.write(SAVE_SECTION, { ...(this.storage.read()[SAVE_SECTION] ?? {}), iamAttachments: this.iam.attachments() })
+    if (this.saving) this.storage.write(SAVE_SECTION, { ...(this.storage.read()[SAVE_SECTION] ?? {}), iamAttachments: this.iam.attachments() })
     this.events.emit('iam:policiesChanged', {})
   }
 }

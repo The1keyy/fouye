@@ -91,3 +91,27 @@ test runs write to a temp folder. Debug overlays are hidden. Summary: `docs/UI_U
 | `a11y/contact-sheet-colour-vision.jpg` | The 8 views above on one sheet |
 | `a11y/contrast-report.json` | Contrast ratio of every visible text element in 8 screens × 2 themes (`t11ga11y`) |
 | `perf/*.jpg`, `perf/baseline.json` | High preset at the 7 measured locations; frame times, CPU per frame, `renderer.info`, heap, DOM and menu ⇄ play cycle data for Low/Medium/High (`t11gperf`, production build, mains power) |
+
+## phase-10 — Challenge Mode
+
+Captured by `tests/browser/t10challenge.mjs` with `FOUYE_SHOTS=1` (1280×720, debug overlays hidden). Every level
+is played with real keys.
+
+| File | Shows |
+|---|---|
+| `01-level-select.jpg` | Level select on a fresh save: Level 1 open, Levels 2–3 locked (Play disabled) |
+| `02-briefing-level1.jpg` | Level 1 briefing: scenario, what you will learn, keys |
+| `03-level1-hint.jpg` | Mission card expanded with Tab: objective list + hint; arrows to the Load Balancer |
+| `04-level1-database-access.jpg` | Level 1: who may connect to the database? (Private / Public) |
+| `05-level1-twist.jpg` | Level 1: a web server fails during the 60 s watch |
+| `06-level1-results.jpg` | Level 1 completed, 3 stars, criteria and concepts |
+| `07-level1-failed.jpg` | Level 1 not completed (public database, failure ignored): the reason and Retry |
+| `08-briefing-level2.jpg` | Level 2 briefing |
+| `09-level2-console.jpg` | Level 2: rules edited with the keyboard (block the known-bad range, allow HTTPS, allow admin SSH) |
+| `10-level2-results.jpg` | Level 2 completed, 3 stars |
+| `11-level2-failed.jpg` | Level 2 with every rule removed: "Too strict", not completed |
+| `12-briefing-level3.jpg` | Level 3 briefing |
+| `13-level3-console.jpg` | Level 3: least-privilege policies in the Identity & access tab |
+| `14-level3-shift.jpg` | Level 3: the work shift passed, the stolen-badge drill is next |
+| `15-level3-results.jpg` | Level 3 completed, 3 stars |
+| `16-level-select-after.jpg` | Level select after a reload: 3 × 3 stars saved |

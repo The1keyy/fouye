@@ -53,6 +53,7 @@ export async function layoutAudit (page) {
     const clipped = []
     for (const e of document.querySelectorAll('#ui-root *, .hud *')) {
       if (!vis(e) || !e.childNodes.length) continue
+      if (e.closest('.visually-hidden')) continue // screen-reader-only text is clipped on purpose (Phase 10 live region)
       if (e.classList.contains('minimap')) continue // its centred 'N' label is complete (verified on screenshots, G12)
       const s = getComputedStyle(e)
       const hides = /hidden|clip/.test(s.overflowX + s.overflowY) || s.textOverflow === 'ellipsis'

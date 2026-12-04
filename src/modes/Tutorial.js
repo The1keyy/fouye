@@ -26,8 +26,10 @@ export class Tutorial {
    * @param {import('../navigation/NavigationSystem.js').NavigationSystem} opts.nav
    * @param {{ hasFlag: (f: string) => boolean, setFlag: (f: string) => boolean, clearFlag?: (f: string) => void }} opts.progress
    * @param {() => boolean} [opts.hintsOn] Settings → Tutorial hints
+   * @param {() => boolean} [opts.isBlocked] true while a challenge mission runs (it never starts then)
    */
-  constructor ({ events, input, player, cameraRig, nav, progress, hintsOn = () => true }) {
+  constructor ({ events, input, player, cameraRig, nav, progress, hintsOn = () => true, isBlocked = () => false }) {
+    this.isBlocked = isBlocked
     this.events = events
     this.input = input
     this.player = player
@@ -65,7 +67,7 @@ export class Tutorial {
    * Lets other guides stay quiet in the same frame, before 'tutorial:started' (Phase 11G, finding G1).
    */
   get due () {
-    return !this.completed && !this.progress.hasFlag('firstSteps:done')
+    return !this.isBlocked() && !this.completed && !this.progress.hasFlag('firstSteps:done')
   }
 
   get step () {

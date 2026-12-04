@@ -43,6 +43,20 @@ After playing, the player should be able to:
 | L8 | Apply least privilege; know that an explicit deny overrides an allow | Level 3 |
 | L9 | Explain "blast radius" when credentials are compromised | Level 3 |
 
+**How Challenge Mode checks them (Phase 10, as built).** A mission cannot be completed without doing what the
+objective asks.
+
+| # | What the player must do to complete or earn the star | Gate |
+|---|---|---|
+| L1 | Inspect the load balancer, then restore every hop (LB → 3 servers → database) until a test request is answered end to end | Completion |
+| L2 | Keep ≥ 80 % of requests answered for 60 s while a server fails (capacity-limited: 2 servers cannot carry the traffic) | Completion; ≥ 90 % = star |
+| L3 | Choose who may reach the database (Private / Public); a public database is flagged and explained | Star |
+| L4–L5 | Edit ordered rules so each wave delivers ≥ 90 % of visitors **and** blocks ≥ 90 % of attacks; "block everything" and "allow everything" both fail with the first wrong decision explained | Completion |
+| L6 | Waves add port scans, SSH brute force from the known-bad range, then database probes; admins' SSH must still get in | Completion |
+| L7 | Review identities, jobs and policies; the work shift passes only when every job's door opens | Completion |
+| L8 | The stolen-badge drill fails (a strike) if the Intern can open any door its job doesn't need; no FullAccess / nothing unneeded = stars. *Explicit deny is explained in the console and the help but not required by a mission.* | Completion + stars |
+| L9 | The drill shows the attacker trying the Intern's badge on 5 doors; every opened door is a breach, named in the feedback | Completion |
+
 ## 3. Core gameplay loop
 
 ```
@@ -193,6 +207,59 @@ scored with 1–3 stars. Levels unlock in order. Progress is saved in `localStor
 Challenges can't be permanently lost. When a threshold isn't met, the level ends with a results
 screen that says what went wrong in one or two sentences and offers **Retry** and
 **Back to Campus**.
+
+### 5.4 Challenge Mode as built (Phase 10, 2026-12-04)
+Where the build differs from §5.2, this section wins. All teaching text lives in `src/content/challenges.js`;
+tunable numbers live in `config.challenges`.
+
+- **Flow:** Main menu → Challenges (level select: stars, Completed / Not played / Locked) → briefing (scenario,
+  "You will learn", keys) → the mission runs **inside Free Roam** in the same campus. The whole movement, camera,
+  map, console and accessibility set stays available. → results (Completed / Not completed, the reasons, stars
+  earned or missed, objectives done, concepts) → Retry / Play again · Next mission · Free Roam · Main menu.
+  Pause (Esc) offers Restart mission and Exit mission.
+- **Objectives are sequential** and shown on the HUD mission card (current objective, its key, progress).
+  - Holding Tab shows the full list and a hint.
+  - "More help" appears after 45 s on one objective or after a failed test.
+  - A one-time nudge comes at 60 s.
+  - Each objective with a place points the navigation arrows there.
+- **Fair scoring:** no timer, and no penalty for hints, slowness or accessibility settings.
+  - Completing the mission earns the first star. The other two reward the security or reliability quality of
+    the solution.
+  - A failed test is a "strike" with an explanation. Levels 2 and 3 end after 3 strikes. Retry is always free.
+  - The best result is kept. Level n + 1 unlocks when level n is completed.
+- **Isolation:** the sandbox is unchanged after a mission. Machine states, firewall rules, IAM attachments and the
+  ambient traffic and NPC settings are snapshotted at the first start and restored on exit. Saving the sandbox,
+  sandbox hints and the console's solution presets (Recommended, Least privilege) are off during a mission.
+- **Level 1 — Bring It Online**
+  - **Start:** the Load Balancer is off, web1 has failed, web2–4 and the database are off.
+  - **Objectives:** inspect the Load Balancer (W) → switch it on (E) → 3 web servers online (E; the failed one
+    restarts) → start the database (E) and choose **Private** or **Public** access → a test request (F) is
+    answered → keep the site up for 60 s.
+  - **Twist:** at 8 s a web server fails. "Answered" is limited by server capacity: ~420 requests per second per
+    server against the demand curve, and requests that need the database fail while it is down.
+  - **Pass:** at least 80 % of requests answered. Doing nothing after the failure gives about 78 %.
+  - **Stars:** ★ completed · ★ at least 90 % answered · ★ database kept private. A public database is allowed
+    but flagged, with an explanation.
+- **Level 2 — Hold the Line**
+  - **Start:** the gate is wide open (one "allow anything" rule).
+  - **Objectives:** reach the Firewall → watch an unscored demo wave get through → open the console (S) →
+    hold wave 1 (HTTPS visitors + scans), wave 2 (+ admin SSH from the office + SSH brute force) and wave 3
+    (+ database probes). F sends each wave.
+  - **Holding a wave:** at least 90 % of legitimate traffic delivered **and** at least 90 % of attacks blocked.
+    Blocking everything therefore fails ("Too strict"), and so does allowing everything ("Too open"). Each
+    failure names the first wrong decision.
+  - **Stars:** ★ all three waves held · ★ last wave perfect · ★ a perfect last wave with 4 rules or fewer.
+- **Level 3 — Least Privilege**
+  - **Start:** the Developer and the Intern have FullAccess, the Auditor has nothing, and the Backup Service has
+    DbAdmin.
+  - **Objectives:** reach the IAM Terminal → open the Identity & access console → "everyone can do their job"
+    (F runs the work shift: every identity walks its jobs to the vault doors) → the stolen-badge drill (F: an
+    attacker tries the Intern's badge on 5 door actions).
+  - **Mistakes:** a failed shift explains who was blocked, with no strike. Any drill door the Intern does not
+    need is a breach and a strike.
+  - **Stars:** ★ completed (every job works and the badge is contained) · ★ no FullAccess anywhere · ★ nobody
+    holds more than their jobs need.
+- **Not built:** 10.7 (Could) "Byte celebrates" is deferred to Phase 13 polish.
 
 ## 6. World design — "Cloud Campus" (built in Phase 4)
 

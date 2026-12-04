@@ -112,8 +112,14 @@ fouye/
     │   │   └── attackPatterns.js # AttackScheduler: ambient legit traffic + attack bursts, test waves
     │   ├── iam/
     │   │   ├── IAMEngine.js      # policies, evaluate (explicit deny > allow > implicit deny), effective permissions
-    │   │   └── accessRoutine.js  # the team's day: walk to the door a job needs, try it, walk back; access tests
-    │   └── scoring.js            # stars and metric thresholds
+    │   │   └── accessRoutine.js  # the team's day: walk to the door a job needs, try it, walk back; access tests;
+    │   │                         #   tour() walks a chain of doors (work shift / stolen-badge drill, Phase 10)
+    │   └── challenges/           # Phase 10 (pure; driven through injected services)
+    │       ├── Mission.js        # base: sequential objectives, progress, strikes, finish → result
+    │       ├── BringItOnline.js  # Level 1: request path, DB access choice, 60 s watch + failure twist
+    │       ├── HoldTheLine.js    # Level 2: reach gate, demo wave, console, 3 judged waves (legit ≥ 90 % AND blocked ≥ 90 %)
+    │       ├── LeastPrivilege.js # Level 3: review, work shift (every job), stolen-badge drill (no unneeded door)
+    │       └── scoring.js        # star criteria per level + bestResult (saved best)
     │
     ├── visuals/               # 3D presentation of simulations
     │   ├── InfrastructureVisuals.js # instanced status beacons, rack-strip colors, landmark lights
@@ -127,8 +133,8 @@ fouye/
     │   │                      #   menu panels, which systems tick when; applySettings()
     │   ├── MenuMode.js        # attract camera behind main menu (slow orbit around the Cloud Core)
     │   ├── FreeRoamMode.js    # A network view, first-steps checklist, (S console placeholder)
-    │   ├── ChallengeMode.js   # objectives, timer, metrics, results
-    │   └── levels/            # level1.js, level2.js, level3.js (data + hooks)
+    │   └── ChallengeMode.js   # Phase 10: level select → briefing → mission (a layer inside FREE_ROAM) → results;
+    │                          #   snapshot/restore of the sandbox, mission hooks, objective → arrows, Tab hints
     │
     ├── audio/
     │   ├── AudioManager.js    # AudioContext, buses (master/music/sfx), unlock on gesture
@@ -146,7 +152,9 @@ fouye/
     │   ├── panels/            # Panel.js (base dialog), menus.js (main, pause, challenges, controls,
     │   │                      # credits, glossary), SettingsPanel.js, InspectPanel.js (W),
     │   │                      # TerminalPanel.js (E on a terminal), SecurityConsole.js (S: tabs Firewall /
-    │   │                      # Identity & access), IamTab.js; later Results
+    │   │                      # Identity & access), IamTab.js; challengePanels.js (level select, briefing,
+    │   │                      # results, Level 1 database-access dialog, Phase 10)
+    │   ├── ChallengeCard.js   # HUD mission card: objective + key + progress; Tab = full list + hint (Phase 10)
     │   ├── NameTags.js        # HTML tags projected above the team's avatars (role + last result)
     │   └── styles/            # tokens.css (design tokens, see DESIGN_SYSTEM.md), components.css, base.css, hud.css, panels.css,
     │                          # network.css, security.css, iam.css
@@ -158,7 +166,8 @@ fouye/
     │   ├── zones.js           # zone display names
     │   ├── freeRoam.js        # first-steps checklist text
     │   ├── firewall.js        # field labels, traffic types, presets, simplifications, verdict explanations
-    │   └── iam.js             # identities + jobs, doors, policies, presets, simplifications, explanations
+    │   ├── iam.js             # identities + jobs, doors, policies, presets, simplifications, explanations
+    │   └── challenges.js      # the 3 levels: scenario, learn, keys, objectives (text/place/hint/help), stars, concepts
     │
     └── utils/
         ├── math.js            # clamp, lerp, smoothstep, dampFactor/damp, wrap/lerp/dampAngle
@@ -218,9 +227,12 @@ main.js
 | BOOT | `Game.init` build steps + shader warm-up (loop not started) | no | loading screen | 5.7 |
 | MENU | menu orbit camera, player/dog idle, ambient visuals | no | main menu | 5.3 |
 | FREE_ROAM | everything | optional, mouse look only (released when a panel is open) | HUD | 5.3 |
-| CHALLENGE | everything + objectives/timer | optional, mouse look only (released when a panel is open) | HUD + objectives | Phase 10 |
 | PAUSED | input + flow + rendering only (frozen world) | no | pause menu | 5.4 |
-| RESULTS | ambient visuals | no | results screen | Phase 10 |
+
+**Phase 10 decision:** the planned CHALLENGE and RESULTS states were not added. A mission is a layer inside
+FREE_ROAM (`ctx.challenge.active`), and the results screen is a panel. Every Free Roam system (movement, camera
+modes, map, navigation, consoles, accessibility) works unchanged in a mission, and the state machine stays the
+one already tested.
 
 Allowed transitions (enforced by `StateMachine`, which throws on anything else): `BOOT → MENU`,
 `MENU → FREE_ROAM`, `FREE_ROAM → PAUSED | MENU`, `PAUSED → FREE_ROAM | MENU`. Pause triggers: `Esc`
@@ -246,7 +258,9 @@ The player's input is disabled and the simulation keeps running so the effect of
 ({ id, name, source }), `freeRoam:step` ({ id | null }), and in 11D `camera:mode` ({ mode }), `camera:limit`
 ({ kind, mode }), `player:stuck` ({ x, z }), and in 11F `traffic:answered` ({ seconds, path }), `traffic:blocked`
 ({ at, reason }), `tutorial:started`, `tutorial:ended` ({ completed }), `tutorial:step` (card view model: index, total, step, phase, hint, praise, result).
-11G adds no events; `hud:toast` gained an optional `tag` (a new toast with the same tag replaces the old one, e.g.
+Phase 10 adds `challenge:started` / `challenge:ended` ({ level }), `challenge:objective` ({ index, id, completed }),
+`challenge:progress` ({ text }), `challenge:finished` (the result), `challenge:saved`, `firewall:verdict`
+({ type, malicious, allowed, text }). 11G adds no events; `hud:toast` gained an optional `tag` (a new toast with the same tag replaces the old one, e.g.
 `'nav'` guidance).
 
 ## 5. Subsystem design notes
@@ -600,6 +614,23 @@ events), `t11gperf` (production build: frame times, CPU per frame, `renderer.inf
 growth). `cdp.mjs` kills Chrome on exit/crash/signal and writes evidence (screenshots, JSON) into `docs/` only
 with `FOUYE_SHOTS=1`; otherwise to a temp folder, so ordinary runs never replace committed evidence.
 
+### 5.8e Challenge Mode (Phase 10)
+- **Separation:** `modes/ChallengeMode.js` orchestrates (panels, snapshot, hooks, navigation, results).
+  `simulation/challenges/*` decides (pure, unit tested). The levels change the world only through services
+  injected by `ChallengeMode._services()` (the infrastructure model, the firewall controller, the IAM controller,
+  and callbacks such as `setUseHandler` and `askDatabaseAccess`). They never import three or the DOM.
+- **Isolation:** `_takeSnapshot()` runs at the first start. It records machine states, the demand curve, the
+  firewall rules and attack ambient, the IAM attachments and the NPC routine settings. `_teardown()` restores
+  them quietly, without toasts. During a mission, `firewall.saving` and `iam.saving` are false (the saved
+  sandbox is never overwritten), sandbox hints are off, the solution presets are hidden, and
+  `traffic.executeHandler` routes F to the level.
+- **Traffic profile:** `CloudInfrastructure.demandCurve` (mean + slow + fast wave). Level 1 uses
+  `config.challenges.bringItOnline.demand`, so the 3 servers it asks for carry every peak (3 × 420 = 1260 req/s)
+  while 2 cannot. The sandbox keeps `DEMAND_CURVE`.
+- **Fairness:** stars never depend on time or hints. Failed tests are strikes with an explanation (Levels 2–3 end
+  at 3). The best result is kept (`scoring.bestResult`), and level n + 1 unlocks when n is completed
+  (`Progress.isLevelUnlocked`).
+
 ### 5.9 Audio
 - `AudioManager` creates the `AudioContext` lazily and resumes it on the first user gesture (the
   menu click). It has three `GainNode` buses (master → music, sfx).
@@ -611,7 +642,8 @@ with `FOUYE_SHOTS=1`; otherwise to a temp folder, so ordinary runs never replace
 `localStorage` key `fouye:v1` stores `{ version: 1, settings, progress: { levelStars }, discoveredTerminals }`
 (`settings` since Phase 5; `progress.discoveredTerminals` since 6.3, validated against `content/terminals.js`;
 `progress.flags` (first steps, one-time hints) since 7.4; `sandbox.firewallRules` since Phase 8, validated rule by rule;
-`sandbox.iamAttachments` since Phase 9, unknown policy ids dropped). `utils/storage.js` reads once at boot and writes per section on
+`sandbox.iamAttachments` since Phase 9, unknown policy ids dropped; `progress.levels` { n: { stars 0–3, completed } }
+since Phase 10, validated on load; missions never write the `sandbox` section). `utils/storage.js` reads once at boot and writes per section on
 change. A corrupt value, a wrong version or blocked storage (private mode) reads as `{}` and the
 defaults apply, so the game never fails to start because of saved data. `core/Settings.js` validates
 every value against `SETTINGS_SCHEMA` (type, min/max, allowed options) on load and on `set`.
@@ -732,6 +764,7 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | 2D raster compositing (offscreen layer + blit) instead of a second 3D render | Minimap | `ui/Minimap.js`, `ui/map/mapPainter.js` |
 | Orthographic top-down projection as a 2D viewport transform (and its inverse for picking) | Minimap, campus map | `ui/map/mapModel.js` (`mapTransform`) |
 | Closest free point against radius-expanded AABBs (ring search) | Map waypoints never inside buildings/water | `navigation/pathfinding.js` (`snapToWalkable`) |
+| Hierarchical transforms + easing for a one-shot procedural animation (parent-bone spin, smoothstep, \|sin\| hops) | Byte celebrates a completed mission (10.7) | `companion/DogAnimator.js` (`celebrate`) |
 | Spatial (3D) audio | Positional audio | — |
 
 ## 9. Conventions recap

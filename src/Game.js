@@ -45,6 +45,7 @@ import { NavigationVisuals } from './visuals/NavigationVisuals.js'
 import { WaypointMarker } from './ui/WaypointMarker.js'
 import { PRINCIPALS } from './content/iam.js'
 import { applySettings, GameFlow } from './modes/GameFlow.js'
+import { ChallengeMode } from './modes/ChallengeMode.js'
 
 /**
  * Update order (Loop `order` values; lower runs first). Input first so every system sees the same
@@ -271,7 +272,7 @@ export class Game {
       infrastructure: ctx.infrastructure, firewall: ctx.firewall, bindings: config.input.bindings, config: config.network.overlay,
       // Active OR about to start: on the first Free Roam the checklist must not announce a step (and trigger
       // its guidance toast) in the frame before the tutorial starts (Phase 11G, G1).
-      isTutorialActive: () => (ctx.tutorial?.active || ctx.tutorial?.due) ?? false
+      isTutorialActive: () => (ctx.tutorial?.active || ctx.tutorial?.due || ctx.challenge?.active) ?? false
     }), ORDER.world, gameplay)
 
     // Navigation (Phase 11C): district tracking (zone banner + "You are here"), destinations chosen in the
@@ -311,13 +312,17 @@ export class Game {
     this._register({ update: () => { if (input.wasActionPressed('campusMap')) flow.ui.open(mapPanel) }, dispose: () => mapPanel.dispose() }, ORDER.flow + 1, gameplay)
     // First-time tutorial (Phase 11F): starts on the first Free Roam; Esc → Replay / Skip tutorial.
     ctx.tutorial = this._register(new Tutorial({
-      events, input, player: player.controller, cameraRig, nav: ctx.nav, progress: ctx.progress, hintsOn: () => settings.get('tutorialHints')
+      events, input, player: player.controller, cameraRig, nav: ctx.nav, progress: ctx.progress, hintsOn: () => settings.get('tutorialHints'),
+      isBlocked: () => ctx.challenge?.active ?? false
     }), ORDER.flow + 2, gameplay)
     this._own(new TutorialCard({ hud: ctx.hud, events, tutorial: ctx.tutorial, bindings: config.input.bindings }))
     // Contextual key help (Phase 11F.6): W A S D pressed to walk → 'Move with the arrow keys'. After interaction.
     this._register(new KeyHelp({
       input, events, player: player.controller, getTarget: () => ctx.interaction.target, bindings: config.input.bindings, isTutorialActive: () => ctx.tutorial.active
     }), ORDER.interaction + 1, gameplay)
+
+    // Challenge Mode (Phase 10): three missions in the same campus, on top of Free Roam (main menu → Challenges).
+    ctx.challenge = this._register(new ChallengeMode({ ctx }), ORDER.flow + 3, gameplay)
 
     // CG CONCEPT: Shader warm-up (pre-compilation).
     // WebGL compiles each material's GLSL program the first time it is drawn, which stalls that frame
@@ -413,6 +418,7 @@ function isDebugEnabled (flag) {
  * @property {CameraHud} [cameraHud]
  * @property {Minimap} [minimap]
  * @property {Tutorial} [tutorial]
+ * @property {ChallengeMode} [challenge]
  * @property {HTMLElement} uiRoot
  * @property {import('./core/Debug.js').Debug | null} debug
  */

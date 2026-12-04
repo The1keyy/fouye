@@ -61,6 +61,33 @@ export class AccessRoutine {
     return true
   }
 
+  /**
+   * A tour (Phase 10): the avatar tries several doors in a row, walking straight from door to door instead of
+   * going home between attempts (work shifts and the stolen-badge drill in Level 3).
+   * @param {string} principalId
+   * @param {[string, string][]} attempts [action, doorId]
+   */
+  tour (principalId, attempts) {
+    const a = this.avatar(principalId)
+    if (!a || !attempts.every(([, d]) => d in this.doors)) return false
+    a.queue.push(...attempts)
+    a.chain = true
+    if (a.state === 'idle') a.timer = 0
+    return true
+  }
+
+  /** Everyone back to their idle spot, nothing queued (missions start from a clean state). */
+  resetAvatars () {
+    for (const a of this.avatars) {
+      Object.assign(a, { x: a.home.x, z: a.home.z, heading: Math.PI, moving: false, state: 'idle', job: null, path: [], timer: 1, queue: [], chain: false })
+    }
+  }
+
+  /** True while any avatar has something left to do from a request or tour. */
+  get busy () {
+    return this.avatars.some((a) => a.queue.length > 0 || (a.state !== 'idle' && a.chain))
+  }
+
   /** @param {number} dt */
   update (dt) {
     for (const a of this.avatars) {
@@ -69,7 +96,10 @@ export class AccessRoutine {
         if (a.timer <= 0) this._start(a)
       } else if (a.state === 'trying') {
         a.timer -= dt
-        if (a.timer <= 0) this._goHome(a)
+        if (a.timer <= 0) {
+          if (a.chain && a.queue.length) this._start(a, true)
+          else this._goHome(a)
+        }
       } else {
         this._walk(a, dt)
       }
@@ -77,7 +107,7 @@ export class AccessRoutine {
   }
 
   /** @private */
-  _start (a) {
+  _start (a, fromDoor = false) {
     let job = a.queue.shift()
     if (!job) {
       if (!this.ambient || !a.jobs.length) { a.timer = 1; return }
@@ -85,7 +115,10 @@ export class AccessRoutine {
     }
     a.job = job
     const doorX = this.doors[job[1]].x
-    a.path = [{ x: doorX + (a.home.x < doorX ? -1.2 : 1.2), z: this.config.approachZ }, { x: doorX, z: this.config.doorZ }]
+    // On a tour the avatar is already at a door: walk along the door line to the next one.
+    a.path = fromDoor
+      ? [{ x: doorX, z: this.config.doorZ }]
+      : [{ x: doorX + (a.home.x < doorX ? -1.2 : 1.2), z: this.config.approachZ }, { x: doorX, z: this.config.doorZ }]
     a.state = 'toDoor'
   }
 
@@ -126,6 +159,7 @@ export class AccessRoutine {
       a.timer = this.config.tryTime
     } else {
       a.state = 'idle'
+      a.chain = false
       a.heading = Math.PI
       const [lo, hi] = this.config.idleTime
       a.timer = a.queue.length ? 0.2 : lo + (hi - lo) * this.random()

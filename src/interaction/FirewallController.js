@@ -61,6 +61,10 @@ export class FirewallController {
     this._lastThreat = -10
     this._lastSecure = -10
     this._lastBreachToast = -10
+    /** Challenge Mode (Phase 10): missions don't save over the sandbox rules, show no sandbox hints, and run their own waves. */
+    this.saving = true
+    this.hintsEnabled = true
+    this.waveHandler = null
 
     const saved = storage.read()[SAVE_SECTION]?.firewallRules
     const start = Array.isArray(saved) && saved.every((r) => validateRule(r).length === 0) ? saved : PRESETS[SANDBOX_START].rules
@@ -105,6 +109,7 @@ export class FirewallController {
 
   /** Send test wave (console button / F inside the console). */
   sendWave () {
+    if (this.waveHandler) return this.waveHandler()
     this.scheduler.wave()
     this.events.emit('firewall:wave', {})
     this.events.emit('hud:toast', { title: 'Test wave incoming', text: 'Visitors and attacks are heading for the gate.', kind: 'info', duration: 3 })
@@ -137,6 +142,12 @@ export class FirewallController {
       breaches: this.history.filter((h) => h.breach).length,
       feed: this.feed
     }
+  }
+
+  /** Clears the console's last-minute scores and feed (a mission's waves must not count in the sandbox). */
+  clearStats () {
+    this.history.length = 0
+    this.feed.length = 0
   }
 
   /** @param {import('../core/Debug.js').Debug} debug */
@@ -172,6 +183,7 @@ export class FirewallController {
     if (this.feed.length > FEED_SIZE) this.feed.length = FEED_SIZE
     p.verdictEntry = { t: this.time, malicious: p.header.malicious, allowed, breach: false }
     this.history.push(p.verdictEntry)
+    this.events.emit('firewall:verdict', { type: p.type, malicious: p.header.malicious, allowed, text: this.feed[0].text })
     return allowed
   }
 
@@ -199,7 +211,7 @@ export class FirewallController {
 
   /** First visit near a wide-open gate: say what's wrong and how to fix it (once, persisted). @private */
   _maybeHint () {
-    if (!this.progress || this.progress.hasFlag(HINT_FLAG)) return
+    if (!this.hintsEnabled || !this.progress || this.progress.hasFlag(HINT_FLAG)) return
     if (Math.hypot(this.player.position.x - this.gatePoint.x, this.player.position.z - this.gatePoint.z) > HINT_RANGE) return
     if (!this.engine.rules.some((r) => r.action === 'ALLOW' && r.source === 'ANY' && r.port === 'ANY')) return
     this.progress.setFlag(HINT_FLAG)
@@ -208,6 +220,7 @@ export class FirewallController {
 
   /** @private */
   _save () {
+    if (!this.saving) return
     this.storage.write(SAVE_SECTION, { ...(this.storage.read()[SAVE_SECTION] ?? {}), firewallRules: this.engine.toJSON() })
   }
 }

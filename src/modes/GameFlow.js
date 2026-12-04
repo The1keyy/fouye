@@ -1,6 +1,6 @@
 import { StateMachine } from '../core/StateMachine.js'
 import { UIManager } from '../ui/UIManager.js'
-import { createActivityPanel, createChallengesPanel, createControlsGuide, createCreditsPanel, createGlossaryPanel, createMainMenu, createPauseMenu } from '../ui/panels/menus.js'
+import { createActivityPanel, createControlsGuide, createCreditsPanel, createGlossaryPanel, createMainMenu, createPauseMenu } from '../ui/panels/menus.js'
 import { MenuMode } from './MenuMode.js'
 import { setStatusPalette } from '../visuals/statusColors.js'
 import { FREE_ROAM_WELCOME } from '../content/freeRoam.js'
@@ -78,7 +78,7 @@ export class GameFlow {
     this.panels = {
       main: createMainMenu({
         onFreeRoam: () => this.startFreeRoam(),
-        onChallenges: () => ui.open(this.panels.challenges),
+        onChallenges: () => this.ctx.challenge?.openSelect(),
         onControls: () => ui.open(this.panels.controls),
         onSettings: () => this.panels.settings && ui.open(this.panels.settings),
         onCredits: () => ui.open(this.panels.credits)
@@ -87,6 +87,8 @@ export class GameFlow {
         onResume: () => this.resume(),
         onMap: () => this.panels.map && ui.open(this.panels.map),
         onTutorial: () => this.toggleTutorial(),
+        onRestartMission: () => this.ctx.challenge?.restart(),
+        onExitMission: () => this.ctx.challenge?.exit(),
         onReturnHub: () => this.returnToHub(),
         onResetPosition: () => this.resetPosition(),
         onControls: () => ui.open(this.panels.controls),
@@ -95,7 +97,6 @@ export class GameFlow {
         onActivity: () => ui.open(this.panels.activity),
         onQuit: () => this.quitToMenu()
       }),
-      challenges: createChallengesPanel(ui),
       controls: createControlsGuide(ui, config.input.bindings),
       credits: createCreditsPanel(ui),
       glossary: createGlossaryPanel(ui, () => ctx.progress?.unlockedTerms() ?? []),
@@ -123,8 +124,8 @@ export class GameFlow {
           enter: (from) => {
             if (from === 'MENU') {
               this._placeCameraBehindPlayer()
-              // The tutorial has its own welcome: one voice at a time (Phase 11G, G1).
-              if (!this.ctx.tutorial?.due) events.emit('hud:toast', { ...FREE_ROAM_WELCOME, kind: 'success', duration: 6 })
+              // The tutorial and missions have their own welcome: one voice at a time (Phase 11G, G1).
+              if (!this.ctx.tutorial?.due && !this.ctx.challenge?.active) events.emit('hud:toast', { ...FREE_ROAM_WELCOME, kind: 'success', duration: 6 })
             }
             ui.setGameplayActive(true)
           },
@@ -135,6 +136,7 @@ export class GameFlow {
             // The tutorial entry says what it will do: skip while it runs, replay otherwise.
             const t = this.ctx.tutorial
             this.panels.pause.tutorialButton.querySelector('.menu-btn__label').textContent = t?.active ? 'Skip tutorial' : 'Replay tutorial'
+            this.panels.pause.setMission(this.ctx.challenge?.active ? this.ctx.challenge.def : null)
             ui.open(this.panels.pause)
           },
           exit: () => ui.closeAll()
@@ -264,6 +266,12 @@ export class GameFlow {
     this._offUnlock()
     this.ui.dispose()
     for (const p of Object.values(this.panels)) p?.dispose()
+  }
+
+  /** Camera behind the player in the chosen view (mission start). */
+  resetCamera () {
+    this.ctx.cameraModes?.exitOverview({ animate: false })
+    this._placeCameraBehindPlayer()
   }
 
   /** @private */

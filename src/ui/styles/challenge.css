@@ -1,0 +1,72 @@
+/* Challenge Mode (Phase 10): level select, briefing, results, the HUD mission card. Tokens only (DESIGN_SYSTEM §1);
+   zone colours come from [data-zone] (hud.css), statuses always pair colour with a shape and a word. */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Stars: shape + count for assistive tech (aria-label), gold when earned ---- */
+.challenge-stars { display: inline-flex; gap: 2px; font-size: var(--fy-text-lg); line-height: 1; letter-spacing: 0; }
+.challenge-stars__on { color: var(--fy-zone-gateway); text-shadow: 0 0 8px rgba(255, 194, 74, 0.45); }
+.challenge-stars__off { color: var(--fy-text-subtle); }
+
+/* ---- Level select ---- */
+.challenge-list { display: grid; gap: var(--fy-space-3); }
+.challenge-level {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--fy-space-4);
+  align-items: center;
+  padding: var(--fy-space-3) var(--fy-space-4);
+  border: 1px solid var(--fy-border);
+  border-left: 3px solid var(--zone-color, var(--fy-accent));
+  border-radius: var(--fy-radius-md);
+  background: var(--fy-surface-3);
+  color: var(--fy-text);
+}
+.challenge-level.is-locked { border-left-color: var(--fy-neutral); opacity: 0.85; }
+.challenge-level__info { display: grid; gap: var(--fy-space-1); }
+.challenge-level__title { font-size: var(--fy-text-md); }
+.challenge-level__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fy-space-1) var(--fy-space-3); font-size: var(--fy-text-sm); }
+.challenge-level__status .panel-subtle { margin: 0; }
+.challenge-level__theme { color: var(--fy-text-muted); }
+
+/* ---- Briefing + results ---- */
+.panel--briefing { width: min(40rem, 94vw); border-top: 3px solid var(--zone-color, var(--fy-accent)); }
+/* Long results scroll inside the body; the header and the actions stay on screen (720-px windows). */
+.panel--briefing { display: flex; flex-direction: column; overflow: hidden; }
+.panel--briefing .panel__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: var(--fy-space-1); }
+.panel--briefing .panel__header, .panel--briefing .panel__footer { flex-shrink: 0; }
+.panel--briefing .panel__footer { flex-wrap: wrap; }
+.panel--briefing .panel__footer .menu-btn { white-space: nowrap; min-width: 0; }
+.challenge-briefing, .challenge-results { display: grid; gap: var(--fy-space-3); }
+.challenge-briefing__theme { margin: 0; color: var(--zone-color, var(--fy-accent)); }
+.challenge-briefing__scenario { margin: 0; font-size: var(--fy-text-md); line-height: 1.5; color: var(--fy-text); }
+.challenge-briefing__learn, .challenge-results__criteria, .challenge-results__objectives { margin: 0; padding-left: 0; list-style: none; display: grid; gap: var(--fy-space-2); }
+.challenge-briefing__learn li { padding-left: var(--fy-space-4); position: relative; color: var(--fy-text); }
+.challenge-briefing__learn li::before { content: '◆'; position: absolute; left: 0; color: var(--zone-color, var(--fy-accent)); font-size: 0.7em; top: 0.3em; }
+.challenge-briefing__keys { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--fy-space-2); color: var(--fy-text-muted); font-size: var(--fy-text-sm); }
+.challenge-briefing__key { display: inline-flex; gap: 2px; }
+.challenge-results__top { display: flex; align-items: center; gap: var(--fy-space-3); flex-wrap: wrap; }
+.challenge-results__title { font-size: var(--fy-text-lg); }
+.challenge-results__reason { margin: 0; color: var(--fy-text); line-height: 1.5; }
+.challenge-results__criteria li, .challenge-results__objectives li { color: var(--fy-text-muted); font-size: var(--fy-text-sm); }
+.challenge-results__criteria li.is-met, .challenge-results__objectives li.is-met { color: var(--fy-text); }
+.challenge-results__concepts { margin: 0; color: var(--fy-text-muted); font-size: var(--fy-text-sm); line-height: 1.5; }
+.panel--briefing[data-result='failed'] { border-top-color: var(--fy-danger); }
+
+/* ---- HUD mission card (shares the tutorial card's frame) ---- */
+.challenge-card { border-left-color: var(--fy-zone-gateway); }
+.challenge-card__step { color: var(--fy-text-muted); font-size: var(--fy-text-caption); }
+.challenge-card__progress { margin: 0; color: var(--fy-accent); font-size: var(--fy-text-sm); font-variant-numeric: tabular-nums; }
+.challenge-card__tip { margin: 0; color: var(--fy-text-subtle); font-size: var(--fy-text-caption); }
+.challenge-card__list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fy-text-sm); color: var(--fy-text-muted); }
+.challenge-card__list li.is-current { color: var(--fy-text); font-weight: 600; }
+.challenge-card__list li.is-current::before { content: '▸ '; color: var(--fy-accent); }
+.challenge-card__list li.is-done { color: var(--fy-text-subtle); }
+.challenge-card__help { border-left-color: var(--fy-zone-gateway); }

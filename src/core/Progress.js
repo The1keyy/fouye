@@ -1,6 +1,6 @@
 /**
  * The player's learning progress: which info terminals have been read (and so which glossary terms
- * are unlocked). Level stars join this in Phase 10.
+ * are unlocked), small milestones, and the best result of each challenge level (Phase 10).
  *
  * Persisted in the save (`utils/storage.js`, key fouye:v1) under `progress`. Pure logic: storage and
  * the event bus are injected, so it runs in Node tests. Saved ids are validated against the current
@@ -23,6 +23,33 @@ export class Progress {
     this.discovered = new Set(ids.filter((id) => typeof id === 'string' && id in terminals))
     /** Small persisted milestones, e.g. completed Free Roam first steps. @type {Set<string>} */
     this.flags = new Set((Array.isArray(saved.flags) ? saved.flags : []).filter((f) => typeof f === 'string'))
+    /** Challenge results by level number: { stars 0–3, completed }. Validated on load. */
+    this.levels = {}
+    for (const [n, r] of Object.entries(saved.levels ?? {})) {
+      if (!/^[1-9]$/.test(n) || !r || typeof r !== 'object') continue
+      this.levels[n] = { stars: Math.max(0, Math.min(3, Math.floor(Number(r.stars) || 0))), completed: r.completed === true }
+    }
+  }
+
+  /** Best saved result of a challenge level, or null if never completed or played. */
+  levelResult (n) {
+    return this.levels[n] ?? null
+  }
+
+  /** Level 1 is always open; every other level opens when the one before it was completed. */
+  isLevelUnlocked (n) {
+    return n <= 1 || this.levels[n - 1]?.completed === true
+  }
+
+  /**
+   * Saves a level's best result (more stars win; a completion is never undone).
+   * @param {number} n
+   * @param {{ stars: number, completed: boolean }} best
+   */
+  recordLevel (n, best) {
+    this.levels[n] = { stars: best.stars, completed: best.completed }
+    this._save()
+    this.events?.emit('challenge:saved', { level: n, ...this.levels[n] })
   }
 
   get count () {
@@ -80,12 +107,13 @@ export class Progress {
   reset () {
     this.discovered.clear()
     this.flags.clear()
+    this.levels = {}
     this._save()
     this.events?.emit('terminal:discovered', { id: null, count: 0, total: this.total })
   }
 
   /** @private */
   _save () {
-    this.storage.write('progress', { ...(this.storage.read().progress ?? {}), discoveredTerminals: [...this.discovered], flags: [...this.flags] })
+    this.storage.write('progress', { ...(this.storage.read().progress ?? {}), discoveredTerminals: [...this.discovered], flags: [...this.flags], levels: this.levels })
   }
 }

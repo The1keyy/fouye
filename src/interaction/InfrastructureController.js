@@ -82,11 +82,24 @@ export class InfrastructureController {
       }))
     }
 
+    /** Challenge Mode hook (Phase 10): `(id) => true` when a level handles E on that resource itself. */
+    this.useHandler = null
+    /** True while a mission sets up or restores machines: their state changes are not announced as news. */
+    this.quiet = false
     this._syncBadges()
     this._offs = [
-      events.on('interact:use', ({ kind, id }) => { if (kind === 'resource') this.model.togglePower(id) }),
+      events.on('interact:use', ({ kind, id }) => { if (kind === 'resource' && !this.useHandler?.(id)) this.model.togglePower(id) }),
       events.on('interact:resourceInfo', () => this.toggleCard())
     ]
+  }
+
+  /** Overrides a resource's E label (Challenge Mode); `resyncLabels` restores the power labels. */
+  setInteractLabel (id, label) {
+    this.interactables[id]?.setInteractLabel(label)
+  }
+
+  resyncLabels () {
+    for (const [id, it] of Object.entries(this.interactables)) it.setInteractLabel(INTERACT_LABEL[this.model.status(id)])
   }
 
   /** D: shows/hides the live resource card. */
@@ -189,7 +202,7 @@ export class InfrastructureController {
     const text = to === 'offline' ? `${name} powered off` : to === 'failed' ? `${name} failed` : `${name} back online`
     // Switching power is the player's own action: confirm it in the action bar + log (routine), but a
     // failure is news: show it.
-    this.events.emit('hud:toast', { title: text, text: to === 'failed' ? failureHelp(name) : '', kind: to === 'online' ? 'success' : to === 'failed' ? 'danger' : 'warning', routine: to !== 'failed' })
+    if (!this.quiet) this.events.emit('hud:toast', { title: text, text: to === 'failed' ? failureHelp(name) : '', kind: to === 'online' ? 'success' : to === 'failed' ? 'danger' : 'warning', routine: to !== 'failed' })
     this.events.emit('infra:stateChanged', { id, from, to })
     this._refreshTimer = 0
   }

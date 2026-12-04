@@ -30,6 +30,11 @@ export class Companion {
     return this.model.root
   }
 
+  /** Level complete (Phase 10): spin, hop, wag. @param {boolean} [spin] false with reduced motion */
+  celebrate (spin = true) {
+    this.animator.celebrate(spin)
+  }
+
   /** @param {number} dt */
   update (dt) {
     const c = this.controller

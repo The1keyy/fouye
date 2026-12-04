@@ -107,6 +107,23 @@ export class NavigationSystem {
   }
 
   /**
+   * Challenge Mode (Phase 10): the current mission objective's place. Like a player's choice (the first-steps
+   * guide never replaces it), announced as an objective. Ignored when navigation help is off.
+   * @param {string} id destination id
+   */
+  setMissionDestination (id) {
+    const d = DESTINATIONS.find((x) => x.id === id)
+    if (!d || !this.enabled) return false
+    this._start({ ...d, source: 'mission' })
+    return true
+  }
+
+  /** Ends mission guidance (objective done, mission over); the player's own destination is kept. */
+  clearMissionDestination () {
+    if (this.destination?.source === 'mission') this.clearDestination(false)
+  }
+
+  /**
    * Starts guidance to a spot marked on the campus map (Phase 11F). The spot is snapped to walkable ground
    * first (never inside a building, a prop or the water).
    * @param {number[]} point [x, z]
@@ -173,7 +190,7 @@ export class NavigationSystem {
     this._recompute()
     // Contextual hint (Full): say where the arrows lead, once per new destination.
     if (this.getAssist() === 'full') {
-      const title = dest.source === 'objective' ? NAV_TEXT.objective(dest.name) : NAV_TEXT.heading(dest.name)
+      const title = dest.source === 'player' ? NAV_TEXT.heading(dest.name) : NAV_TEXT.objective(dest.name)
       this.events.emit('hud:toast', { title, text: NAV_TEXT.follow, kind: 'info', duration: 4, tag: 'nav' })
     }
   }
@@ -208,7 +225,7 @@ export class NavigationSystem {
   _onStep (id) {
     this.step = id
     this._suppressStep = null
-    if (this.destination?.source === 'player') return // the player's own choice wins
+    if (this.destination?.source === 'player' || this.destination?.source === 'mission') return // the player's own choice / the mission wins
     this._guideStep()
   }
 

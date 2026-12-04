@@ -89,7 +89,8 @@ export class SecurityConsole extends Panel {
     this.advanced = false
     const presets = el('div', 'fw-tools')
     presets.append(el('span', 'fw-tools__label', 'Start from:'))
-    for (const [key, preset] of Object.entries(PRESETS)) this._smallButton(preset.label, () => this._preset(key), presets)
+    this.presetButtons = {}
+    for (const [key, preset] of Object.entries(PRESETS)) this.presetButtons[key] = this._smallButton(preset.label, () => this._preset(key), presets)
     const tools = el('div', 'fw-tools')
     this.addRuleButton = this._smallButton('+ Add rule', () => this._add(), tools)
     this.advancedButton = button('Advanced', () => this.setAdvanced(!this.advanced), { size: 'sm', variant: 'ghost', focusKey: 'tool:advanced', title: 'Show protocol and hit counts' })
@@ -145,6 +146,15 @@ export class SecurityConsole extends Panel {
   runAction () {
     if (this.activeTab === 'iam') this.iamTab.runTest()
     else this.onSendWave()
+  }
+
+  /**
+   * Challenge Mode (Phase 10): hides the presets that would hand over the answer (Recommended rules, the Least
+   * privilege and sandbox Reset attachments). Players solve the mission themselves; Free Roam shows them again.
+   */
+  setSolutionsHidden (hidden) {
+    this.presetButtons.recommended.hidden = hidden
+    this.iamTab?.setPresetsHidden(hidden)
   }
 
   /** @private */
