@@ -98,6 +98,8 @@ try {
 
   // Wrong-key help in Free Roam.
   await page.eval('window.__toasts.length = 0, true')
+  // "While standing": wait until the walk has stopped (pressing during the deceleration was a race, 11G.4).
+  await page.waitFor('FOUYE.player.controller.speed < 0.05', 5000).catch(() => {})
   await page.press('KeyA'); await page.press('KeyS'); await page.sleep(400)
   if (await page.eval('FOUYE.flow.ui.isOpen')) { await page.press('Escape'); await page.sleep(200) }
   if (await page.eval('FOUYE.freeRoam?.networkView ?? false')) await page.press('KeyA')

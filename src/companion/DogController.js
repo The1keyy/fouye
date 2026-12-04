@@ -50,6 +50,9 @@ export class DogController {
     this.stuckTime = 0
     /** How many times the stuck-recovery fired (debug / tests). */
     this.recoveries = 0
+    /** Smoothed speed at which the gap to the player shrinks (m/s; negative = falling behind). */
+    this.closing = 0
+    this._lastDistToPlayer = null
     this._body = { radius: config.radius, height: config.height, stepHeight: config.stepHeight }
 
     this.teleportToSlot()
@@ -63,6 +66,8 @@ export class DogController {
     this.velocity.set(0, 0, 0)
     this.orientation.copy(this.target.orientation)
     this.idleTime = 0
+    this.closing = 0
+    this._lastDistToPlayer = null
   }
 
   /** @param {number} dt seconds */
@@ -116,6 +121,8 @@ export class DogController {
     if (this.velocity.x * this.velocity.x + this.velocity.z * this.velocity.z < 1e-6) this.velocity.x = this.velocity.z = 0
 
     // ---- Move through the world (walls push it aside; velocity into walls is removed) ----
+    const x0 = this.position.x
+    const z0 = this.position.z
     if (this.collision) {
       this.collision.moveCharacter(this.position, this.velocity.x * dt, this.velocity.z * dt, this._body)
       for (let i = 0; i < this.collision.contactCount; i++) {
@@ -131,6 +138,9 @@ export class DogController {
       this.position.z += this.velocity.z * dt
     }
     this.speed = Math.hypot(this.velocity.x, this.velocity.z)
+    // Ground actually covered this frame: pressed into a corner, the velocity can flicker above the stuck
+    // threshold while the dog barely moves (Phase 11G.4), so stuck detection uses real displacement.
+    const moved = dt > 0 ? Math.hypot(this.position.x - x0, this.position.z - z0) / dt : this.speed
 
     // ---- Facing: travel direction when moving, otherwise turn to face the player ----
     const toPlayerYaw = Math.atan2(-(player.x - this.position.x), -(player.z - this.position.z))
@@ -148,7 +158,13 @@ export class DogController {
     // Steering has no path-finding, so a wall between the dog and its slot can pin it. If it is far
     // from the slot yet barely moving for a while, it "catches up" by reappearing in the slot
     // (pushed out of any collider). Cheap and robust; the dog is never lost.
-    if (distToSlot > c.stuckDistance && this.speed < c.stuckSpeed) {
+    // Lagging: far behind and not closing the gap (sliding along a wall the player went around) counts too.
+    if (this._lastDistToPlayer !== null && dt > 0) {
+      this.closing = damp(this.closing, (this._lastDistToPlayer - distToPlayer) / dt, c.lagSmoothing, dt)
+    }
+    this._lastDistToPlayer = distToPlayer
+    const lagging = distToPlayer > c.lagDistance && this.closing < c.lagClosingSpeed
+    if ((distToSlot > c.stuckDistance && moved < c.stuckSpeed) || lagging) {
       this.stuckTime += dt
       if (this.stuckTime > c.stuckTimeout) {
         this.teleportToSlot()
@@ -156,7 +172,7 @@ export class DogController {
         this.stuckTime = 0
       }
     } else {
-      this.stuckTime = Math.max(0, this.stuckTime - dt * 2)
+      this.stuckTime = Math.max(0, this.stuckTime - dt) // one brief slide doesn't wipe the timer
     }
 
     // ---- Sit when everyone is still for a while ----

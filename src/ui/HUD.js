@@ -13,7 +13,7 @@ const CONFIRM_TIME = 2.5 // s a routine confirmation stays in the action bar
  *  - key prompts (bottom center): `showPrompt(id, [{ action, text }])` → "[E] Open console"; key labels
  *    come from the live bindings via content/controls.js, so rebinding updates them. Phase 6 uses this.
  *  - notifications (bottom left, max 2): `toast(text, { kind, title, duration, routine })`, or emit
- *    'hud:toast' { title, text, kind, duration, routine }. Each has a severity icon, a short title and one
+ *    'hud:toast' { title, text, kind, duration, routine, tag }. Each has a severity icon, a short title and one
  *    line. `routine` messages (results of the player's own action) skip the pop-up and only go to the
  *    activity log (`log`, shown from the pause menu); 'hud:activity' lets the action bar confirm them.
  *  - crosshair (center): subtle; brighter while the mouse is captured for mouse look
@@ -35,6 +35,7 @@ export class HUD {
     this.bindings = bindings
     this.config = config
     this.toasts = []
+    this._compact = { network: false, overview: false }
     this.prompts = new Map()
     /** Recent notifications, newest first (the pause menu's Activity log). */
     this.log = []
@@ -79,13 +80,18 @@ export class HUD {
     this._offs = [
       events.on('state:changed', ({ to }) => this.setVisible(to === 'FREE_ROAM' || to === 'CHALLENGE')),
       events.on('input:pointerlock', ({ locked }) => this.el.classList.toggle('is-locked', locked)),
-      events.on('hud:toast', ({ text, kind, duration, title, routine }) => this.toast(text, { kind, duration, title, routine })),
+      events.on('hud:toast', ({ text, kind, duration, title, routine, tag }) => this.toast(text, { kind, duration, title, routine, tag })),
       events.on('terminal:discovered', ({ id, count, total }) => this.setDiscovery(count, total, id !== null)),
-      events.on('camera:mode', ({ mode }) => this.setToggle('overview', mode === 'overview')),
+      events.on('camera:mode', ({ mode }) => {
+        this.setToggle('overview', mode === 'overview')
+        this._compact.overview = mode === 'overview' // the overview indicator needs the top (Phase 11G, G5)
+        this._syncCompact()
+      }),
       events.on('network:view', ({ visible }) => {
         this.setToggle('toggleNetworkView', visible)
         // Progressive disclosure: the legend needs the left side, so the guide shrinks to one line.
-        this.objectives.classList.toggle('is-compact', visible)
+        this._compact.network = visible
+        this._syncCompact()
       })
     ]
   }
@@ -130,7 +136,7 @@ export class HUD {
    * @param {string} text one line (≤ 80 characters)
    * @param {{ kind?: 'info'|'success'|'warning'|'danger', title?: string, duration?: number, routine?: boolean }} [opts]
    */
-  toast (text, { kind = 'info', title = '', duration, routine = false } = {}) {
+  toast (text, { kind = 'info', title = '', duration, routine = false, tag = null } = {}) {
     this.log.unshift({ kind, title, text, at: Date.now() })
     if (this.log.length > LOG_SIZE) this.log.length = LOG_SIZE
     this.events.emit('hud:activity', { kind, title, text, routine })
@@ -141,6 +147,9 @@ export class HUD {
       this._confirmLife = CONFIRM_TIME
       return null
     }
+    // A tagged notification replaces the previous one with the same tag (e.g. navigation guidance), so an
+    // outdated instruction never stays on screen next to the new one (Phase 11G, G6).
+    if (tag) this.toasts.filter((t) => t.tag === tag).forEach((t) => this._removeToast(t))
     const node = el('div', `hud-toast hud-toast--${kind}`)
     node.setAttribute('role', kind === 'danger' || kind === 'warning' ? 'alert' : 'status')
     const icon = el('span', 'hud-toast__icon', STATUS[kind]?.icon ?? STATUS.info.icon)
@@ -150,7 +159,7 @@ export class HUD {
     if (text) node.append(el('span', 'hud-toast__text', text))
     this.toastStack.append(node)
     requestAnimationFrame(() => node.classList.add('is-in'))
-    this.toasts.push({ node, kind, life: duration ?? LIFE[kind] ?? this.config.toastDuration })
+    this.toasts.push({ node, kind, tag, life: duration ?? LIFE[kind] ?? this.config.toastDuration })
     while (this.toasts.length > this.config.maxToasts) {
       const calm = this.toasts.find((t) => t.kind === 'info' || t.kind === 'success')
       this._removeToast(calm ?? this.toasts[0])
@@ -216,6 +225,11 @@ export class HUD {
   }
 
   /** @private */
+  /** The guide shrinks to its title while the network legend or the overview needs the space. @private */
+  _syncCompact () {
+    this.objectives.classList.toggle('is-compact', this._compact.network || this._compact.overview)
+  }
+
   _removeToast (t) {
     this.toasts.splice(this.toasts.indexOf(t), 1)
     t.node.classList.remove('is-in')

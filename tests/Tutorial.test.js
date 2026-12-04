@@ -98,3 +98,13 @@ test('skip ends it for good; W A S D on the walking step shows the arrow-keys hi
   assert.equal(t.active, false)
   assert.equal(t.completed, true)
 })
+
+test('`due` says the tutorial will start, before it starts (other guides stay quiet in that frame, 11G G1)', () => {
+  const a = setup()
+  assert.equal(a.t.due, true, 'new player')
+  assert.equal(a.t.active, false)
+  a.events.emit('state:changed', { from: 'MENU', to: 'FREE_ROAM' })
+  a.t.skip()
+  assert.equal(a.t.due, false, 'skipped: never due again')
+  assert.equal(setup({ flags: ['firstSteps:done'] }).t.due, false, 'experienced player')
+})

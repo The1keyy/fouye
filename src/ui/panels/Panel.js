@@ -125,6 +125,7 @@ export class Panel {
 
   /** @private */
   _onKeyDown (e) {
+    if (e.code === 'Tab') return this._trapTab(e)
     const items = this.navItems()
     if (items.length === 0) return
     const i = items.indexOf(document.activeElement)
@@ -139,7 +140,26 @@ export class Panel {
       next.focus({ preventScroll: true })
     }
   }
+
+  /**
+   * Tab / Shift+Tab wrap around inside the open panel instead of leaving it for the (inactive) page behind
+   * (11G.6: focus used to escape every modal panel after its last control).
+   * @private
+   */
+  _trapTab (e) {
+    const tabbable = [...this.el.querySelectorAll(TABBABLE)].filter((n) => !n.disabled && n.offsetParent !== null)
+    if (tabbable.length === 0) return
+    const first = tabbable[0]
+    const last = tabbable[tabbable.length - 1]
+    const inside = this.el.contains(document.activeElement)
+    if (!inside || (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+      e.preventDefault()
+      ;(e.shiftKey ? last : first).focus({ preventScroll: true })
+    }
+  }
 }
+
+const TABBABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /** Small DOM helper: element with class and optional text. */
 export function el (tag, className = '', text = null) {

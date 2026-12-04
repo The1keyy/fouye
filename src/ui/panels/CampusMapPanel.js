@@ -64,6 +64,7 @@ export function createCampusMapPanel (ui, { nav, model, player, bindings, onGuid
   const T = () => mapTransform({ cx: st.cx, cz: st.cz, scale: fitScale() * ZOOMS[st.zoom], w: canvas.width, h: canvas.height })
 
   function render () {
+    if (!canvas.width || !canvas.height) return // not laid out (closed before its first frame)
     const t = T()
     const key = `${canvas.width}x${canvas.height}|${st.cx.toFixed(2)}|${st.cz.toFixed(2)}|${st.zoom}`
     if (key !== st.layerKey) { // static layers only redraw when the view changes
@@ -196,6 +197,7 @@ export function createCampusMapPanel (ui, { nav, model, player, bindings, onGuid
     show()
     requestAnimationFrame(() => {
       const r = stage.getBoundingClientRect()
+      if (!r.width || !r.height) return // closed again within the same frame (N pressed twice quickly, 11G.6)
       canvas.width = Math.round(r.width * dpr)
       canvas.height = Math.round(r.height * dpr)
       st.zoom = 1

@@ -73,6 +73,23 @@ test('objective guidance: read → nearest unread terminal; network view → now
   assert.equal(nav.destination.id, 'webServers')
 })
 
+test('objective guidance re-picks the nearest terminal as the player wanders off (11G.4)', () => {
+  const { nav, events, player } = setup()
+  events.emit('freeRoam:step', { id: 'read' })
+  assert.equal(nav.destination.id, 'terminal:hub-welcome', 'at the spawn: the hub terminal')
+  player.position.x = 0; player.position.z = -36 // walked to the Identity vault instead
+  nav.update(1)
+  assert.ok(nav.destination.id.startsWith('terminal:') && nav.destination.id !== 'terminal:hub-welcome', nav.destination.id)
+  assert.equal(nav.destination.zone, 'identity')
+  const id = nav.destination.id
+  nav.update(1)
+  assert.equal(nav.destination.id, id, 'stable while standing still')
+  nav.setDestination('vaults') // the player's own choice is never replaced
+  player.position.z = 18
+  nav.update(1)
+  assert.equal(nav.destination.id, 'vaults')
+})
+
 test("the player's own destination is not overridden by the checklist; Stop suppresses the step's guidance", () => {
   const { nav, events } = setup()
   nav.setDestination('vaults')

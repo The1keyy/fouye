@@ -5,6 +5,7 @@ import { World } from '../src/world/World.js'
 import { CollisionWorld } from '../src/physics/CollisionWorld.js'
 import { config } from '../src/config.js'
 import { NAV_EDGES, NAV_NODES, PLAZA_ANCHOR, zoneAt } from '../src/navigation/campusNav.js'
+import { DESTINATIONS } from '../src/content/wayfinding.js'
 import { NavGraph, obstaclesFrom, pathLength, sampleAlong, segmentClear, snapToWalkable } from '../src/navigation/pathfinding.js'
 
 let cached = null
@@ -61,9 +62,26 @@ test('zoneAt: districts, hub default, hysteresis at the border', () => {
   assert.equal(zoneAt(40, 0), 'security')
   assert.equal(zoneAt(0, -40), 'identity')
   assert.equal(zoneAt(0, 44), 'gateway')
+  assert.equal(zoneAt(40, 31), 'harborwalk', 'the waterfront is not the Security Zone (11G, G7)')
+  assert.equal(zoneAt(42, 40), 'harborwalk', 'the Overlook pier')
+  assert.equal(zoneAt(40, 10), 'security')
   assert.equal(zoneAt(-21, 0), 'hub')
   assert.equal(zoneAt(-21, 0, 'compute'), 'compute', 'just outside the border: still compute')
   assert.equal(zoneAt(-19, 0, 'compute'), 'hub', 'past the pad: back in the hub')
+  // Walking from Security or the Gateway onto the Harborwalk (11G.4: the hysteresis used to keep the old name).
+  assert.equal(zoneAt(42, 31.6, 'security'), 'harborwalk')
+  assert.equal(zoneAt(42, 40, 'gateway'), 'harborwalk')
+  assert.equal(zoneAt(23, 20, 'security'), 'security', 'the border pad still works next to the Harborwalk')
+})
+
+test('arriving at a district entrance means standing in that district (11G.4)', () => {
+  for (const d of DESTINATIONS.filter((x) => ['compute', 'security', 'identity'].includes(x.id))) {
+    // The farthest arrival point toward the hub (the direction you approach from).
+    const len = Math.hypot(d.target[0], d.target[1])
+    const x = d.target[0] - (d.target[0] / len) * d.radius
+    const z = d.target[1] - (d.target[1] / len) * d.radius
+    assert.equal(zoneAt(x, z), d.zone, `${d.id}: arrival at (${x.toFixed(1)}, ${z.toFixed(1)}) is in ${zoneAt(x, z)}`)
+  }
 })
 
 test('sampleAlong spaces samples evenly around corners and points them along the path', () => {

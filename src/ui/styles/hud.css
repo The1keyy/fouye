@@ -254,7 +254,7 @@
 [data-zone='compute'] { --zone-color: #3ee6ff; }
 [data-zone='security'] { --zone-color: #ff6b5e; }
 [data-zone='identity'] { --zone-color: #c18bff; }
-[data-zone='gateway'] { --zone-color: #ffc24a; }
+[data-zone='gateway'], [data-zone='harborwalk'] { --zone-color: #ffc24a; }
 
 .hud-location, .hud-route { display: flex; align-items: center; gap: var(--fy-space-2); font-size: var(--fy-text-sm); white-space: nowrap; }
 .hud-location[hidden], .hud-route[hidden] { display: none; }
@@ -429,3 +429,6 @@
 .tutorial-card__hint { margin: 0; padding: var(--fy-space-1) var(--fy-space-2); font-size: var(--fy-text-sm); color: var(--fy-text); border: 1px dashed var(--fy-border-strong); border-radius: var(--fy-radius-sm); }
 .tutorial-card__praise { display: flex; align-items: center; gap: var(--fy-space-2); margin: 0; font-weight: 700; color: var(--fy-text); }
 .tutorial-card__nav { display: flex; justify-content: flex-end; gap: var(--fy-space-2); }
+
+/* Gameplay keys don't apply while a panel is open; the panel shows its own keys (11G.8, K76). */
+[data-panel-open] .hud-strip { visibility: hidden; }

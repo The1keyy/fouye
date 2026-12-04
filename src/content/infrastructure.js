@@ -57,5 +57,11 @@ export const INFRASTRUCTURE = {
 /** Name used when "all four web servers" is the reason something is idle. */
 export const GROUP_NAMES = { webServers: 'Web Servers' }
 
+/**
+ * Network view legend note: what the simulation simplifies (11G.5). The number matches
+ * config.network.traffic.requestsPerPacket.
+ */
+export const NETWORK_NOTE = 'Simplified: each packet stands for about 150 requests, and the replica only copies the database (here it does not take over).'
+
 /** Short human labels for component states. */
 export const STATUS_LABELS = { online: 'Online', offline: 'Offline', failed: 'Failed' }

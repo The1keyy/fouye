@@ -24,7 +24,7 @@ Order from here: **Phase 11A–11G (UI/UX redesign) → Phase 10 (Challenge Mode
 | 11D | Camera zoom, tilt, presets, overview, movement, comfort (keys Z/X/T/G/V approved) | done |
 | 11E | UMass Boston campus identity: Beacon monument with the floating cloud, plaza, architecture, waterfront | done |
 | 11F | Interactive map (minimap + N), tutorial, learning help, accessibility | done (committed `64aa71f`) |
-| 11G | Usability testing and visual polish | planned |
+| 11G | Usability testing, optimization and final polish | in progress |
 | 10 | Challenge Mode, 3 levels | ⏸ deferred |
 | 12 | Audio (formerly numbered 11) | ⏸ deferred |
 | 13 | Final optimization, testing, deployment, submission (absorbs the former Phase 12 polish list) | planned |
@@ -459,13 +459,46 @@ second navigation system, no second 3D render pass). Keys: **N** opens/closes th
   recover → accessibility → reload keeps preferences), perf vs 11E, full regression, screenshots, docs; automated
   checks and heuristic evaluation are not human usability testing (that is 11G)
 
-### Phase 11G — Usability testing and visual polish
-- [ ] **11G.1 Test plan:** 5 participants (≥ 2 new to cloud computing), think-aloud; tasks: reach each zone,
-  read 3 terminals, switch a server off and explain what happened, make the firewall block attacks while
-  keeping users in, apply least privilege; metrics: task success, time on task, errors, SEQ per task, SUS
-- [ ] **11G.2 Sessions** (run by the user; scripts, consent text and forms prepared here) + affinity mapping
-- [ ] **11G.3 Fixes** for every severity ≥ 3 finding, visual polish pass, full regression + performance check
-  - **AC (11G):** SUS ≥ 70; ≥ 80 % success on core tasks; no open severity-4 issue; 60 FPS / ≤ 150 calls
+### Phase 11G — Usability testing, optimization and final polish (approved 2026-12-03)
+Brief: polish and validate the existing experience; **no major new features**, no WASD movement, Challenge Mode
+and Audio stay deferred. Automated checks + heuristic evaluation are reported separately from human testing;
+no participants or results are invented.
+- [x] **11G.1 User-journey audit:** a first-time, non-technical player's path (first impression → menu → Free Roam
+  → tutorial → controls → destinations → signs → minimap/map → infrastructure → concepts → firewall + IAM →
+  feedback → recovery → hub → pause/resume → main menu) captured as screenshots; findings with severity 0–4;
+  severity ≥ 3 fixed first
+- [x] **11G.2 HCI evaluation document** (`docs/USABILITY_EVALUATION.md`): Nielsen 1–10, Fitts, Hick, Jakob,
+  Gestalt, cognitive load, recognition vs recall, progressive disclosure, affordances/signifiers, feedback,
+  error prevention/recovery, control/freedom, spatial orientation, accessible interaction — problem, fix,
+  remaining limitation, evidence
+- [x] **11G.3 Visual consistency:** typography, colour/contrast, buttons, icons, spacing, HUD positions,
+  transitions, signage, arrows, waypoint, status indicators, panels, loading screen, main menu; 0 overlaps /
+  clipping at 1280×720, 1366×768, 1920×1080
+- [x] **11G.4 World + character polish:** inspect every area for floating objects, broken geometry, shadows,
+  lighting, collision, inaccessible areas, misleading signs, movement, camera clipping, dog movement; no redesign
+- [x] **11G.5 Educational accuracy:** review all teaching text and simulation feedback; accurate, beginner
+  definitions, why it succeeded/failed, simplifications stated, less text
+- [x] **11G.6 Accessibility review:** text 100/125/150 %, high contrast, colour-vision safe, reduced motion,
+  keyboard + focus, map/menu accessibility, key hints, camera comfort, tutorial skip/replay, persistence;
+  measured contrast; no formal WCAG claim
+- [x] **11G.7 Performance:** baseline before changes (FPS, frame-time p95/p99, calls, triangles, GPU resources,
+  heap, DOM updates, listeners, load time, menu ⇄ play cycles) at hub, Beacon, compute, security, identity
+  vault, Harborwalk, overview; all three quality presets; optimize only measurable wins
+- [x] **11G.8 Regression:** Phases 1–9 + 11A–11F with real key input; investigate known issues and flaky checks
+- [x] **11G.9 Human usability protocol:** 3–5 first-time players, 10 tasks, metrics (completion, time, errors,
+  assists, confidence, SEQ/SUS), worksheet + observation guide; results only if sessions really happen
+  - **AC (when run by the user):** ≥ 80 % success on core tasks; SUS ≥ 70; no open severity-4 issue
+  - [ ] **Sessions with 3–5 first-time players** (run by the user with `docs/USABILITY_TEST_PROTOCOL.md`; not done — no results exist yet)
+- [ ] **11G.10 Documentation + quality gate:** TASKS, PROGRESS, ARCHITECTURE, GAME_DESIGN, UI_UX_AUDIT, README;
+  final UI/UX evaluation report (problems, fixes, HCI, before/after screenshots, performance, accessibility,
+  tests, human-testing status, known issues, CG techniques); screenshots in `docs/screenshots/phase-11g/`
+  - **AC (11G):** 0 console warnings; ≤ 150 draw calls everywhere; 60 FPS on mains power (re-check); no open
+    severity ≥ 3 finding from the heuristic audit; all regression checks pass
+  - [x] Docs (TASKS, PROGRESS, ARCHITECTURE, GAME_DESIGN, UI_UX_AUDIT, USABILITY_EVALUATION, screenshots README),
+    final report `docs/UI_UX_EVALUATION_REPORT.md`, final evidence + contact sheets
+  - [x] Quality gate on the final build: unit, build, every browser check, 0 console warnings, ≤ 150 calls, no
+    open sev ≥ 3 (G18 found and fixed during the gate)
+  - [ ] 60 FPS re-check on mains power after G18 (`t11gperf` 7/7); the gate ran on battery
 
 ---
 

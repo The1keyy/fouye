@@ -1,6 +1,8 @@
 import { Vector3 } from 'three'
 import { keyLabel } from '../content/controls.js'
+import { NETWORK_NOTE } from '../content/infrastructure.js'
 import { PACKET_LOOK } from '../visuals/PacketRenderer.js'
+import { packetColor, paletteMode } from '../visuals/statusColors.js'
 import { el } from './panels/Panel.js'
 import { keyCap } from './components.js'
 import { layoutLabels } from './labelLayout.js'
@@ -83,7 +85,7 @@ export class NetworkOverlay {
       for (const [key, shape, text] of rows) {
         const li = el('li')
         const mark = el('span', 'net-legend__mark', shape)
-        mark.style.color = `#${PACKET_LOOK[key].color.toString(16).padStart(6, '0')}`
+        mark.dataset.packet = key // colored on show: follows Settings → Colour vision (11G.6)
         mark.setAttribute('aria-hidden', 'true')
         li.append(mark, document.createTextNode(text))
         ul.append(li)
@@ -91,7 +93,7 @@ export class NetworkOverlay {
       group.append(ul)
       groups.append(group)
     }
-    this.legend.append(groups, el('p', 'net-legend__note', 'Each packet stands for about 150 requests.'))
+    this.legend.append(groups, el('p', 'net-legend__note', NETWORK_NOTE))
     const hint = el('p', 'net-legend__hint')
     for (const k of (bindings.toggleNetworkView ?? []).map(keyLabel)) hint.append(keyCap(k))
     hint.append(document.createTextNode(' hide'))
@@ -105,6 +107,15 @@ export class NetworkOverlay {
     this.visible = visible
     this.el.hidden = !visible
     this._timer = 0
+    if (visible) this._colorLegend()
+  }
+
+  /** Legend marks in the current colour-vision palette (on show and when the setting changes). @private */
+  _colorLegend () {
+    this._palette = paletteMode()
+    for (const m of this.legend.querySelectorAll('[data-packet]')) {
+      m.style.color = `#${packetColor(m.dataset.packet, PACKET_LOOK[m.dataset.packet].color).toString(16).padStart(6, '0')}`
+    }
   }
 
   toggle () {
@@ -115,6 +126,7 @@ export class NetworkOverlay {
   /** Repositions labels every frame; refreshes their text a few times per second. @param {number} dt */
   update (dt) {
     if (!this.visible) return
+    if (this._palette !== paletteMode()) this._colorLegend()
     const w = this.viewport.clientWidth
     const h = this.viewport.clientHeight
     this._timer -= dt
@@ -165,7 +177,7 @@ export function formatRps (rps) {
 export function hudObstacles (overlayEl) {
   const hud = overlayEl.closest('.hud')
   if (!hud) return []
-  return [...hud.querySelectorAll('.hud-objectives, .hud-status__card, .hud-zone-banner, .camera-indicator, .resource-card, .net-legend, .hud-actionbar, .hud-toasts, .hud-strip')]
+  return [...hud.querySelectorAll('.hud-objectives, .hud-status__card, .hud-zone-banner, .camera-indicator, .resource-card, .net-legend, .hud-actionbar, .hud-toasts, .hud-strip, .minimap, .tutorial-card')]
     .filter((n) => !n.hidden && !n.closest('[hidden]') && n.offsetWidth)
     .map((n) => n.getBoundingClientRect())
 }

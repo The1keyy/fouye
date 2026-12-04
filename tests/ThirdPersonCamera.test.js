@@ -169,6 +169,22 @@ test('camera collision: a wall behind the player pulls the camera in front of it
   assert.ok(Math.abs(rig.collisionDistance - config.thirdPerson.distance) < 1e-6)
 })
 
+test('camera collision: a thin overhead plate the head ray clears but that hides the body still pulls the camera in (11G.10)', async () => {
+  const { CollisionWorld } = await import('../src/physics/CollisionWorld.js')
+  const { Box3 } = await import('three')
+  // The IAM plate case: bottom 2 m, top 2.8 m, 4.5 m behind the player. At the standard view (pitch 0.32) the
+  // ray from the pivot (1.45 m) passes ~0.1 m over its top edge, the one from the waist hits it.
+  const plate = () => { const w = new CollisionWorld(); w.addBox(new Box3(new Vector3(-1.5, 2, 4.45), new Vector3(1.5, 2.8, 4.6))); return w }
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 500)
+  const input = { mouseDelta: { x: 0, y: 0 }, wheelDelta: 0, isActionDown: () => false, wasActionPressed: () => false }
+  const headOnly = new ThirdPersonCamera({ camera, input, target: new Object3D(), config: { ...config.thirdPerson, bodyProbeDrop: 0 }, inputConfig: { ...config.input }, collision: plate() })
+  headOnly.update(1 / 60)
+  assert.equal(headOnly.collisionDistance, config.thirdPerson.distance, 'the head ray alone misses the plate (the old behaviour)')
+  const rig = new ThirdPersonCamera({ camera, input, target: new Object3D(), config: { ...config.thirdPerson }, inputConfig: { ...config.input }, collision: plate() })
+  for (let i = 0; i < 10; i++) rig.update(1 / 60)
+  assert.ok(camera.position.z < 4.45, `camera z ${camera.position.z.toFixed(2)} is in front of the plate, so it can't hide the player`)
+})
+
 test('camera collision ignores invisible walls (blocksCamera: false)', async () => {
   const { CollisionWorld } = await import('../src/physics/CollisionWorld.js')
   const { Box3 } = await import('three')

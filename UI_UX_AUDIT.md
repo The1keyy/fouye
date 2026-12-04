@@ -180,3 +180,115 @@ them easy.
 | A4 key remapping UI | ⏸ not done | Optional in the plan; the bindings table supports it (11G or later if testers ask) |
 | New: learning | ✅ added | Inspect card: what / does / why / how / if it changes, More detail, Try it; failures say what, why, what next |
 | New (K76) | open | At 1280×720 the docked inspect card's bottom row overlaps the help strip (cosmetic) |
+
+## 12. Phase 11G user-journey audit (heuristic, 2026-12-03)
+
+Method: a scripted first-time, non-technical player's journey (`tests/browser/t11gjourney.mjs`, 29 steps at
+1280×720) with a screenshot + automated layout audit (HUD overlaps, clipped text, off-screen panels) at every
+step, reviewed by hand against the heuristics. Evidence: `docs/screenshots/phase-11g/before/`. **This is an
+expert review, not user testing** (protocol for real participants: `docs/USABILITY_TEST_PROTOCOL.md`).
+Severity: 0 none · 1 cosmetic · 2 minor · 3 major · 4 catastrophic.
+
+| ID | Where | Finding | Heuristic | Sev |
+|---|---|---|---|---|
+| G1 | First frame of Free Roam | Three instruction sources at once: tutorial step 1 ("press Enter"), a first-steps toast "Next step: Welcome to the Cloud Campus — Follow the arrows", a welcome toast, and floor chevrons toward a terminal the tutorial never mentions; the chevrons persist during the tutorial's early steps | H1, H8, cognitive load | 3 |
+| G2 | Pause menu | 11 entries; at 1280×720 the list scrolls and **Quit to Menu is below the fold**; Navigate and Campus map are two ways to do one job | Hick, H8, H7 | 3 |
+| G3 | Inspect (W) on a web server | The inspect camera frames the middle of the rack row, so it ends up against the rack: the view behind the card is black and the object being explained isn't visible | H1, affordance | 3 |
+| G4 | HUD | The floating waypoint pill ("Web Servers 4 m") draws on top of the status card / first-steps box | Gestalt, H8 | 2 |
+| G5 | Overview (V) | The "Overview · V return…" indicator overlaps the first-steps box | Gestalt, H8 | 2 |
+| G6 | Guidance toasts | Stale "Next step: Welcome to the Cloud Campus" stays after guidance changed; two toasts both say "Follow the arrows"; they say "Esc → Navigate to change" although N (map) is the main way now | H4, H8 | 2 |
+| G7 | Harborwalk | "You are here" and the zone banner say "Security Zone — A firewall filters traffic…" on the waterfront | spatial orientation, H2 | 2 |
+| G8 | Main menu | "Challenges · 3 levels" leads to three locked "Coming soon" cards; Settings hint "Camera · graphics" is out of date (it also holds accessibility + navigation) | H2, H4, Jakob | 2 |
+| G9 | Network view (A) | World labels ("Database 375 req/s") can draw over the minimap | Gestalt | 1 |
+| G10 | Main menu | The title's glass backdrop ends before the tagline does | aesthetic | 1 |
+| G11 | IAM tab | Two buttons run the access test ("Run test" in the row, "Run access test [F]" in the footer) | H8 | 1 |
+| G12 | Layout audit | `.minimap "N"` reported as clipped: the north label is centred with a transform, visually complete (false positive) | — | 0 |
+
+**Fixed in 11G.1** (re-captured in `docs/screenshots/phase-11g/after/`, same 29 steps; layout audit: **0 HUD
+overlaps, 0 clipped, 0 off-screen** in every step):
+
+| ID | Status | Fix |
+|---|---|---|
+| G1 | ✅ fixed | `Tutorial.due`: on the first Free Roam the checklist, its guidance toast and the generic welcome stay silent; the tutorial is the only voice |
+| G2 | ✅ fixed | Pause menu: 4 full-width "where am I" actions + a 2-column grid of 6 secondary ones; Quit visible at 720 px; Navigate merged into Campus map (directories still open the list) |
+| G3 | ✅ fixed | Web-server inspect frames the row's east end (sign + rack end) instead of the middle of the row |
+| G4 | ✅ fixed | Waypoint marker slides clear of HUD panels (rects refreshed every 6 updates) |
+| G5 | ✅ fixed | First steps shrink to their title line in the overview (as in the network view) |
+| G6 | ✅ fixed | Guidance toasts are tagged (`tag: 'nav'`): a new one replaces the old; text "Press N to choose another place"; outdated "Esc → Navigate" texts updated |
+| G7 | ✅ fixed | New location area `harborwalk` (banner + "You are here": "Harborwalk — Waterfront walk and the Overlook pier") |
+| G8 | ✅ fixed | Main menu hints: Challenges "Coming soon", Settings "Camera · accessibility" |
+| G9 | ✅ fixed | Minimap and tutorial card added to the HUD obstacles that world labels avoid |
+| G10 | ✅ fixed (11G.3) | Confirmed cause: `filter: drop-shadow` on gradient-clipped text glows the element box; replaced by a glyph-shaped `text-shadow` on a `::before` copy |
+| G11 | won't fix (sev 1) | Duplicate access-test buttons kept on purpose: the row button sits next to its inputs (mouse), the footer button carries the F key cap (keyboard) |
+| G12 | n/a | Auditor false positive excluded |
+| G13 (11G.3, sev 2) | ✅ fixed | At 1366×768 the waypoint could find no free spot between the status card and an open info card → it now hides for that moment (the status card still says "Going to … m") |
+
+**11G.4 world walk** (`tests/browser/t11gworld.mjs`: real arrow keys + Shift to all 14 destinations, camera yaw
+steered along the route; screenshots `docs/screenshots/phase-11g/world/`):
+
+| ID | Sev | Finding | Status |
+|---|---|---|---|
+| G14 | 3 | "You are here" named the wrong place after walking: Harborwalk reported "Security Zone" when you came from the Security side (the old zone's border pad still matched), and arriving at Compute/Security/Identity said "Arrived: Compute Zone" while the card still said "Central Hub" (arrival radius 3.5 m reached outside the border) | ✅ fixed: neighbours' pad excludes the Harborwalk; entrance arrival radius 1.2 m (inside the district); unit + browser checks for all 14 places |
+| G15 | 3 | Vault Doors: the camera ended up behind the floating "IAM Terminal" plate, which filled the view and hid the player | ✅ fixed in two steps: plate raised 7 cm so its bottom is ≥ 2 m (camera-solid like every overhead panel); the remaining case is G18 |
+| G18 (11G.10) | 3 | G15 reopened by the final evidence capture: arriving at the Vault Doors the player was again hidden behind the IAM plate. The plate was solid, but the camera's collision ray starts at the pivot (1.45 m) and passed ~0.1 m over the plate's top edge, so nothing pulled the camera in while the plate covered the body below. The 11G.4 check only tested "camera inside a collider", not line of sight | ✅ fixed: a second, parallel collision ray from the waist (`bodyProbeDrop` 0.6 m; not during inspect framing); the nearer hit wins. Vault arrival sweep (7 × 6 positions × 6 yaws): player hidden in **17/252 → 0/252** placements. `t11gworld` now also checks line of sight to the waist and head: in view on arrival at all 14 places, blocked in 4–6 of ~764 walking samples per run (brief, while passing obstacles); unit test with the plate geometry |
+| G16 | 2 | Byte fell 15 m behind on long sprints: pinned at wall corners its velocity flickered above the stuck threshold, so the stuck timer kept resetting (it only reappeared at the 16 m teleport limit) | ✅ fixed: stuck detection uses real displacement, plus a lag check (> 6 m behind and not closing the gap for 1.5 s → rejoins beside you); worst lag 15.5 → 9.8–11.7 m at 30 FPS (battery); 4.9 m with no catch-up at 60 FPS |
+| G17 | 2 | First-steps guide kept routing to the hub terminal (59 m) after the player had wandered next to an unread one (3 m) | ✅ fixed: the "nearest" checklist target is re-picked on route refresh when one ≥ 5 m closer exists |
+
+No floating props, broken geometry, unreachable destinations, camera-inside-collider samples (0 of 774) or player
+stuck hints were found (G18 was found later, in 11G.10); lighting and shadows unchanged; character and Byte unchanged (identity preserved).
+
+**11G.5 educational accuracy** (expert review of every teaching text in `src/content/` against the simulation
+code and the built world; not a subject-matter review by an outside expert):
+
+| ID | Sev | Finding | Status |
+|---|---|---|---|
+| E1 | 2 | Welcome terminal described the request path as gateway → compute → firewall → IAM, implying traffic is filtered *after* the servers; terminals used "Security Perimeter / Identity Vault" while the HUD, map and signs say "Security Zone / Identity Zone" | ✅ rewritten: requests go gateway → compute; the Security and Identity Zones each show one idea; zone names unified |
+| E2 | 2 | Firewall and IAM terminals said the consoles "will be configured / written" (text from before Phases 8–9) | ✅ now say where to do it (S, Identity tab) |
+| E3 | 2 | "The cage is where blocked traffic is quarantined" and "barriers slow traffic before the firewall": a firewall simply drops blocked packets (in the game they shatter at the gate) | ✅ see-it hints describe what the gate actually does |
+| E4 | 2 | "Policies … instead of being decided request by request" contradicted IAM: every request is checked against the policies | ✅ corrected |
+| E5 | 1 | Inspect card called a web server "one computer (this rack row)" while the info card says "rack row of 8 machines" | ✅ "one web server, drawn as a row of racks" |
+| E6 | 2 | Tutorial said a test request goes "gateway → load balancer → web server and back", but it also reads the database (a database outage blocks it), so the player couldn't explain that result | ✅ path includes the database; "what a load balancer does" says requests come through the gateway |
+| E7 | 2 | Terminal + inspect card said the replica takes over when the database fails; in the simulation it shares the database's state | ✅ stated as a simplification (network legend + inspect card); the real-world sentence stays on the terminal |
+| E8 | 1 | The blocked-request "why" sentence was built inside `TrafficController` (teaching text outside `content/`) | ✅ `blockedWhy()` in `content/learning.js` |
+
+Checked and kept: cloud, elasticity, shared responsibility, load balancer + health checks, horizontal/vertical
+scaling, private subnet, object storage + buckets, first-match firewall rules + default deny, ports (22/80/443/3306),
+DDoS/port scan/brute force, defense in depth, IAM evaluation (explicit deny > allow > implicit deny), roles, least
+privilege, authentication vs authorization, MFA factors; the firewall and IAM consoles already state their
+simplifications. Every terminal is 2–4 sentences; every beginner line ≤ 140 characters (unit tested).
+
+**11G.6 accessibility review** (`tests/browser/t11ga11y.mjs`, 45 checks, 1280×720; measured evidence, **not a formal
+WCAG audit** — no screen-reader session, no assessment by disabled users):
+
+| Check | Result |
+|---|---|
+| Text contrast, every visible text element (colour × opacity over its background stack, composited over the scene's sky colour #0b1424; disabled controls and fading toasts excluded) in Free Roam HUD, network view, inspect card, info card, campus map, security console, pause menu, settings | **0 below 4.5 : 1 (3 : 1 large)** in standard and high contrast; lowest 6.12 : 1 (console), 6.4 : 1 high contrast; report `docs/screenshots/phase-11g/a11y/contrast-report.json` |
+| Smallest rendered text | 12 px at 100 %, 18 px at 150 % |
+| Keyboard: Tab and ↓ through main menu, settings, controls guide, pause menu, campus map, security console | after A7: focus never leaves the open panel, every stop has a visible ring |
+| Accessible names: every visible button / input / select in every menu | all named |
+| OS "reduce motion" (emulated media query) | turns reduced motion on without the setting; menu transitions 0 s |
+| Colour-vision deficiencies (Chrome emulation: deuteranopia, protanopia, achromatopsia) on the network view with Online / Off / Failed / overloaded machines | machine status readable in all, incl. greyscale (always a word); attacks = triangles vs legitimate diamonds; see A8 — `contact-sheet-colour-vision.jpg` |
+| Settings persistence after reload | covered by t11fa11y (11F), re-run green |
+
+| ID | Sev | Finding | Status |
+|---|---|---|---|
+| A7 | 3 | Tab moved focus out of every open panel (main menu, settings, controls, pause, map, console) to the inactive page behind; only ↑/↓ stayed inside | ✅ `Panel._trapTab`: Tab / Shift+Tab wrap inside the open panel |
+| A8 | 2 | Network view: successful vs error responses (and admin SSH, the test request) differed by colour only and looked alike under red-green deficiencies; the safe palette did not change packets | ✅ safe palette recolours response / error / data packets (sky blue / orange / dark blue) and the legend follows live; the test request is twice the size |
+| A9 | 2 | Campus-map places: focus shown only by a faint border tint (`outline: none`) | ✅ same 2 px accent ring as other controls |
+| A10 | 2 | Opening and closing the map within one frame (N N) threw `drawImage` on a 0 × 0 canvas | ✅ guarded (no layout → no draw) |
+
+Remaining limitations: the 3D world itself is not available to screen readers (HTML panels are); there is no key
+remapping UI (A4); contrast is measured against the scene's sky colour, so a bright prop behind a translucent HUD
+card can lower it (high contrast makes surfaces opaque); human testing with assistive technology is not done.
+
+**11G.10 final summary** (final build; details and measurements in `docs/UI_UX_EVALUATION_REPORT.md`):
+- 30 findings in 11G: G1–G18, E1–E8, A7–A10.
+  - Severity 3: 7, all fixed.
+  - Severity 2: 17, all fixed.
+  - Severity 1: 5; 4 fixed, G11 kept on purpose.
+  - Severity 0: 1 (G12, false positive).
+  - **No severity ≥ 3 finding is open.**
+- G18 was found by the final evidence capture itself: the re-captured `world/14-vaults.jpg` showed the IAM plate
+  hiding the player again. `t11gworld` now checks line of sight, so this kind of regression fails the suite.
+- Human usability testing has **not** been done. The protocol is in `docs/USABILITY_TEST_PROTOCOL.md`; any finding
+  from those sessions continues this log as U1, U2, …

@@ -92,7 +92,9 @@ export const SIGNS = [
   { id: 'sign-harborwalk', mount: 'posts', at: [24.6, 1.6, 30.2], yaw: -Math.PI / 2, size: [3.4, 0.8], front: face('beacon', 'wave', 'Harborwalk', 'Waterfront walk · the Overlook pier') },
 
   // ---- Identity zone ----
-  { id: 'plate-iam', mount: 'none', at: [0, 2.33, -40.1], yaw: 0, size: [3, 0.75], ...both(face('identity', 'iam', 'IAM Terminal', FUNCTIONS.iam)) },
+  // Bottom edge ≥ 2 m makes the plate camera-solid (signMounts): walking on to the vaults, the camera no longer
+  // ends up behind it with the plate filling the view (Phase 11G.4).
+  { id: 'plate-iam', mount: 'none', at: [0, 2.4, -40.1], yaw: 0, size: [3, 0.75], ...both(face('identity', 'iam', 'IAM Terminal', FUNCTIONS.iam)) },
   ...[['vault0', 'Storage Vault', -8], ['vault1', 'Database Vault', 0], ['vault2', 'Log Archive', 8]].map(([id, name, x]) => ({
     id: `plate-${id}`, mount: 'none', at: [x, 4.75, -49.88], yaw: 0, size: [3.4, 0.8], front: face('identity', 'identity', name, 'Badge reader on the right')
   }))

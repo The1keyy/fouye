@@ -1,4 +1,5 @@
 import { Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, OctahedronGeometry, Vector3 } from 'three'
+import { packetColor } from './statusColors.js'
 
 /**
  * Packet colors (sRGB) and HDR gains by type. Color carries meaning (GAME_DESIGN §8); shape and size
@@ -99,7 +100,7 @@ export class PacketRenderer {
       _dummy.scale.setScalar(Math.max(scale, 0.001))
       _dummy.updateMatrix()
       this.mesh.setMatrixAt(n, _dummy.matrix)
-      this.mesh.setColorAt(n, _color.setHex(look.color).multiplyScalar(gain))
+      this.mesh.setColorAt(n, _color.setHex(packetColor(pk.state === 'dropped' ? 'dropped' : pk.type, look.color)).multiplyScalar(gain))
       if (nearPoint && pk.state === 'moving') {
         const d = Math.hypot(_p.x - nearPoint.x, _p.z - nearPoint.z)
         if (d < nearest) nearest = d

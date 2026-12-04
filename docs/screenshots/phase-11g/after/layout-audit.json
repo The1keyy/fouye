@@ -1,0 +1,176 @@
+[
+  {
+    "step": "main-menu",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "controls-guide",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "challenges",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "settings",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "credits",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "free-roam-first-frame",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "tutorial-campus",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "tutorial-walk",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "tutorial-jump-feedback",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "after-skip-first-steps",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "hub-directory-signs",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "pause-menu",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "navigate-panel",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "campus-map",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "guided-to-servers",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "server-actionbar",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "server-inspect",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "resource-card",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "network-view",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "server-switched-off",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "security-zone-gate",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "firewall-console",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "firewall-test-wave",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "iam-tab",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "identity-vaults",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "harborwalk",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "returned-to-hub",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "overview",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "back-to-main-menu",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  }
+]

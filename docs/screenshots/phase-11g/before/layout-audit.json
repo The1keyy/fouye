@@ -1,0 +1,235 @@
+[
+  {
+    "step": "main-menu",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "controls-guide",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "challenges",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "settings",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "credits",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "free-roam-first-frame",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "tutorial-campus",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "tutorial-walk",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "tutorial-jump-feedback",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "after-skip-first-steps",
+    "overlaps": [
+      ".hud-status__card × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "hub-directory-signs",
+    "overlaps": [
+      ".hud-status__card × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "pause-menu",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "navigate-panel",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  },
+  {
+    "step": "campus-map",
+    "overlaps": [
+      ".hud-status__card × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "guided-to-servers",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "server-actionbar",
+    "overlaps": [
+      ".hud-status__card × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "server-inspect",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "resource-card",
+    "overlaps": [
+      ".hud-status__card × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "network-view",
+    "overlaps": [
+      ".hud-status__card × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "server-switched-off",
+    "overlaps": [
+      ".hud-status__card × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "security-zone-gate",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "firewall-console",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "firewall-test-wave",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "iam-tab",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "identity-vaults",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "harborwalk",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "returned-to-hub",
+    "overlaps": [],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "overview",
+    "overlaps": [
+      ".hud-objectives × .camera-indicator",
+      ".hud-objectives × .waypoint"
+    ],
+    "clipped": [
+      ".minimap \"N\""
+    ],
+    "offscreen": []
+  },
+  {
+    "step": "back-to-main-menu",
+    "overlaps": [],
+    "clipped": [],
+    "offscreen": []
+  }
+]

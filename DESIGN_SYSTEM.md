@@ -191,6 +191,13 @@ Colour-vision safe (Okabe–Ito in the UI *and* in the world via `visuals/status
 50–100 % (alerts and the action bar stay solid), show/hide key help and minimap, tutorial hints. All persisted.
 Measured, not claimed: no formal WCAG audit has been done; 11G adds human testing.
 
+**Added in 11G.6:** Tab / Shift+Tab wrap inside the open panel (modal focus trap in `Panel._trapTab`; ↑/↓ already
+did); campus-map places get the same 2 px accent focus ring as every control; the colour-vision-safe palette also
+recolours the network-view packets whose meaning was colour-only (successful response = sky blue, error response
+= orange, server ↔ database = dark blue; `packetColor()` in `visuals/statusColors.js`, legend follows live).
+Measured by `tests/browser/t11ga11y.mjs`: text contrast ≥ 6.1 : 1 in every view (≥ 6.4 : 1 high contrast),
+smallest text 12 px (18 px at 150 %).
+
 ## 7b. HCI principles → where they live in the code (11F.6)
 
 | Principle | Implemented as |

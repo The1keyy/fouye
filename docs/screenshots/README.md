@@ -74,3 +74,20 @@ the Mac's Low Power Mode on battery (a blank page also ran at 31 FPS), not from 
 | `13-tutorial-result.jpg` | Tutorial: the test request's result explained |
 | `14-map-destination.jpg` | Map: Central Hub (UMass Boston Plaza + Beacon) selected, 44 m walk, Guide me |
 | `15-arrived-beacon.jpg` | Arrived at the Beacon after following the arrows |
+
+## phase-11g — Usability testing, optimisation and final polish
+
+Captured by `tests/browser/*.mjs` with `FOUYE_SHOTS=1`: only then are screenshots written into `docs/`; ordinary
+test runs write to a temp folder. Debug overlays are hidden. Summary: `docs/UI_UX_EVALUATION_REPORT.md`.
+
+| File / folder | Shows |
+|---|---|
+| `00-contact-sheet-before-after.jpg` | 6 journey steps before vs after 11G: tutorial first frame (G1), pause menu (G2), inspect a web server (G3), network view, Harborwalk name (G7), action bar |
+| `00-contact-sheet-world.jpg` | The 14 map destinations on arrival after walking there with the arrow keys (11G.4, G18) |
+| `before/` | 29-step first-time journey at 1280×720 at the start of 11G (`t11gjourney`), plus `layout-audit.json` |
+| `after/` | The same 29 steps on the final build: 0 overlaps, clipped text or off-screen panels |
+| `world/01–14-*.jpg` | Arrival at every destination (`t11gworld`): "You are here", the arrival chip, player in view |
+| `a11y/network-{standard,safe}-{none,deuteranopia,protanopia,achromatopsia}.jpg` | Network view under emulated colour-vision deficiencies, standard and colour-vision-safe palette (A8) |
+| `a11y/contact-sheet-colour-vision.jpg` | The 8 views above on one sheet |
+| `a11y/contrast-report.json` | Contrast ratio of every visible text element in 8 screens × 2 themes (`t11ga11y`) |
+| `perf/*.jpg`, `perf/baseline.json` | High preset at the 7 measured locations; frame times, CPU per frame, `renderer.info`, heap, DOM and menu ⇄ play cycle data for Low/Medium/High (`t11gperf`, production build, mains power) |

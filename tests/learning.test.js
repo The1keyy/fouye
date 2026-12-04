@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LEARN, learnFor, nextStepFor, failureHelp, breachHelp } from '../src/content/learning.js'
+import { LEARN, learnFor, nextStepFor, failureHelp, breachHelp, blockedWhy } from '../src/content/learning.js'
+import { TUTORIAL_STEPS } from '../src/content/tutorial.js'
+import { TERMINALS } from '../src/content/terminals.js'
 import { INFRASTRUCTURE } from '../src/content/infrastructure.js'
 
 const FIELDS = ['what', 'does', 'why', 'how']
@@ -39,4 +41,28 @@ test('every failure message says what to do next', () => {
   }
   assert.match(failureHelp('Web Server 2'), /Web Server 2 .*press E/)
   assert.match(breachHelp('SQL injection'), /SQL injection .*because .*Press S/)
+})
+
+test('every blocked request says why in one sentence (11G.5)', () => {
+  assert.equal(blockedWhy('offline'), 'It is offline.')
+  assert.equal(blockedWhy('no healthy servers'), 'No web server is online.')
+  assert.match(blockedWhy('overloaded'), /^The server was overloaded/)
+})
+
+test('teaching text matches the simulation and the built game (11G.5)', () => {
+  // A test request reads the database (trafficGen.sendProbe sets needsDb), so its described path must include it.
+  assert.match(TUTORIAL_STEPS.find((s) => s.id === 'result').text, /database/)
+  for (const [id, t] of Object.entries(TERMINALS)) {
+    const all = `${t.body} ${t.seeIt}`
+    assert.doesNotMatch(all, /\bwill be (configured|written)\b/, `${id}: the consoles exist now`)
+    assert.doesNotMatch(all, /quarantin/i, `${id}: a firewall drops blocked traffic, it does not store it`)
+    assert.doesNotMatch(all, /Security Perimeter|Identity Vault\b/, `${id}: use the zone names shown in the HUD and map`)
+  }
+})
+
+test('the network legend states the simplifications with the real packet scale (11G.5)', async () => {
+  const { NETWORK_NOTE } = await import('../src/content/infrastructure.js')
+  const { config } = await import('../src/config.js')
+  assert.match(NETWORK_NOTE, new RegExp(`about ${config.network.traffic.requestsPerPacket} requests`))
+  assert.match(NETWORK_NOTE, /replica/)
 })

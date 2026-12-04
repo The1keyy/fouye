@@ -246,6 +246,8 @@ The player's input is disabled and the simulation keeps running so the effect of
 ({ id, name, source }), `freeRoam:step` ({ id | null }), and in 11D `camera:mode` ({ mode }), `camera:limit`
 ({ kind, mode }), `player:stuck` ({ x, z }), and in 11F `traffic:answered` ({ seconds, path }), `traffic:blocked`
 ({ at, reason }), `tutorial:started`, `tutorial:ended` ({ completed }), `tutorial:step` (card view model: index, total, step, phase, hint, praise, result).
+11G adds no events; `hud:toast` gained an optional `tag` (a new toast with the same tag replaces the old one, e.g.
+`'nav'` guidance).
 
 ## 5. Subsystem design notes
 
@@ -365,7 +367,9 @@ The player's input is disabled and the simulation keeps running so the effect of
   (0.1 s) and jump buffer (0.12 s); no double jump. Air control 30%.
 - **Camera collision (`ThirdPersonCamera`):** ray from the pivot toward the desired camera position
   (`CollisionWorld.raycast`, slab method), camera placed `collisionPadding` in front of the hit
-  (≥ 0.6 m); pulls in instantly, eases back out only after an obstruction.
+  (≥ 0.6 m); pulls in instantly, eases back out only after an obstruction. A second, parallel ray from the waist
+  (`bodyProbeDrop` 0.6 m below the pivot, not during inspect framing) catches thin overhead signs that the head
+  ray passes over while they hide the body; the nearer hit wins (11G.10, G18).
 - **Performance:** brute force over ~20–200 boxes per query (≈ µs). A uniform grid is the documented
   upgrade path if counts grow into the thousands.
 - **Debug:** `?debug` → Collision → "show colliders": all boxes as ONE merged `LineSegments`
@@ -382,6 +386,10 @@ The player's input is disabled and the simulation keeps running so the effect of
   moves through `CollisionWorld.moveCharacter` (radius 0.28 m) with wall-sliding; ground following
   with step-up; faces its travel direction, or turns to look at the player when idle; sits after 3 s
   of stillness; teleports to its slot if > 16 m away. No path-finding (documented limit).
+  **Recovery (11G.4):** "stuck" is judged on the ground actually covered per frame (velocity flickers when pinned
+  in a corner), and a **lag check** also counts: > `lagDistance` (6 m) from the player while the smoothed closing
+  speed is < `lagClosingSpeed` (0.5 m/s) for `stuckTimeout` (1.5 s) → it reappears in its slot. `recoveries`
+  counts both.
 - **Model:** 11 bones (body, neck, head, earL/R, tongue, legFL/FR/BL/BR, tail), 14 meshes, ~6,400
   triangles; sculpted muscular body/head/legs (smooth); vintage metal chain (metalness 1 + reflection
   map) + glowing cloud tag.
@@ -567,6 +575,31 @@ Browser checks live in `tests/browser/` (headless Chrome via the DevTools protoc
 `npm test`): `t11fmap`, `t11flearn`, `t11fa11y`, `t11faccept`, `t11freg`. Run `node tests/browser/<name>.mjs [url]`
 against `npx vite --port 5199` (default) or `vite preview`.
 
+### 5.8d Usability polish (Phase 11G)
+
+| Where | What changed |
+|---|---|
+| `modes/Tutorial.js` → `due` | True for a new player before the tutorial starts; Free Roam's checklist and welcome toast stay silent while it is due (one voice at a time, G1) |
+| `ui/HUD.js` → `toast({ tag })` | Tagged toasts replace each other (guidance never stacks, G6); first steps compact in the network view and the overview |
+| `navigation/campusNav.js` | `harborwalk` location area; the Security and Gateway hysteresis pads exclude it (`inHarborwalk`, G7/G14) |
+| `content/wayfinding.js` | District entrances: arrival radius 1.2 m inside the border, so "Arrived" and "You are here" agree (G14) |
+| `navigation/NavigationSystem.js` → `_guideStep(rePick)` | Checklist guidance to "the nearest" terminal/machine is re-picked on route refresh when one ≥ 5 m closer exists (G17) |
+| `ui/WaypointMarker.js` → `_avoidPanels` | The waypoint pill slides clear of HUD panels, or hides when there is no room (G4, G13) |
+| `ui/panels/Panel.js` → `_trapTab` | Tab / Shift+Tab wrap inside the open panel (modal focus trap, A7) |
+| `ui/UIManager.js` → `data-panel-open` | `<html>` attribute while a panel is open; the gameplay key strip hides (K76) |
+| `visuals/statusColors.js` → `packetColor`, `paletteMode` | The colour-vision-safe palette also recolours success / error / data packets; `PacketRenderer` and the network legend follow it live (A8) |
+| `content/learning.js` → `blockedWhy`; `content/infrastructure.js` → `NETWORK_NOTE` | Teaching text moved out of controllers; the legend states the simplifications (E7, E8) |
+| `companion/DogController.js` | Displacement-based stuck check + lag check (G16, §5.3b) |
+| `ui/panels/CampusMapPanel.js` | No drawing before layout (N N within one frame, A10) |
+| `player/cameraPlacement.js` → `castBoth` | Camera collision also casts a parallel ray from the waist (`thirdPerson.bodyProbeDrop`), so a thin overhead plate can't hide the player (G18) |
+
+**Browser check suite** (11G): `t11gjourney` (29-step first-time journey + layout audit at any size), `t11gworld`
+(real arrow keys + Shift to all 14 destinations: camera clipping, line of sight to the player, "You are here", dog distance), `t11ga11y`
+(contrast, focus, names, reduced motion, colour-vision emulation), `t11gkeys` (every bound key with real key
+events), `t11gperf` (production build: frame times, CPU per frame, `renderer.info`, heap, DOM, menu ⇄ play
+growth). `cdp.mjs` kills Chrome on exit/crash/signal and writes evidence (screenshots, JSON) into `docs/` only
+with `FOUYE_SHOTS=1`; otherwise to a temp folder, so ordinary runs never replace committed evidence.
+
 ### 5.9 Audio
 - `AudioManager` creates the `AudioContext` lazily and resumes it on the first user gesture (the
   menu click). It has three `GainNode` buses (master → music, sfx).
@@ -602,6 +635,12 @@ Quality presets (`QUALITY_PRESETS`, applied by `applySettings`):
 | JS heap | stable over 10 minutes of play (no growth = no leaks) |
 | Initial load | < 3 s on localhost; total assets < 10 MB |
 
+**Measured baseline (11G.7, production build, AC power, 1280×720 @ 2×, `tests/browser/t11gperf.mjs`):** 60 FPS with
+frame p99 16.8 ms at all 7 measured locations in Low, Medium and High; CPU work per frame ≤ 3.7 ms (p95); draw
+calls 106–136; triangles 85–91k; 87 geometries, 7–20 textures, 44–47 programs; JS heap 20–26 MB; main menu ready
+0.66 s after navigation; no growth of GPU resources, DOM nodes, listeners or heap over 5 menu ⇄ play cycles. On
+battery with Low Power Mode, High at 2× density is GPU fill-rate bound (47–60 FPS); Medium holds 60.
+
 Techniques: shared materials and geometries, `InstancedMesh`, merged static geometry
 (`BufferGeometryUtils.mergeGeometries`) for scenery, frustum culling (on by default), and a
 tight shadow camera frustum that follows the player.
@@ -614,6 +653,8 @@ tight shadow camera frustum that follows the player.
 | Build | Whole app bundles | `npm run build` |
 | Manual | Visual/interactive modules | Acceptance-criteria checklist in `TASKS.md`, run in the browser with `?debug` |
 | Smoke | Regressions | Load → menu → Free Roam → move/look/collide → interact → pause → each level start |
+| Browser (scripted) | Real key events in headless Chrome: journey, world walk, every key, accessibility, performance, 11F acceptance | `node tests/browser/<script>.mjs [url]` (§5.8c–d) |
+| Human usability | 3–5 first-time players, 10 tasks, SEQ/SUS | `docs/USABILITY_TEST_PROTOCOL.md` (not yet run) |
 | Cross-browser | Final phase | Chrome, Firefox, Safari, Edge |
 
 ## 8. Computer graphics concept map
@@ -644,7 +685,7 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Emissive materials as state indicators | Pendant shield | `player/SecurityPendant.js` |
 | Steering behaviors (arrive, separation) | Dog companion | `companion/DogController.js` |
 | Quadruped gaits as phase-offset oscillators (trot ↔ gallop blend) | Dog companion | `companion/DogAnimator.js` |
-| Ray casting (slab method) | Camera collision | `physics/collide.js` (`rayVsAABB`), `ThirdPersonCamera.js` (camera collision); interaction deliberately uses a proximity + facing test instead (§5.4) |
+| Ray casting (slab method) | Camera collision | `physics/collide.js` (`rayVsAABB`), `player/cameraPlacement.js` (head ray + parallel waist ray for line of sight to the body, 11G.10); interaction deliberately uses a proximity + facing test instead (§5.4) |
 | Dot product as a facing / side test (cos θ without trigonometry) | Interaction targeting | `interaction/targeting.js` (player facing ≥ 0.3, screen side ≥ 0), unit tested |
 | HDR emissive highlight + additive blending, opacity fading | Interaction highlight | `interaction/Highlighter.js` |
 | Camera framing: interpolating the orbit pivot toward a point of interest | Inspect (W) | `player/ThirdPersonCamera.js` (`focusOn`, `_applyFocus`) |

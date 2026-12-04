@@ -3,6 +3,7 @@ import { UIManager } from '../ui/UIManager.js'
 import { createActivityPanel, createChallengesPanel, createControlsGuide, createCreditsPanel, createGlossaryPanel, createMainMenu, createPauseMenu } from '../ui/panels/menus.js'
 import { MenuMode } from './MenuMode.js'
 import { setStatusPalette } from '../visuals/statusColors.js'
+import { FREE_ROAM_WELCOME } from '../content/freeRoam.js'
 
 /**
  * Pushes the current settings into the running systems. Called at startup and on every change.
@@ -84,7 +85,6 @@ export class GameFlow {
       }),
       pause: createPauseMenu({
         onResume: () => this.resume(),
-        onNavigate: () => this.panels.navigate && ui.open(this.panels.navigate),
         onMap: () => this.panels.map && ui.open(this.panels.map),
         onTutorial: () => this.toggleTutorial(),
         onReturnHub: () => this.returnToHub(),
@@ -123,7 +123,8 @@ export class GameFlow {
           enter: (from) => {
             if (from === 'MENU') {
               this._placeCameraBehindPlayer()
-              events.emit('hud:toast', { title: 'Welcome to the Cloud Campus', text: 'Move with the arrow keys. Colored paths lead to each zone.', kind: 'success', duration: 6 })
+              // The tutorial has its own welcome: one voice at a time (Phase 11G, G1).
+              if (!this.ctx.tutorial?.due) events.emit('hud:toast', { ...FREE_ROAM_WELCOME, kind: 'success', duration: 6 })
             }
             ui.setGameplayActive(true)
           },
@@ -192,8 +193,7 @@ export class GameFlow {
 
   /** Registers the Navigate panel (Phase 11C: the navigation system is created after the flow). */
   setNavigatePanel (panel) {
-    this.panels.navigate = panel
-    this.panels.pause.navigateButton.disabled = !panel
+    this.panels.navigate = panel // opened from the campus directories (E); the pause menu uses the map
   }
 
   /** Pause menu: back to the spawn point at the Central Hub, camera behind you (Phase 11D). */
@@ -281,7 +281,6 @@ export class GameFlow {
     for (const p of [this.panels.main, this.panels.pause]) {
       p.settingsButton.disabled = !this.panels.settings
     }
-    this.panels.pause.navigateButton.disabled = !this.panels.navigate
     this.panels.pause.mapButton.disabled = !this.panels.map
   }
 }

@@ -1,0 +1,580 @@
+{
+ "standard: free roam HUD": {
+  "texts": 61,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Follow the arrows on the floor. Press N ",
+    "cls": "hud-toast__text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.82,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Follow the gold packet from the internet",
+    "cls": "hud-toast__text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.82,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Servers that run the website and store i",
+    "cls": "hud-zone-banner__text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.83,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "standard: network view": {
+  "texts": 84,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "network switch",
+    "cls": "net-label__state",
+    "px": 14,
+    "large": false,
+    "ratio": 8.2,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Follow the arrows on the floor. Press N ",
+    "cls": "hud-toast__text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.82,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Follow the gold packet from the internet",
+    "cls": "hud-toast__text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.82,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "standard: inspect card": {
+  "texts": 42,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Follow the arrows on the floor. Press N ",
+    "cls": "hud-toast__text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.82,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "· 3/6",
+    "cls": "hud-objectives__progress",
+    "px": 12,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "W Inspect a cloud machine (gateway, load",
+    "cls": "is-done",
+    "px": 14,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "standard: resource info card": {
+  "texts": 73,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Load balancer",
+    "cls": "resource-card__type",
+    "px": 14,
+    "large": false,
+    "ratio": 8.85,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Load",
+    "cls": "",
+    "px": 14,
+    "large": false,
+    "ratio": 8.85,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Requests/s",
+    "cls": "",
+    "px": 14,
+    "large": false,
+    "ratio": 8.85,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "standard: campus map": {
+  "texts": 59,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Selected",
+    "cls": "fy-caption",
+    "px": 12,
+    "large": false,
+    "ratio": 8.51,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "7 m walk",
+    "cls": "campus-map__sel-text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.51,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "· 4/6",
+    "cls": "hud-objectives__progress",
+    "px": 12,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "standard: security console": {
+  "texts": 55,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Risk",
+    "cls": "fy-badge__label",
+    "px": 12,
+    "large": false,
+    "ratio": 6.12,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Legitimate traffic delivered",
+    "cls": "fw-score__label",
+    "px": 14,
+    "large": false,
+    "ratio": 8.85,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Attacks blocked",
+    "cls": "fw-score__label",
+    "px": 14,
+    "large": false,
+    "ratio": 8.85,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "standard: pause menu": {
+  "texts": 16,
+  "fails": [],
+  "minPx": 14,
+  "lowest": [
+   {
+    "text": "Esc",
+    "cls": "menu-btn__hint",
+    "px": 14,
+    "large": false,
+    "ratio": 7.92,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "N · find a place",
+    "cls": "menu-btn__hint",
+    "px": 14,
+    "large": false,
+    "ratio": 8.69,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Back to the start",
+    "cls": "menu-btn__hint",
+    "px": 14,
+    "large": false,
+    "ratio": 8.69,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "standard: settings": {
+  "texts": 66,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Z/X zoom · T/G tilt · V overview of the ",
+    "cls": "hud-toast__text",
+    "px": 14,
+    "large": false,
+    "ratio": 8.82,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "· 4/6",
+    "cls": "hud-objectives__progress",
+    "px": 12,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "W Inspect a cloud machine (gateway, load",
+    "cls": "is-done",
+    "px": 14,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: free roam HUD": {
+  "texts": 64,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "First steps · 4/6",
+    "cls": "hud-objectives__title",
+    "px": 12,
+    "large": false,
+    "ratio": 13.97,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "0/16",
+    "cls": "hud-discovery__count",
+    "px": 16,
+    "large": false,
+    "ratio": 13.97,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Online",
+    "cls": "fy-badge__label",
+    "px": 12,
+    "large": false,
+    "ratio": 14.86,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: network view": {
+  "texts": 86,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "561 req/s",
+    "cls": "net-label__state",
+    "px": 14,
+    "large": false,
+    "ratio": 12.52,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "in sync",
+    "cls": "net-label__state",
+    "px": 14,
+    "large": false,
+    "ratio": 12.52,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "312 req/s",
+    "cls": "net-label__state",
+    "px": 14,
+    "large": false,
+    "ratio": 12.78,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: inspect card": {
+  "texts": 42,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "F",
+    "cls": "fy-key",
+    "px": 14,
+    "large": false,
+    "ratio": 13.52,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "W",
+    "cls": "fy-key",
+    "px": 14,
+    "large": false,
+    "ratio": 13.52,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Esc",
+    "cls": "fy-key",
+    "px": 14,
+    "large": false,
+    "ratio": 13.52,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: resource info card": {
+  "texts": 75,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "First steps · 4/6",
+    "cls": "hud-objectives__title",
+    "px": 12,
+    "large": false,
+    "ratio": 13.97,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "0/16",
+    "cls": "hud-discovery__count",
+    "px": 16,
+    "large": false,
+    "ratio": 13.97,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Online",
+    "cls": "fy-badge__label",
+    "px": 12,
+    "large": false,
+    "ratio": 14.86,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: campus map": {
+  "texts": 61,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "C",
+    "cls": "fy-key",
+    "px": 14,
+    "large": false,
+    "ratio": 12.44,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Selected",
+    "cls": "fy-caption",
+    "px": 12,
+    "large": false,
+    "ratio": 13.43,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "7 m walk",
+    "cls": "campus-map__sel-text",
+    "px": 14,
+    "large": false,
+    "ratio": 13.43,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: security console": {
+  "texts": 65,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Risk",
+    "cls": "fy-badge__label",
+    "px": 12,
+    "large": false,
+    "ratio": 6.4,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Needs work",
+    "cls": "fy-badge__label",
+    "px": 12,
+    "large": false,
+    "ratio": 6.72,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Problem",
+    "cls": "fy-badge__label",
+    "px": 12,
+    "large": false,
+    "ratio": 7.03,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: pause menu": {
+  "texts": 16,
+  "fails": [],
+  "minPx": 14,
+  "lowest": [
+   {
+    "text": "Esc",
+    "cls": "menu-btn__hint",
+    "px": 14,
+    "large": false,
+    "ratio": 14.88,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "N · find a place",
+    "cls": "menu-btn__hint",
+    "px": 14,
+    "large": false,
+    "ratio": 16.04,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "Back to the start",
+    "cls": "menu-btn__hint",
+    "px": 14,
+    "large": false,
+    "ratio": 16.04,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "high contrast: settings": {
+  "texts": 64,
+  "fails": [],
+  "minPx": 12,
+  "lowest": [
+   {
+    "text": "Esc",
+    "cls": "fy-key",
+    "px": 14,
+    "large": false,
+    "ratio": 13.52,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "First steps · 4/6",
+    "cls": "hud-objectives__title",
+    "px": 12,
+    "large": false,
+    "ratio": 13.97,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "0/16",
+    "cls": "hud-discovery__count",
+    "px": 16,
+    "large": false,
+    "ratio": 13.97,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ },
+ "150 %: free roam HUD (min size)": {
+  "texts": 60,
+  "fails": [],
+  "minPx": 18,
+  "lowest": [
+   {
+    "text": "· 4/6",
+    "cls": "hud-objectives__progress",
+    "px": 18,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "W Inspect a cloud machine (gateway, load",
+    "cls": "is-done",
+    "px": 21,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   },
+   {
+    "text": "D Open its live info card",
+    "cls": "is-done",
+    "px": 21,
+    "large": false,
+    "ratio": 8.88,
+    "need": 4.5,
+    "scene": false
+   }
+  ]
+ }
+}

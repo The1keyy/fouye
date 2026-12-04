@@ -171,3 +171,22 @@ test('animator: gallop at run speed moves the front legs together, trot moves di
   assert.ok(sameFront / samples > 0.95, 'gallop: front legs together')
   m.dispose()
 })
+
+test('rejoins the player when it falls far behind and stops closing the gap (Phase 11G.4)', () => {
+  const collision = new CollisionWorld()
+  collision.addBox(new Box3(new Vector3(-30, 0, -3), new Vector3(30, 2, -2))) // long wall between dog and player
+  const walkAway = (config) => {
+    const player = makePlayer(0, 0)
+    const dog = new DogController({ target: player, config, collision })
+    run(dog, player, 0.5, 60, new Vector3(3.2, 0, 0)) // get the dog sliding along its side of the wall
+    player.position.z = -9 // the player is now beyond the wall, still walking parallel to it
+    run(dog, player, cfg.stuckTimeout * 3, 60, new Vector3(3.2, 0, 0))
+    return { player, dog }
+  }
+  // Without the lag check the sliding dog never counts as stuck (it is moving) and trails ~10 m behind.
+  assert.equal(walkAway({ ...cfg, lagDistance: Infinity }).dog.recoveries, 0)
+  const { player, dog } = walkAway(cfg)
+  assert.ok(dog.recoveries >= 1, 'catch-up fired')
+  const d = Math.hypot(dog.position.x - player.position.x, dog.position.z - player.position.z)
+  assert.ok(d < cfg.lagDistance, `back near the player (${d.toFixed(1)} m)`)
+})

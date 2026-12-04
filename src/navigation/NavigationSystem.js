@@ -6,6 +6,7 @@ import { NavGraph, obstaclesFrom, snapToWalkable } from './pathfinding.js'
 const ZONE_CHECK = 0.25 // s between district checks
 const ROUTE_REFRESH = 0.4 // s between route recomputations (the player moves ~2.5 m at a sprint)
 const TERMINAL_STAND = 1.3 // m in front of a terminal's screen
+const GUIDE_SWITCH = 5 // m: a "nearest" checklist target is swapped for one this much closer (no flip-flopping)
 /** First-steps checklist → where that step happens (null = anywhere). */
 const STEP_PLACES = { read: 'terminal', inspect: 'resource', info: 'resource', reroute: 'webServers' }
 const RESOURCE_DESTS = ['gateway', 'loadBalancer', 'webServers', 'database', 'storage']
@@ -66,7 +67,7 @@ export class NavigationSystem {
           focus: { x: s.at[0], y: s.at[1], z: s.at[2] }, front: { x: nx, z: nz, minDot: 0.2 },
           verbs: { interact: 'Choose destination', inspect: true },
           purpose: FUNCTIONS.directory,
-          inspectInfo: { title: 'Campus directory', subtitle: 'Central Hub', text: 'Shows where every zone is from here. Press E to pick a destination: arrows on the floor and a marker lead you there, around buildings. You can also choose one from the pause menu (Esc → Navigate).' }
+          inspectInfo: { title: 'Campus directory', subtitle: 'Central Hub', text: 'Shows where every zone is from here. Press E to pick a destination: arrows on the floor and a marker lead you there, around buildings. N opens the campus map anywhere.' }
         }))
       }
     }
@@ -155,7 +156,10 @@ export class NavigationSystem {
     if (!d) return
     if (Math.hypot(d.target[0] - p.x, d.target[1] - p.z) <= d.radius) return this._arrive()
     this._routeTimer -= dt
-    if (this._routeTimer <= 0) this._recompute()
+    if (this._routeTimer > 0) return
+    // "Read a terminal" / "Inspect a machine" lead to the NEAREST one: re-pick it as the player wanders off (11G.4).
+    if (d.source === 'objective' && this._guideStep(true)) return
+    this._recompute()
   }
 
   dispose () {
@@ -170,7 +174,7 @@ export class NavigationSystem {
     // Contextual hint (Full): say where the arrows lead, once per new destination.
     if (this.getAssist() === 'full') {
       const title = dest.source === 'objective' ? NAV_TEXT.objective(dest.name) : NAV_TEXT.heading(dest.name)
-      this.events.emit('hud:toast', { title, text: NAV_TEXT.follow, kind: 'info', duration: 4 })
+      this.events.emit('hud:toast', { title, text: NAV_TEXT.follow, kind: 'info', duration: 4, tag: 'nav' })
     }
   }
 
@@ -209,16 +213,24 @@ export class NavigationSystem {
   }
 
   /** Objective guidance (Full assistance only): lead to where the current step happens. @private */
-  _guideStep () {
+  _guideStep (rePick = false) {
     const place = STEP_PLACES[this.step]
     if (!place || this.getAssist() !== 'full' || this._suppressStep === this.step) {
       if (this.destination?.source === 'objective') this.clearDestination(false)
-      return
+      return false
     }
     const dest = place === 'terminal' ? this._nearestTerminal() : place === 'resource' ? this._nearestOf(RESOURCE_DESTS) : DESTINATIONS.find((x) => x.id === place)
-    if (!dest) return
-    if (this.destination?.id === dest.id) return
+    if (!dest) return false
+    const cur = this.destination
+    if (cur?.id === dest.id) return false
+    if (rePick && cur && this._dist(dest.target) > this._dist(cur.target) - GUIDE_SWITCH) return false
     this._start({ ...dest, source: 'objective' })
+    return true
+  }
+
+  /** Straight-line floor distance from the player (m). @private */
+  _dist ([x, z]) {
+    return Math.hypot(x - this.player.position.x, z - this.player.position.z)
   }
 
   /** Nearest unread info terminal, as a destination in front of its screen. @private */

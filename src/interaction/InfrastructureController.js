@@ -15,9 +15,11 @@ const SHAPES = {
   database: { node: 'databasePrimary', footprint: 1.4, range: 1.6, markerHeight: 5.6, focusY: 2 },
   storage: { node: 'storage', footprint: 1.6, range: 1.6, markerHeight: 3.3, focusY: 1 }
 }
-// Web servers: one per rack row, used at the row's east end (where its cable arrives).
+// Web servers: one per rack row, used at the row's east end (where its cable arrives). The inspect camera
+// frames that end (x −37.6, just inside the row's end face at −37.4): framing the middle of the 8-m row put the
+// camera's pivot inside the racks and the view went black (Phase 11G, finding G3).
 for (const [id, z] of Object.entries(SERVER_ROWS)) {
-  SHAPES[id] = { x: -37.9, z, footprint: 0.55, range: 1.4, markerHeight: 2.9, focusY: 1.2, focusX: -41.5 }
+  SHAPES[id] = { x: -37.9, z, footprint: 0.55, range: 1.4, markerHeight: 2.9, focusY: 1.6, focusX: -37.6 }
 }
 const INTERACT_LABEL = { online: 'Power off', offline: 'Power on', failed: 'Restart' }
 /** Function line per component (content/wayfinding.js) and the action-bar badge per visual state. */

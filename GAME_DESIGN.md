@@ -405,6 +405,21 @@ footstep sounds (11.6), naming the dog.
   colours (UI and world), HUD opacity, key help and minimap on/off, tutorial hints, plus the 11D camera comfort
   settings. All saved on the device.
 
+### 10.3 Usability polish and validation (Phase 11G)
+No new mechanics; the existing experience was audited, fixed and measured (details: `docs/UI_UX_EVALUATION_REPORT.md`).
+- **One voice at a time:** on the first Free Roam only the tutorial speaks; guidance toasts replace each other.
+- **Pause menu:** 4 "where am I" actions (Resume, Campus map, Return to Central Hub, Reset position) + a grid of 6.
+- **Places:** the Harborwalk is its own location; "You are here" and "Arrived" always name the same place.
+- **Camera:** keeps line of sight to the player's body (no sign can hide the player); the inspect view frames the object.
+- **Byte** rejoins beside you if it falls behind (no redesign; character and dog unchanged).
+- **Teaching text** matches the simulation (request path incl. the database; blocked packets are dropped; every
+  request is checked against IAM policies); simplifications are stated in the network legend.
+- **Accessibility:** Tab stays inside open panels; visible focus on map places; the colour-vision-safe palette also
+  recolours traffic packets; OS "reduce motion" is honoured. Measured contrast ≥ 4.5 : 1 for all HUD/panel text
+  (not a formal WCAG audit).
+- **Human testing:** a protocol for 3–5 first-time players exists (`docs/USABILITY_TEST_PROTOCOL.md`); sessions
+  are still to be run.
+
 ## 11. Scope tiers
 
 Used to decide what gets cut if time runs short.

@@ -12,11 +12,17 @@
  * four paths leaving it. `pad` = hysteresis (m): once inside a district, the player must leave it by
  * this much before the location changes, so walking along a border never flickers.
  */
+/** Clearly on the Harborwalk (`pad` m past its border): the neighbours' hysteresis must not keep it (11G.4). */
+const inHarborwalk = (x, z, p) => x > 24 + p && z > 28 + p
+
 export const ZONE_REGIONS = [
+  // The waterfront (south-east corner, Phase 11E) is its own place: without this test the whole east side
+  // reported "Security Zone" on the Harborwalk (Phase 11G, finding G7).
+  { zone: 'harborwalk', test: (x, z, p) => x > 24 - p && z > 28 - p },
   { zone: 'compute', test: (x, z, p) => x < -22 + p },
-  { zone: 'security', test: (x, z, p) => x > 22 - p },
+  { zone: 'security', test: (x, z, p) => x > 22 - p && !inHarborwalk(x, z, p) },
   { zone: 'identity', test: (x, z, p) => z < -22 + p },
-  { zone: 'gateway', test: (x, z, p) => z > 34 - p }
+  { zone: 'gateway', test: (x, z, p) => z > 34 - p && !inHarborwalk(x, z, p) }
 ]
 export const ZONE_PAD = 1.5
 

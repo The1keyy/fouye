@@ -64,6 +64,7 @@ export class UIManager {
     this.input.setEnabled(false)
     this.input.exitPointerLock() // the cursor is needed for clicking
     panel.show()
+    this._syncOpenFlag()
     this.events?.emit('panel:open', { id: panel.id })
     return panel
   }
@@ -83,6 +84,16 @@ export class UIManager {
     }
     if (this.stack.length > 0) this.top.focus?.()
     else if (this.gameplayActive) this.input.setEnabled(true)
+    this._syncOpenFlag()
+  }
+
+  /**
+   * `data-panel-open` on <html> while any panel is open: the HUD hides the gameplay key strip, whose keys don't
+   * apply then (a docked inspect card used to cover half of it at 1280×720, K76).
+   * @private
+   */
+  _syncOpenFlag () {
+    globalThis.document?.documentElement.toggleAttribute('data-panel-open', this.stack.length > 0)
   }
 
   /** Closes every panel. */

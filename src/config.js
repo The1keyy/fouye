@@ -63,6 +63,7 @@ export const config = {
     /** Camera collision (Phase 3): stay this far in front of obstacles, never closer than the minimum. */
     collisionPadding: 0.25,
     minCollisionDistance: 0.6,
+    bodyProbeDrop: 0.6, // 2nd collision ray this far below the pivot (waist): a sign the head ray clears can't hide the body (11G.10)
     collisionRecoverSharpness: 6, // ease back out after the obstruction is gone
     /** Inspect framing (W, Phase 6): over-the-shoulder view that frames the player and the object. */
     focusDistance: 4.2,
@@ -304,6 +305,9 @@ export const config = {
     stuckDistance: 2.5, // m from its slot…
     stuckSpeed: 0.4, // …while moving slower than this (m/s)…
     stuckTimeout: 1.5, // …for this long (s) → recover by reappearing in its slot
+    lagDistance: 6, // m behind the player…
+    lagClosingSpeed: 0.5, // …and closing the gap slower than this (m/s) also counts as stuck (Phase 11G.4)
+    lagSmoothing: 4, // λ smoothing the closing speed
     teleportDistance: 16, // m: farther than this, it catches up instantly
     anim: {
       walkSwing: 0.42, // trot leg swing amplitude (rad)

@@ -1,11 +1,14 @@
 import { Vector3 } from 'three'
 import { ICONS, iconSvg } from './icons.js'
 import { el } from './panels/Panel.js'
+import { hudObstacles } from './NetworkOverlay.js'
 
 const _v = new Vector3()
 const MARK_Y = 2.2 // m above the destination where the marker floats
 /** Screen inset (px) for the off-screen arrow: clear of the HUD's corners and the action bar. */
 const INSET = { x: 56, top: 96, bottom: 190 }
+const OBSTACLE_REFRESH = 6 // updates between two reads of the HUD panel rectangles (≈ 0.1–0.2 s; a newly opened card is avoided quickly)
+const PANEL_GAP = 6 // px kept between the marker and a HUD panel
 
 /**
  * Screen-space waypoint (Phase 11C): the destination's pictogram, name and distance floating over it; when
@@ -45,6 +48,9 @@ export class WaypointMarker {
     this._x = -1
     this._y = -1
     this._angle = null
+    this._obstacles = null
+    this._obsTimer = 0
+    this._size = null // marker size in px, measured when its text changes
     this._offs = [
       events.on('nav:route', (r) => this.setRoute(r)),
       events.on('state:changed', ({ to }) => { if (to === 'MENU') this.setRoute(null) })
@@ -99,6 +105,11 @@ export class WaypointMarker {
       }
     }
     if (this.el.hidden) this.el.hidden = false
+    y = this._avoidPanels(x, y, angle !== null, h)
+    // No free spot between the panels: hide the pill for now ("Going to … m" stays in the status card).
+    const blocked = y === null
+    if (this.el.style.visibility !== (blocked ? 'hidden' : '')) this.el.style.visibility = blocked ? 'hidden' : ''
+    if (blocked) return
     if (Math.abs(x - this._x) >= 0.5 || Math.abs(y - this._y) >= 0.5) {
       this._x = x
       this._y = y
@@ -114,7 +125,31 @@ export class WaypointMarker {
     if (key !== this._key) {
       this._key = key
       this.dist.textContent = meters === null ? '' : `${meters} m`
+      this._size = null
     }
+  }
+
+  /**
+   * Keeps the marker off the HUD panels (status card, first steps, minimap…): a marker drawn on top of a panel
+   * makes both unreadable (Phase 11G, finding G4). It slides vertically below the panel, or above it near the
+   * bottom of the screen; x stays, so it still points at the destination's column.
+   * @returns {number|null} the adjusted anchor y, or null when every nearby spot is covered by a panel
+   * @private
+   */
+  _avoidPanels (x, y, offscreen, screenH) {
+    if (--this._obsTimer <= 0 || !this._obstacles) { this._obstacles = hudObstacles(this.el); this._obsTimer = OBSTACLE_REFRESH; this._size = null }
+    if (!this._size) this._size = { w: this.el.offsetWidth, h: this.el.offsetHeight }
+    const { w, h } = this._size
+    const above = offscreen ? h / 2 : h // anchor → top edge (translate −50% −100%, or −50% −50% at the edge)
+    const hitAt = (yy) => this._obstacles.find((o) => x + w / 2 > o.left && x - w / 2 < o.right && yy - above + h > o.top && yy - above < o.bottom)
+    for (let pass = 0; pass < 3; pass++) {
+      const hit = hitAt(y)
+      if (!hit) return y
+      const below = hit.bottom + PANEL_GAP + above
+      y = below + h - above <= screenH - INSET.bottom ? below : hit.top - PANEL_GAP - h + above
+      if (y - above < 0) return null
+    }
+    return hitAt(y) ? null : y
   }
 
   dispose () {

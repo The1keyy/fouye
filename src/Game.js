@@ -269,7 +269,9 @@ export class Game {
     ctx.freeRoam = this._register(new FreeRoamMode({
       events, input, hud: ctx.hud, progress: ctx.progress, camera, viewport: renderer.canvas,
       infrastructure: ctx.infrastructure, firewall: ctx.firewall, bindings: config.input.bindings, config: config.network.overlay,
-      isTutorialActive: () => ctx.tutorial?.active ?? false
+      // Active OR about to start: on the first Free Roam the checklist must not announce a step (and trigger
+      // its guidance toast) in the frame before the tutorial starts (Phase 11G, G1).
+      isTutorialActive: () => (ctx.tutorial?.active || ctx.tutorial?.due) ?? false
     }), ORDER.world, gameplay)
 
     // Navigation (Phase 11C): district tracking (zone banner + "You are here"), destinations chosen in the

@@ -9,32 +9,40 @@ import { keyCap, statusBadge } from '../components.js'
 export function createMainMenu (actions) {
   const panel = new Panel({ id: 'main-menu', title: 'FOUYE main menu', variant: 'menu', closable: false })
   const brand = el('div', 'menu-brand')
-  brand.append(el('h2', 'menu-brand__logo', 'FOUYE'), el('p', 'menu-brand__tag', 'Walk inside the cloud. See the traffic. Configure the defenses.'))
+  const logo = el('h2', 'menu-brand__logo', 'FOUYE')
+  logo.dataset.text = 'FOUYE' // the glow copy (CSS ::before)
+  brand.append(logo, el('p', 'menu-brand__tag', 'Walk inside the cloud. See the traffic. Configure the defenses.'))
   panel.body.append(brand)
   panel.addButton('Free Roam', actions.onFreeRoam, { primary: true, hint: 'Explore the campus' })
-  panel.addButton('Challenges', actions.onChallenges, { hint: '3 levels' })
+  panel.addButton('Challenges', actions.onChallenges, { hint: 'Coming soon' })
   panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
-  panel.settingsButton = panel.addButton('Settings', actions.onSettings, { hint: 'Camera · graphics' })
+  panel.settingsButton = panel.addButton('Settings', actions.onSettings, { hint: 'Camera · accessibility' })
   panel.addButton('Credits', actions.onCredits)
   panel.body.append(el('p', 'menu-footnote', '↑ ↓ to choose · Enter to select'))
   return panel
 }
 
-/** Pause menu. Esc (onEscape) resumes. */
+/**
+ * Pause menu. Esc (onEscape) resumes. Phase 11G (finding G2): the four "where am I / get me there" actions stay
+ * full-width at the top; the six secondary ones sit in a two-column grid, so everything incl. Quit fits a
+ * 720-px window without scrolling (Hick's law: fewer, grouped choices). Navigate was merged into the campus map
+ * (same job: choose a place and follow the arrows); directories still open the destination list.
+ */
 export function createPauseMenu (actions) {
   const panel = new Panel({ id: 'pause-menu', title: 'Paused', subtitle: 'The campus is frozen until you resume.' })
   panel.onEscape = actions.onResume
   panel.addButton('Resume', actions.onResume, { primary: true, hint: 'Esc' })
-  panel.navigateButton = panel.addButton('Navigate', actions.onNavigate, { hint: 'Choose a destination' })
-  panel.mapButton = panel.addButton('Campus map', actions.onMap, { hint: 'N' })
-  panel.tutorialButton = panel.addButton('Replay tutorial', actions.onTutorial, { hint: 'Learn the basics' })
+  panel.mapButton = panel.addButton('Campus map', actions.onMap, { hint: 'N · find a place' })
   panel.addButton('Return to Central Hub', actions.onReturnHub, { hint: 'Back to the start' })
   panel.addButton('Reset position', actions.onResetPosition, { hint: 'If you are stuck' })
-  panel.addButton('Controls', actions.onControls, { hint: 'Keyboard guide' })
-  panel.settingsButton = panel.addButton('Settings', actions.onSettings)
-  panel.addButton('Glossary', actions.onGlossary, { hint: 'Cloud & security terms' })
-  panel.addButton('Activity log', actions.onActivity, { hint: 'Recent events' })
-  panel.addButton('Quit to Menu', actions.onQuit)
+  const more = el('div', 'menu-grid')
+  panel.body.append(more)
+  panel.tutorialButton = panel.addButton('Replay tutorial', actions.onTutorial, { parent: more })
+  panel.addButton('Controls', actions.onControls, { parent: more })
+  panel.settingsButton = panel.addButton('Settings', actions.onSettings, { parent: more })
+  panel.addButton('Glossary', actions.onGlossary, { parent: more })
+  panel.addButton('Activity log', actions.onActivity, { parent: more })
+  panel.addButton('Quit to Menu', actions.onQuit, { parent: more })
   return panel
 }
 

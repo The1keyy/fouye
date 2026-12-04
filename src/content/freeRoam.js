@@ -13,3 +13,6 @@ export const FIRST_STEPS = [
 ]
 
 export const FIRST_STEPS_DONE = { title: 'First steps complete', text: 'The campus is yours. Experiment freely.' }
+
+/** Shown when Free Roam starts for a player who isn't taking the tutorial (GameFlow). */
+export const FREE_ROAM_WELCOME = { title: 'Welcome to the Cloud Campus', text: 'Move with the arrow keys. N opens the campus map.' }

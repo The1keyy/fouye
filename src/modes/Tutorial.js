@@ -41,7 +41,7 @@ export class Tutorial {
     this.result = null
     this._offs = [
       events.on('state:changed', ({ from, to }) => {
-        if (to === 'FREE_ROAM' && from === 'MENU' && !this.completed && !this.progress.hasFlag('firstSteps:done')) this.start()
+        if (to === 'FREE_ROAM' && from === 'MENU' && this.due) this.start()
         if (to === 'MENU') this.active = false
       }),
       events.on('camera:mode', ({ mode }) => this._signal('overview', mode)),
@@ -58,6 +58,14 @@ export class Tutorial {
   /** True once the tutorial was finished or skipped (persisted). */
   get completed () {
     return this.progress.hasFlag(DONE_FLAG)
+  }
+
+  /**
+   * True when entering Free Roam from the menu will start the tutorial (new player, not finished or skipped).
+   * Lets other guides stay quiet in the same frame, before 'tutorial:started' (Phase 11G, finding G1).
+   */
+  get due () {
+    return !this.completed && !this.progress.hasFlag('firstSteps:done')
   }
 
   get step () {

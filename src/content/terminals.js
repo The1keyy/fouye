@@ -16,7 +16,7 @@ export const TERMINALS = {
   'hub-welcome': {
     title: 'Welcome to the Cloud Campus',
     summary: 'How this campus maps to a real cloud application.',
-    body: 'This campus is a cloud application you can walk through. Requests from users enter at the Internet Gateway, are spread across servers in the Compute zone, are filtered at the Security Perimeter, and are checked for permission in the Identity Vault. Every terminal explains one piece of that journey.',
+    body: 'This campus is a cloud application you can walk through. Requests from users enter at the Internet Gateway and are spread across the servers of the Compute Zone. The Security Zone shows how a firewall filters traffic, and the Identity Zone how permissions decide who may do what. Every terminal explains one of these ideas.',
     seeIt: 'Follow the glowing floor paths: each color leads to a different zone.',
     terms: []
   },
@@ -24,7 +24,7 @@ export const TERMINALS = {
     title: 'What is "the cloud"?',
     summary: 'Computing resources rented over the internet, on demand.',
     body: '"The cloud" means computing resources (servers, storage, databases, networks) that you rent over the internet from a provider\'s data centers instead of buying the hardware. You request them on demand, scale them up or down in minutes, and pay for what you use. The hardware still exists; someone else runs it.',
-    seeIt: 'The floating cloud above the hub core: everything on this campus is a rented resource.',
+    seeIt: 'The floating cloud above the Beacon: everything on this campus is a rented resource.',
     terms: [
       { term: 'Cloud computing', definition: 'On-demand access to computing resources over the internet, paid for as you use them.' },
       { term: 'Elasticity', definition: 'The ability to add or remove resources quickly as demand rises and falls.' }
@@ -34,7 +34,7 @@ export const TERMINALS = {
     title: 'Shared responsibility',
     summary: 'The provider secures the cloud; you secure what you put in it.',
     body: 'Security in the cloud is shared. The provider protects the data centers, the hardware and the core infrastructure; the customer protects what they build on it: their data, user accounts, permissions and network rules. Many real cloud breaches come from customer-side mistakes, such as storage accidentally left open to the public.',
-    seeIt: 'The Security Perimeter (east) and the Identity Vault (north) are your side of the deal.',
+    seeIt: 'The Security Zone (east) and the Identity Zone (north) are your side of the deal.',
     terms: [
       { term: 'Shared responsibility model', definition: 'The split of security duties between the cloud provider (the infrastructure) and the customer (data, access and configuration).' }
     ]
@@ -42,7 +42,7 @@ export const TERMINALS = {
   'hub-zones': {
     title: 'Campus map',
     summary: 'Four areas, one request path.',
-    body: 'South: the Internet Gateway (amber), where outside traffic enters. West: Compute (cyan), with the load balancer, web servers, databases and storage. East: the Security Perimeter (red), where the firewall filters traffic. North: the Identity Vault (purple), which decides who may do what.',
+    body: 'South: the Internet Gateway (amber), where outside traffic enters. West: the Compute Zone (cyan), with the load balancer, web servers, database and storage. East: the Security Zone (red), where the firewall filters traffic. North: the Identity Zone (purple), which decides who may do what.',
     seeIt: 'The signposts around the hub point to each zone in its color.',
     terms: []
   },
@@ -91,7 +91,7 @@ export const TERMINALS = {
   'security-firewall': {
     title: 'Firewalls',
     summary: 'Decides which network traffic may pass.',
-    body: 'A firewall decides which network traffic may pass, using a list of rules. In the cloud, firewalls are software settings attached to servers and subnets, and they drop any traffic that no rule allows. The Security Console at this perimeter is where those rules will be configured.',
+    body: 'A firewall decides which network traffic may pass, using a list of rules. In the cloud, firewalls are software settings attached to servers and subnets, and they drop any traffic that no rule allows. You set this campus\'s rules in the Security Console: press S.',
     seeIt: 'The red energy gate in the wall: every packet entering the perimeter crosses it.',
     terms: [
       { term: 'Firewall', definition: 'A filter that allows or blocks network traffic according to rules.' }
@@ -101,7 +101,7 @@ export const TERMINALS = {
     title: 'How firewall rules work',
     summary: 'Checked top to bottom; the first match decides.',
     body: 'In many firewalls, including the one on this campus, rules are checked from top to bottom and the first rule that matches decides whether a packet is allowed or denied. A rule matches on things like the source address, the protocol and the destination port, such as port 443 for HTTPS. A good rule list ends with "deny everything else", so anything you did not plan for is blocked.',
-    seeIt: 'The barriers in front of the gate slow traffic down before the firewall checks it.',
+    seeIt: 'At the gate, allowed packets pass and blocked ones shatter: each was decided by the first rule that matched.',
     terms: [
       { term: 'Port', definition: 'A number that identifies which service on a machine a connection is for (443 = HTTPS).' },
       { term: 'Default deny', definition: 'Blocking everything that is not explicitly allowed.' }
@@ -111,7 +111,7 @@ export const TERMINALS = {
     title: 'Common attacks',
     summary: 'What the perimeter is defending against.',
     body: 'A DDoS (distributed denial-of-service) attack floods a service with traffic from many machines to knock it offline. Port scanning probes a system for open ports to find something to attack. Brute-force attacks try password after password until one works, which is why rate limits and strong authentication matter.',
-    seeIt: 'The watch towers scan the approach; the cage in the corner is where blocked traffic is quarantined.',
+    seeIt: 'The watch towers stand for monitoring. A firewall does not keep what it blocks: it simply drops it.',
     terms: [
       { term: 'DDoS', definition: 'Distributed denial of service: overwhelming a service with traffic from many sources.' },
       { term: 'Port scan', definition: 'Probing a system to find which ports are open.' },
@@ -132,7 +132,7 @@ export const TERMINALS = {
   'identity-iam': {
     title: 'Identity & access management',
     summary: 'Who can do what to which resource.',
-    body: 'Identity and access management (IAM) controls who can do what to which resource. Every request is checked against policies: an explicit deny always wins, otherwise the request needs an explicit allow, and anything not allowed is denied by default. The IAM console at this vault is where those policies will be written and tested.',
+    body: 'Identity and access management (IAM) controls who can do what to which resource. Every request is checked against policies: an explicit deny always wins, otherwise the request needs an explicit allow, and anything not allowed is denied by default. You attach and test this campus\'s policies in the Security Console\'s Identity tab: press S.',
     seeIt: 'The three vault doors: each one opens only for requests that the policies allow.',
     terms: [
       { term: 'IAM', definition: 'Identity and access management: the system that decides who may do what to which resource.' },
@@ -142,7 +142,7 @@ export const TERMINALS = {
   'identity-users': {
     title: 'Users, roles and policies',
     summary: 'Identities, the permissions they take on, and the rules behind them.',
-    body: 'Users are the people or applications that sign in. Roles are sets of permissions that a user or a service takes on for a specific job, often only temporarily. Policies list the allowed and denied actions, and they are attached to users, groups or roles instead of being decided request by request.',
+    body: 'Users are the people or applications that sign in. Roles are sets of permissions that a user or a service takes on for a specific job, often only temporarily. Policies list the allowed and denied actions; they are attached to users, groups or roles, and every request is checked against them.',
     seeIt: 'The badge readers beside each vault door check who is asking.',
     terms: [
       { term: 'Role', definition: 'A set of permissions that users or services can take on to do a job.' }

@@ -1,12 +1,24 @@
 // Minimal headless-Chrome driver over the DevTools protocol (Node's built-in WebSocket; no dependencies).
 // Used by the Phase 11F browser checks: `node tests/browser/<script>.mjs [url]`. Not part of `npm test`.
 import { spawn } from 'node:child_process'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Where an evidence file (screenshot, JSON report) is written. The committed evidence under `docs/` is only
+ * overwritten on purpose: `FOUYE_SHOTS=1 node tests/browser/<script>.mjs`. Otherwise files go to a temp folder,
+ * so an ordinary test run never replaces a phase's screenshots (11G.8: re-runs had rewritten phase-11f).
+ * @param {string} file path relative to the repo, e.g. 'docs/screenshots/phase-11f/09-tutorial-welcome.jpg'
+ */
+export function evidence (file) {
+  const target = process.env.FOUYE_SHOTS === '1' ? file : join(tmpdir(), 'fouye-evidence', file)
+  mkdirSync(dirname(target), { recursive: true })
+  return target
+}
 
 const KEYS = {
   ArrowUp: [38, 'ArrowUp'], ArrowDown: [40, 'ArrowDown'], ArrowLeft: [37, 'ArrowLeft'], ArrowRight: [39, 'ArrowRight'],
@@ -29,6 +41,13 @@ export async function launch (url, { width = 1280, height = 720, port = 9333 + M
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
     '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist', 'about:blank'
   ], { stdio: 'ignore' })
+  // Never leave a headless Chrome rendering the game after the script ends, crashes or is interrupted (11G.4:
+  // three orphans from failed runs kept the GPU busy for hours and throttled later measurements).
+  const reap = () => { try { chrome.kill('SIGKILL') } catch {} try { rmSync(profile, { recursive: true, force: true }) } catch {} }
+  process.once('exit', reap)
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(sig, () => { reap(); process.exit(130) })
+  process.once('uncaughtException', (e) => { console.error(e); reap(); process.exit(1) })
+  process.once('unhandledRejection', (e) => { console.error(e); reap(); process.exit(1) })
   let targets
   for (let i = 0; i < 60; i++) {
     try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (targets.some((t) => t.type === 'page')) break } catch {}
@@ -49,7 +68,14 @@ export async function launch (url, { width = 1280, height = 720, port = 9333 + M
     if (msg.method === 'Runtime.exceptionThrown') console.push('exception: ' + (msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text))
     if (msg.method === 'Log.entryAdded' && ['warning', 'error'].includes(msg.params.entry.level)) console.push(`log ${msg.params.entry.level}: ${msg.params.entry.text}`)
   }
-  const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })) })
+  // Every protocol call times out (K71: a rare headless hang used to stall a script forever; now it fails loudly).
+  const SEND_TIMEOUT = Number(process.env.CDP_TIMEOUT ?? 60000)
+  const send = (method, params = {}) => new Promise((res, rej) => {
+    const i = ++id
+    const timer = setTimeout(() => { pending.delete(i); rej(new Error(`CDP timeout after ${SEND_TIMEOUT} ms: ${method}`)) }, SEND_TIMEOUT)
+    pending.set(i, { res: (v) => { clearTimeout(timer); res(v) }, rej: (e) => { clearTimeout(timer); rej(e) } })
+    ws.send(JSON.stringify({ id: i, method, params }))
+  })
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable')
   await send('Emulation.setFocusEmulationEnabled', { enabled: true })
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
@@ -81,7 +107,7 @@ export async function launch (url, { width = 1280, height = 720, port = 9333 + M
     },
     async screenshot (file, quality = 85) {
       const r = await send('Page.captureScreenshot', { format: 'jpeg', quality })
-      writeFileSync(file, Buffer.from(r.data, 'base64'))
+      writeFileSync(evidence(file), Buffer.from(r.data, 'base64'))
     },
     async reload () { await send('Page.reload', { ignoreCache: false }) },
     async close () { try { ws.close() } catch {} chrome.kill('SIGKILL'); await sleep(200); try { rmSync(profile, { recursive: true, force: true }) } catch {} }

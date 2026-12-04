@@ -21,7 +21,7 @@ export const LEARN = {
     ifChanged: 'Switch it off and the servers sit idle: requests stop at the load balancer.'
   },
   server: {
-    what: 'One computer (this rack row) that runs the website.',
+    what: 'One web server, drawn as a row of racks, that runs the website.',
     does: FUNCTIONS.server + '.',
     why: 'More servers answer more requests at once; when one fails, the others take over.',
     how: 'E switches this server off and on · D shows its load · F sends a test request.',
@@ -32,7 +32,7 @@ export const LEARN = {
     does: FUNCTIONS.database + '.',
     why: 'Without it the website forgets everything. It sits in a private subnet the internet can’t reach.',
     how: 'E switches it off and on · D shows its activity · F sends a test request that reads it.',
-    ifChanged: 'Switch it off and requests that need data fail. The replica beside it keeps a copy.'
+    ifChanged: 'Switch it off and requests that need data fail. The replica keeps a copy, but in this simulation it does not take over.'
   },
   storage: {
     what: 'A large bucket for files: images, uploads and backups.',
@@ -76,6 +76,17 @@ export function learnFor (target) {
   if (target.kind === 'resource') return LEARN[/^web\d$/.test(target.id) ? 'server' : target.id] ?? null
   if (target.kind === 'console') return LEARN.firewall
   return LEARN[target.kind] ?? null
+}
+
+/**
+ * Why a test request was blocked, as the first sentence of the "Blocked at …" toast (moved here from
+ * TrafficController in 11G.5: teaching text lives in content/).
+ * @param {string} reason the simulation's reason ('offline', 'failed', 'no healthy servers', 'overloaded'…)
+ */
+export function blockedWhy (reason) {
+  if (reason === 'no healthy servers') return 'No web server is online.'
+  if (reason === 'overloaded') return 'The server was overloaded and dropped it.'
+  return `It is ${reason}.`
 }
 
 /**

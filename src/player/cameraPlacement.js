@@ -3,6 +3,7 @@ import { damp } from '../utils/math.js'
 
 const _direction = new Vector3()
 const _probe = new Vector3()
+const _origin = new Vector3()
 const _spherical = new Spherical()
 const LIFT_STEPS = [0.2, 0.35, 0.55]
 
@@ -16,6 +17,9 @@ const LIFT_STEPS = [0.2, 0.35, 0.55]
  * the near clipping plane doesn't slice into the wall). Moving *in* happens instantly (never show
  * the inside of a wall, even for one frame); moving back *out* is damped so the camera doesn't
  * pop when an obstacle is passed.
+ * A second, parallel ray starts at the player's waist (`bodyProbeDrop` below the pivot): a thin overhead
+ * sign can pass under the head ray yet hide the whole body, so the nearer of the two hits wins (11G.10).
+ * Not while inspecting: the pivot then slides toward the object and the low ray could start inside it.
  * @param {import('./ThirdPersonCamera.js').ThirdPersonCamera} rig
  * @param {number} dt seconds (0 = snap)
  */
@@ -40,7 +44,7 @@ export function placeCamera (rig, dt) {
 
   let allowed = rig.distance
   if (collide) {
-    const hit = rig.collision.raycast(rig.pivot, _direction, rig.distance + c.collisionPadding)
+    const hit = castBoth(rig, _direction, rig.distance + c.collisionPadding)
     if (hit !== null) {
       allowed = Math.max(c.minCollisionDistance, hit - c.collisionPadding)
       rig._recovering = true
@@ -70,6 +74,17 @@ export function placeCamera (rig, dt) {
 function clearance (rig, pitch) {
   _spherical.set(1, Math.PI / 2 - pitch, rig.yaw)
   _probe.setFromSpherical(_spherical)
-  const hit = rig.collision.raycast(rig.pivot, _probe, rig.distance + rig.config.collisionPadding)
+  const hit = castBoth(rig, _probe, rig.distance + rig.config.collisionPadding)
   return hit === null ? Infinity : hit - rig.config.collisionPadding
+}
+
+/** Nearest hit of the head ray (from the pivot) and the parallel waist ray; null if neither hits. */
+function castBoth (rig, direction, max) {
+  const head = rig.collision.raycast(rig.pivot, direction, max)
+  const drop = rig.config.bodyProbeDrop ?? 0
+  if (!drop || rig.focus) return head
+  _origin.copy(rig.pivot)
+  _origin.y -= drop
+  const body = rig.collision.raycast(_origin, direction, head ?? max)
+  return body ?? head
 }
