@@ -867,6 +867,27 @@ not merged. Audio work continues on `phase-12/audio`.
     pause; N → campus map; `?debug` does nothing (no handle, no chunk, no panels). Screenshots in
     `phase-13/deployed/`. `curl` also checked each asset (index 430 kB, three 586 kB, CSS 52 kB, favicon).
   - Security: the Pages build and the new files contain no emails, tokens, keys or local paths (scanned).
+- ✅ **13.10 README.md:**
+  - Rewritten for academic reviewers and a portfolio: one-sentence description, the live link (checked: 13.9),
+    3 badges (three r187, WebGL 2, 413 tests), a hero image, a missions table, 4 screenshots, controls, CG
+    highlights, local setup, a docs table and credits.
+  - **511 visible words** (target 400–600). Camera keys and browser support are in collapsed sections.
+  - The images are real release-build captures (`tests/browser/t13readme.mjs` writes `docs/screenshots/readme/`)
+    and one Phase 10 mission screenshot. No mock-ups and no retouching. Plain Markdown and HTML tables, so it
+    reads in light, dark and on mobile. Minimal emoji.
+  - Every relative link and anchor in the README and `docs/capstone/` resolves (script check, 0 broken).
+- ✅ **13.11 Capstone materials** (`docs/capstone/`):
+  - **PROJECT_OVERVIEW:** goals, audience, what was built, scope tiers delivered and not built, CG summary,
+    §5 results table (every number from the measurements above), limitations, process.
+  - **GRAPHICS_CONCEPTS:** the concept map in 9 sections; every path checked; 66 `CG CONCEPT` comments.
+  - **SYSTEM_ARCHITECTURE:** mermaid composition diagram, frame order, states, one firewall decision traced
+    through the real events, testing.
+  - **PRESENTATION_OUTLINE:** 10 slides with timings and likely questions.
+  - **DEMO_VIDEO_SCRIPT:** about 4 minutes.
+  - **SUBMISSION_CHECKLIST:** ticked only with evidence. Open items are named with who they wait for: Safari,
+    LICENSE, slides and video, the human playtest, the K82 listening check, K75, the merge and the v1.0.0 tag.
+  - Stale counts fixed (411 → 413 tests in the outline and the architecture doc).
+  - `docs/screenshots/README.md` gained phase-13 and readme sections.
 
 ## Known issues and limitations
 

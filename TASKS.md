@@ -631,8 +631,11 @@ tests (no claim that anything was heard unless someone actually listened).
   (outstanding 2026-12-04: no real players yet; nothing recorded or invented; needs 1–3 people)
 - [x] **13.9 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
   (done 2026-12-04: https://the1keyy.github.io/fouye/ via Actions; debug compiled out; `t13deployed` 13/13 on the live URL)
-- [ ] **13.10 README.md** — overview, controls, run/build instructions, screenshots, credits
-- [ ] **13.11 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
+- [x] **13.10 README.md** — overview, controls, run/build instructions, screenshots, credits
+  (done 2026-12-04: 511 visible words, real release-build screenshots, live link checked, details in docs/linked sections)
+- [x] **13.11 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
+  (done 2026-12-04: `docs/capstone/` PROJECT_OVERVIEW, GRAPHICS_CONCEPTS, SYSTEM_ARCHITECTURE, PRESENTATION_OUTLINE,
+  DEMO_VIDEO_SCRIPT, SUBMISSION_CHECKLIST; all links and anchors checked; slides and video are the student's to make)
 - [ ] **13.12 Tag release `v1.0.0`**
 
 ---
