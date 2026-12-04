@@ -883,6 +883,11 @@ not merged. Audio work continues on `phase-12/audio`.
   - **"Why I built this" added at the user's request:** a first-person paragraph: learning Three.js by building
     something real, combined with the cybersecurity the user studies on the side, in a playful tone (the user's
     own reasons, nothing invented). About was tightened to make room. About 610 visible words.
+  - **Posted to `main` at the user's request (2026-12-04, `3eda4ba`):** the README, its images, the capstone docs
+    and the cross-browser report, copied unchanged from this branch. These are docs only; the game code on `main`
+    stays at Phase 12 until the approved merge. Not deployed: Pages deploys from this branch's workflow, and `main`
+    has none yet. Because of this commit, the final merge will be a merge commit instead of a fast-forward; a trial
+    merge (`git merge-tree`) is clean.
 - ✅ **13.11 Capstone materials** (`docs/capstone/`):
   - **PROJECT_OVERVIEW:** goals, audience, what was built, scope tiers delivered and not built, CG summary,
     §5 results table (every number from the measurements above), limitations, process.
@@ -897,7 +902,7 @@ not merged. Audio work continues on `phase-12/audio`.
   - `docs/screenshots/README.md` gained phase-13 and readme sections.
 - ⏸ **13.12 Release v1.0.0 — prepared, not published.** The notes are in `docs/RELEASE_NOTES_v1.0.0.md`. No tag and
   no GitHub release exist. Both wait for the user's approval of the final report. Proposed steps after approval:
-  1. Merge `phase-13/release` into `main` (fast-forward).
+  1. Merge `phase-13/release` into `main`: a merge commit, because `main` has the README commit `3eda4ba`; clean.
   2. Remove the temporary branch trigger and the environment branch policy.
   3. Push; the deploy runs from `main`.
   4. `git tag -a v1.0.0`, push the tag, and `gh release create v1.0.0 --notes-file docs/RELEASE_NOTES_v1.0.0.md`.
