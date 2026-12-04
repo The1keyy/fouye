@@ -1,109 +1,103 @@
+<div align="center">
+
 # FOUYE
 
-**Walk inside a working cloud application, see its network traffic, and configure its defenses, in 3D in your browser.**
+### Walk inside the cloud. See the traffic. Configure the defenses.
 
-[**▶ Play in your browser**](https://the1keyy.github.io/fouye/) · [Documentation](#documentation) · [Run locally](#run-locally)
+A 3D browser game that teaches cloud computing and cybersecurity by letting you explore a working cloud application.
 
-![Three.js r187](https://img.shields.io/badge/three.js-r187-informational) ![WebGL 2](https://img.shields.io/badge/WebGL-2-informational) ![Tests](https://img.shields.io/badge/unit%20tests-413%20passing-success)
+[![Play now](https://img.shields.io/badge/Play_now-in_your_browser-2ea44f?style=for-the-badge)](https://the1keyy.github.io/fouye/)
 
-![The Central Hub: the player and the dog Byte in front of the Beacon monument and the UMass Boston letters, with wayfinding signs and glowing network cables](docs/screenshots/readme/hero-hub.jpg)
+![Three.js](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=threedotjs&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![WebGL 2](https://img.shields.io/badge/WebGL-2-990000?style=flat-square&logo=webgl&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Web Audio API](https://img.shields.io/badge/Web_Audio-API-555555?style=flat-square) ![Tests](https://img.shields.io/badge/tests-413_passing-2ea44f?style=flat-square)
 
-FOUYE is a third-person educational game for beginners in cloud computing and cybersecurity. Servers are machines
-you can walk up to, requests are light pulses running along cables, the firewall is an energy gate, and access
-permissions are vault doors. You change how the system behaves and watch the result happen.
+</div>
 
-It is a CS460 Computer Graphics capstone, written in vanilla JavaScript on Three.js with no other runtime library.
-Everything you see and hear is generated in code: there are no third-party models, textures, images or audio files.
+<br>
 
-## What you do
+![The Central Hub: the player and the dog Byte in front of the Beacon monument and the UMass Boston letters](docs/screenshots/readme/hero-hub.jpg)
 
-| Mission | You learn | You do |
-|---|---|---|
-| **1 · Bring It Online** | Load balancing, redundancy, private databases | Restore the request path, then keep the site up while a server fails |
-| **2 · Hold the Line** | Firewall rules, first match wins, default deny | Write ordered rules that let visitors in and keep three attack waves out |
-| **3 · Least Privilege** | Identity and access, least privilege, blast radius | Give each team member exactly the access their job needs, then contain a stolen badge |
+## About
 
-Between missions, **Free Roam** lets you explore the campus, read the info terminals and experiment freely.
-Each info terminal you read adds its terms to a glossary of 35 (Esc → Glossary).
+In FOUYE, servers are machines you walk up to, requests are light pulses running along cables, the firewall is an
+energy gate, and access permissions are vault doors. You change how the system behaves and watch the result in 3D.
+
+Built as a **CS460 Computer Graphics capstone**. Every model, texture and sound is generated in code.
+
+## Missions
+
+| | Mission | You learn |
+|:-:|---|---|
+| **1** | **Bring It Online** | Load balancing, redundancy, keeping a site up when a server fails |
+| **2** | **Hold the Line** | Firewall rules, first match wins, default deny |
+| **3** | **Least Privilege** | Identity and access, least privilege, limiting the damage of a stolen login |
+
+Between missions, **Free Roam** lets you explore the campus, read 16 info terminals and build a glossary of 35 terms.
+
+## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/readme/network-view.jpg" alt="Network view: colour-coded packets with a legend, next to a web server"></td>
-    <td width="50%"><img src="docs/screenshots/readme/firewall-console.jpg" alt="Security Console: ordered firewall rules and live decisions during a test wave"></td>
+    <td width="50%" align="center"><img src="docs/screenshots/readme/network-view.jpg" alt="Network view with colour-coded packets"><br><sub><b>Network view</b>: live traffic, colour-coded</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/readme/firewall-console.jpg" alt="Security Console during a test wave"><br><sub><b>Security Console</b>: write rules, watch decisions</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/phase-10/05-level1-twist.jpg" alt="Mission 1: a web server has failed while the player keeps the site up"></td>
-    <td><img src="docs/screenshots/readme/campus-map.jpg" alt="Full campus map with districts and a route"></td>
+    <td align="center"><img src="docs/screenshots/phase-10/05-level1-twist.jpg" alt="Mission 1 while a web server has failed"><br><sub><b>Mission 1</b>: keep the site up during a failure</sub></td>
+    <td align="center"><img src="docs/screenshots/readme/campus-map.jpg" alt="Full campus map with a route"><br><sub><b>Campus map</b>: pick a place, follow the route</sub></td>
   </tr>
 </table>
 
 ## Controls
 
-Keyboard first, one hand each side. **WASD does not move the character.** The mouse is optional.
+Arrow keys move, the left hand acts. **WASD does not move the character.** The mouse is optional.
 
-| Right hand | | Left hand | |
-|---|---|---|---|
-| `↑` `↓` `←` `→` | Move | `E` | Interact |
-| `Shift` | Sprint | `W` | Inspect |
-| `Space` | Jump | `D` | Live info |
-| `N` | Campus map | `A` | Network view |
-| `Esc` | Pause / close | `S` | Security console |
-| `M` | Mute | `F` | Send a test request or wave |
+| Move | Act | Interface |
+|---|---|---|
+| `↑` `↓` `←` `→` walk | `E` interact | `N` campus map |
+| `Shift` sprint | `W` inspect | `Esc` pause / close |
+| `Space` jump | `A` network view | `M` mute |
+| `Q` `R` rotate camera | `S` security console | `Tab` objectives |
+| `Z` `X` zoom | `F` send a test request | `C` reset camera |
 
-<details>
-<summary>Camera keys</summary>
+## Tech stack
 
-`Q` / `R` rotate · `Z` / `X` zoom · `T` / `G` tilt · `V` overview · `C` reset. Hold `Tab` in a mission for the objectives and a hint. The full guide is in the game (Main menu → Controls).
-</details>
+| Layer | Technology |
+|---|---|
+| Rendering | **Three.js r187** on **WebGL 2**, custom **GLSL** shaders, bloom post-processing |
+| Code | Vanilla **JavaScript** (ES modules), **HTML** and **CSS**, no frameworks |
+| Audio | **Web Audio API**, synthesized at runtime with no audio files |
+| Build | **Vite** |
+| Tests | Node's built-in test runner, scripted browser checks |
+| Hosting | **GitHub Pages**, deployed by GitHub Actions |
 
-## Computer graphics highlights
-
-- Procedural low-poly characters with **two-bone inverse kinematics** and planted feet
-- A custom collision system: **circle-vs-AABB** with wall sliding, and **ray casting** that keeps the camera out of walls
-- Packets moving at constant speed along **Catmull-Rom splines**, drawn with **GPU instancing**
-- **Shadow mapping** with a texel-snapped shadow camera, **bloom** post-processing, custom GLSL sky, water and energy-field shaders
-- Static batching and instancing: 92–136 draw calls for the whole campus, 60 FPS on an Apple M2 laptop
-- **Spatial audio** synthesized with the Web Audio API, with footsteps synchronised to the walk cycle
-
-The full concept map, with the file for each technique, is in [GRAPHICS_CONCEPTS](docs/capstone/GRAPHICS_CONCEPTS.md).
+**Graphics highlights:** two-bone inverse kinematics, shadow mapping, Catmull-Rom splines, GPU instancing,
+camera collision with ray casting, static batching. The whole campus draws in 92–136 draw calls at 60 FPS.
+→ [Full concept map](docs/capstone/GRAPHICS_CONCEPTS.md)
 
 ## Run locally
 
-Requires Node.js 20.19 or later.
+Requires **Node.js 20.19+**.
 
 ```bash
 git clone https://github.com/The1keyy/fouye.git
 cd fouye
 npm install
-npm run dev      # http://localhost:5173  (add ?debug for the FPS and tuning panels)
-npm test         # unit tests
-npm run build    # production build in dist/
+npm run dev      # http://localhost:5173
 ```
 
-The live site is built, tested and deployed to GitHub Pages by [a GitHub Actions workflow](.github/workflows/deploy.yml)
-on every push to `main`. The public build leaves out the debug tools.
+`npm test` runs the unit tests. `npm run build` creates the production build in `dist/`.
 
 ## Documentation
 
-| | |
-|---|---|
-| [Project overview](docs/capstone/PROJECT_OVERVIEW.md) | Goals, audience, scope and results |
-| [Graphics concepts](docs/capstone/GRAPHICS_CONCEPTS.md) | Every CG technique and where it is implemented |
-| [System architecture](docs/capstone/SYSTEM_ARCHITECTURE.md) | Modules, game loop, events and data flow |
-| [Game design](GAME_DESIGN.md) · [Architecture reference](ARCHITECTURE.md) | Full design and technical notes |
-| [Audio](docs/AUDIO.md) · [UI/UX evaluation](docs/UI_UX_EVALUATION_REPORT.md) | Sound design; usability work and its evidence |
-| [Progress log](PROGRESS.md) | Every phase, test result and known issue |
-
-<details>
-<summary>Browser support and known limitations</summary>
-
-Desktop browser with WebGL 2 and a keyboard. Chrome, Edge and Firefox pass the scripted checks; Safari is not yet
-tested ([cross-browser report](docs/CROSS_BROWSER_REPORT.md)). Touch devices are not supported.
-Open issues are tracked under "Known issues" in [PROGRESS.md](PROGRESS.md).
-</details>
+- [Project overview](docs/capstone/PROJECT_OVERVIEW.md): goals, scope and measured results
+- [Graphics concepts](docs/capstone/GRAPHICS_CONCEPTS.md): each technique and where it lives in the code
+- [System architecture](docs/capstone/SYSTEM_ARCHITECTURE.md): modules, game loop and events
+- [Cross-browser report](docs/CROSS_BROWSER_REPORT.md): tested in Chrome, Edge and Firefox. Safari not yet tested
+- [Progress log](PROGRESS.md): every phase, test result and known issue
 
 ## Credits
 
 Designed and built by the student developer, with AI-assisted programming (Claude Code by Anthropic).
-Built with [Three.js](https://threejs.org) (MIT) and [Vite](https://vite.dev) (MIT). The campus is an original
-interpretation inspired by the UMass Boston waterfront; it is not affiliated with or endorsed by UMass Boston.
+Built with [Three.js](https://threejs.org) (MIT) and [Vite](https://vite.dev) (MIT).
+
+<sub>The campus is an original interpretation inspired by the UMass Boston waterfront. It is not affiliated with or
+endorsed by UMass Boston. A desktop browser with WebGL 2 and a keyboard is required.</sub>

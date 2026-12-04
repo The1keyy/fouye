@@ -876,6 +876,10 @@ not merged. Audio work continues on `phase-12/audio`.
     and one Phase 10 mission screenshot. No mock-ups and no retouching. Plain Markdown and HTML tables, so it
     reads in light, dark and on mobile. Minimal emoji.
   - Every relative link and anchor in the README and `docs/capstone/` resolves (script check, 0 broken).
+  - **Redesigned at the user's request (2026-12-04):** a centred header with the tagline, a "Play now" button and
+    stack badges (Three.js, JavaScript, WebGL 2, Vite, Web Audio, tests), then short sections: About, Missions,
+    captioned screenshots, a three-column controls table, a **Tech stack** table, Run locally, Documentation and
+    Credits. **469 visible words.** Rendered with GitHub's Markdown API and checked in light and dark themes.
 - ✅ **13.11 Capstone materials** (`docs/capstone/`):
   - **PROJECT_OVERVIEW:** goals, audience, what was built, scope tiers delivered and not built, CG summary,
     §5 results table (every number from the measurements above), limitations, process.
