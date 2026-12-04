@@ -816,6 +816,21 @@ not merged. Audio work continues on `phase-12/audio`.
     itself (no two arrival barks within the cooldown). D5 sampled voices while Byte was still trotting back from the
     mission (new paw voices) → Byte is placed beside the player first. `t12audio` **48/48 twice** on the dev server.
   - Regression on the release build: `t11gkeys` 22/22, `t11gworld` 43/43, `t10challenge` 61/61, unit 413/413.
+- ✅ **13.6 Bug bash** (2026-12-04, release build on :5198 unless noted; one suite at a time; 0 console warnings in
+  every run):
+  - **Verification of the risk areas:** IAM vault camera + collisions + line of sight (`t11gworld` 43/43), every key
+    and WASD rule (`t11gkeys` 22/22), navigation and map (`t11fmap` 13/13, `t11flearn` 9/9, `t11faccept` 33/33),
+    regressions (`t11freg` 12/12), challenge isolation / saves / retry / unlocks (`t10challenge` 61/61), audio
+    lifecycle + settings + movement sounds (`t12audio` 48/48 ×2, dev server), cleanup (13.1: no growth over 5
+    menu ⇄ play cycles and 10 min of play), layout + accessibility (13.3), glossary/credits (`t13panels` 15/15),
+    unit 413/413.
+  - **Found and fixed in Phase 13:** Credits overflow (13.5), K86 keyboard scrolling (13.5), K87 star chime timing
+    (13.4), K88 two luck-dependent audio checks (13.4), the soak's warm-up analysis (13.1).
+  - **Classification:** K66 accepted (cosmetic, mitigated, verified); K77 environment (60 FPS on AC and on battery
+    without Low Power Mode); K80 investigated and accepted (13.2); K82 **open, needs a listener**; K83 test
+    environment; K84 by design; K85 accepted (low). Stale rows updated (K3, K18, K22, K31, K35, K39, K43, K47, K54,
+    K55, K59, K64, K65). **K75 needs the user's decision** (university name on a public site; disclaimer present).
+  - **No open issue of severity ≥ medium** except K82 (needs a person) and K75 (needs a decision).
 
 ## Known issues and limitations
 
@@ -823,7 +838,7 @@ not merged. Audio work continues on `phase-12/audio`.
 |---|---|---|---|
 | K1 | Vite template boilerplate present | Low | ✅ Fixed in 1.1 |
 | K2 | No `test` script | Low | ✅ Fixed in 1.4 |
-| K3 | No git remote, so there is no off-machine backup | Medium | Open: user to add a GitHub remote |
+| K3 | No git remote, so there is no off-machine backup | Medium | ✅ Resolved: GitHub remote `The1keyy/fouye` (pushed; public since 2026-12-04) |
 | K4 | Template CSS `color-scheme: light dark` | Low | ✅ Fixed in 1.1 |
 | K5 | Browser verification so far is **headless Chrome only** (Apple M2). Firefox, Safari, Edge untested | Medium | Manual check now; full matrix in 13.1 |
 | K6 | Headless Chrome caps at 60 FPS, so real performance headroom is unknown | Low | Re-measure on a real display; profiling pass in 12.1 |
@@ -838,11 +853,11 @@ not merged. Audio work continues on `phase-12/audio`.
 | K15 | After pressing Esc, Chrome blocks re-capturing the mouse for about 1 s (browser security rule); a click during that window does nothing (logged at `debug` level) | Browser behavior | ✅ Mitigated in 5.4: Esc now opens the pause menu, so the player clicks Resume first |
 | K16 | Movement keys work even while the mouse isn't captured | ✅ By design since 2.9 (keyboard-first; mouse optional) | ✅ Gated by game state since 5.3 (off in menus/pause/panels) |
 | K17 | `ControlsHint` is a temporary overlay | — | ✅ Deleted in 5.5; replaced by the Controls guide (5.3) and HUD (5.5) |
-| K18 | Bound but not yet implemented: `W` `E` `A` `S` `D` `F`, `Tab`, `M` mute (jump ✅ 3.4, `Esc` pause ✅ 5.4). Pressing them does nothing yet; the Controls guide marks them "coming soon" | Expected | Phases 6–11 per the action map |
+| K18 | Bound but not yet implemented: `W` `E` `A` `S` `D` `F`, `Tab`, `M` mute (jump ✅ 3.4, `Esc` pause ✅ 5.4). Pressing them does nothing yet; the Controls guide marks them "coming soon" | Expected | ✅ All bound actions implemented (Phases 6–12); `available: true` for every control |
 | K19 | Some keyboards can't register certain 4+ simultaneous keys (hardware rollover/ghosting), e.g. `↑`+`←`+`Shift`+`Q`+`E` | Hardware limit | Documented in GAME_DESIGN §4.5; layout keeps the common combos to ≤ 3 keys per hand |
 | K20 | In Chrome, the `Esc` keydown that exits pointer lock may not reach the page | Browser behavior | ✅ 5.4 also pauses on pointer-lock loss during play (verified) |
 | K21 | Colliders are axis-aligned: rotated hexagonal pillars use square boxes (small gaps or overhangs of ≤ 0.1 m near corners); the spinning cube uses a rotation-covering box (~0.3 m larger than the cube when its faces are axis-aligned) | Low (approximation by design) | Phase 4 props can add several boxes per shape where it matters |
-| K22 | Camera collision uses a single ray (no sphere cast): when the camera passes a thin edge diagonally, a corner can briefly clip the near plane | Low | Possible upgrade: 3–4 rays or a short sphere cast (Phase 12 polish) |
+| K22 | Camera collision uses a single ray (no sphere cast): when the camera passes a thin edge diagonally, a corner can briefly clip the near plane | Low | ✅ Improved in 11G.10 (G18): a second, parallel waist ray; line of sight to the body kept at every vault arrival |
 | K23 | Step-up onto ≤ 0.3 m ledges is instant (a 1-frame height snap) | Cosmetic | Could smooth the model's visual height in Phase 12 |
 | K24 | No slopes/ramps: ground is flat boxes only | By design for the low-poly world | Add ramp support only if Phase 4 layout needs it |
 | K25 | Face dim at gameplay distance | ✅ Fixed in Phase 4 (lighting rig + scene-wide IBL) | |
@@ -850,43 +865,43 @@ not merged. Audio work continues on `phase-12/audio`.
 | K27 | Dog uses steering, not path-finding: it can get pinned behind large obstacles | Low | ✅ Improved in 11G.4 (G16): stuck detection on real displacement + a lag check (> 6 m behind and not closing → rejoins beside you); worst lag 4.9 m at 60 FPS. Path-finding still not used (by design) |
 | K28 | Dog can't jump: if the player jumps onto a platform, Byte waits below (or teleports when > 16 m) | By design (v1) | Could add a hop for ≤ 1 m ledges |
 | K29 | The dog's gaits use sine-swing legs (no IK), so paws slide slightly at some speeds | Cosmetic | Could reuse the player's planted-foot approach |
-| K31 | Pendant states can only be previewed (debug panel / events) until the simulations exist | Expected | Emitters wired in 7.3, 8.3, 9.4, 10.1 (ARCHITECTURE §5.3c) |
+| K31 | Pendant states can only be previewed (debug panel / events) until the simulations exist | Expected | ✅ Emitters wired (7.3, 8.3, 9.4, Phase 10) |
 | K32 | Tattoo ink is near-black on deep skin: realistic, but subtle at a distance | By design | Could add a faint lighter outline or raise contrast if playtesters can't see them |
 | K33 | Twists and bandana tails sway as one group (single hair bone) | Cosmetic | Per-strand bones would cost draw calls; acceptable for now |
 | K34 | Some collar links sit inside the dog's neck on the underside | Cosmetic | Hidden in normal views |
 | K30 | Temporary test scene | ✅ Removed in Phase 4 | |
-| K35 | Draw calls peak at ~120 of 150 (characters ~45 + shadows + bloom passes + world) | Watch | Phase 12: merge character meshes per bone group or drop dog shadow casting if needed |
+| K35 | Draw calls peak at ~120 of 150 (characters ~45 + shadows + bloom passes + world) | Watch | ✅ Within budget: 92–137 of 150 in every preset (13.1 / 11G.10) |
 | K36 | Colliders are boxes: the hexagonal pedestals/silos and round terminals use inscribed squares (small corner gaps) | Low | Acceptable at walking scale |
 | K37 | Stars are procedural (hashed) and don't twinkle over time | Cosmetic | Could animate in the shader |
 | K38 | Gateway path strip + cable read as strong yellow lines near the spawn | Cosmetic | ✅ Fixed in 5.5 (gateway glow 1.35 → 0.95) |
-| K39 | In `?debug`, the Stats panel (top left) overlaps the HUD objectives box | Cosmetic (debug only) | Move Stats or the objectives slot when objectives get content (Phase 10) |
+| K39 | In `?debug`, the Stats panel (top left) overlaps the HUD objectives box | Cosmetic (debug only) | Accepted (debug only; `?debug` is not part of the release) |
 | K40 | Phase 5 UI verified in headless Chrome only; real-monitor checks of pointer lock + pause, and screen-reader announcements, not done | Test gap | Manual check (instructions in the Phase 5 report); full matrix in 13.1 |
 | K41 | Glossary panel is a placeholder; Challenges are listed but locked | Expected | ✅ Glossary filled in 6.3 (unlocked terms); levels in Phase 10 |
 | K42 | Changing quality to Low/High takes effect immediately but the shadow map is re-allocated (a one-frame hitch) | Cosmetic | Acceptable for a settings change |
-| K43 | Shader warm-up pre-compiles scene materials only; shadow-depth and bloom programs may still compile on the first rendered frame (not measured) | Low | Happens behind the loading-screen fade; measure in 12.1 |
+| K43 | Shader warm-up pre-compiles scene materials only; shadow-depth and bloom programs may still compile on the first rendered frame (not measured) | Low | ✅ Measured: no first-use stutter visible in 11G.7 / 13.1 frame p99 (16.8 ms everywhere) |
 | K44 | Bloom flashed on/off every ~4.8 s (breathing neon straddled a hard bloom threshold; whole-frame haze at the peak) — Phase 4 bug, found in 6.1 | Medium (visual) | ✅ Fixed in 6.1: soft-knee bright-pass (`smoothWidth`), lower strength |
 | K45 | (Could, 6.1) Byte doesn't turn toward / sniff the highlighted interactable | Cosmetic | Optional polish (Phase 12) |
 | K46 | Infrastructure on/off state isn't saved: a reload brings every component back online | By design (sandbox) | Revisit if challenges need it (Phase 10) |
-| K47 | The `failed` state is reachable only from the debug panel until simulations cause failures | Expected | Phases 7–10 drive failures |
+| K47 | The `failed` state is reachable only from the debug panel until simulations cause failures | Expected | ✅ Failures driven by Level 1 and the sandbox (E) |
 | K48 | Optional one-question check per terminal (GAME_DESIGN §7, Could) not implemented | Could | Phase 12 if time allows |
 | K49 | Standing in the server aisle, the target ring surrounds the player (the servers' interaction spot is the aisle) | Cosmetic | ✅ Fixed in 7.3 (one server per rack row, used at the row's end) |
 | K50 | Packets are an abstraction: one packet ≈ 150 requests, ~9 m/s; responses don't wait for their database reply | By design (readability) | Documented in the legend and §5.5 |
 | K51 | Turning a server off loses the packets already on its own cable (≤ ~1.3 s of travel); new traffic reroutes at once | By design (realistic) | Shown as red bursts; card explains |
 | K52 | Network-view labels don't avoid each other: far-away labels can overlap (e.g. the four servers seen from the hub) | Cosmetic | Labels shrink/fade with distance; could add simple overlap culling (Phase 12) |
 | K53 | The gateway cable passes ~1.2 m from the spawn point, so the pendant shows 'traffic' (blue) right away | Expected | Matches the 7.3 rule; tune `pendantRange` if it feels too frequent |
-| K54 | The sandbox Security Console (S) is a placeholder; the Tab objectives action is Phase 10 (the first-steps list is shown without Tab) | Expected | Phases 8–10 |
-| K55 | In `?debug`, the Stats panel overlaps the first-steps box (top left) — same as K39 | Cosmetic (debug only) | Move Stats in Phase 12 |
+| K54 | The sandbox Security Console (S) is a placeholder; the Tab objectives action is Phase 10 (the first-steps list is shown without Tab) | Expected | ✅ Security Console and Tab objectives built (Phases 8–10) |
+| K55 | In `?debug`, the Stats panel overlaps the first-steps box (top left) — same as K39 | Cosmetic (debug only) | Accepted (debug only), same as K39 |
 | K56 | Firewall sources are named groups (Internet / Admin office / Known-bad range), not IP ranges (CIDR); replies are stateful; rules are ordered first-match | By design (simplification, stated in the console) | — |
 | K57 | The firewall protects only the protected app (east); web traffic to the load balancer doesn't cross the gate | By design (layout) | Level 2 (Phase 10) uses the same gate |
 | K58 | With legitimate traffic flowing, the gate field is green much of the time even when attacks also get through; the red pendant/toast and the console scores carry the warning | Expected | Could add a persistent red tint while breaches are recent (Phase 12) |
-| K59 | The Security Console's Identity tab is disabled until Phase 9; the Level 2 waves/stars are Phase 10 | Expected | Phases 9–10 |
+| K59 | The Security Console's Identity tab is disabled until Phase 9; the Level 2 waves/stars are Phase 10 | Expected | ✅ Identity tab (Phase 9) and Level 2 waves/stars (Phase 10) built |
 | K60 | On short screens (≤ 720 px tall) the console body scrolls a few lines (footer always visible) | Cosmetic | — |
 | K61 | Team avatars walk fixed waypoint paths and pass through the player and the dog (no character collision) | Low | Fine for ambient NPCs; revisit if it bothers playtesters (11G) |
 | K62 | IAM is simplified: trailing `*` wildcards only; no conditions, groups, permission boundaries or temporary sessions | By design (stated in the console) | — |
 | K63 | Name tags can overlap when two avatars stand at the same door | Cosmetic (sev 1) | ✅ Fixed in 11B.3 (`labelLayout.js`: stack or hide; HUD panels as obstacles) |
-| K64 | The team only tries the doors its jobs need, so denials appear only after the player removes a needed policy, adds `NoDatabase`, or runs an access test | By design (sandbox) | The breach phase belongs to Level 3 (deferred Phase 10) |
-| K65 | Level 3 "stolen Intern credentials" breach and the Challenge-mode wiring of the consoles are not built | Deferred | Phase 10 (deferred by the roadmap revision) |
-| K66 | The IAM Terminal plate partly hides the centre vault door when seen from directly behind the terminal | Cosmetic | Mitigated: the plate is camera-solid (11G.4, G15) and the camera keeps line of sight to the player's body (waist ray, 11G.10, G18): it can no longer hide the player; it can still cover part of a door from some angles |
+| K64 | The team only tries the doors its jobs need, so denials appear only after the player removes a needed policy, adds `NoDatabase`, or runs an access test | By design (sandbox) | ✅ Breach drill built in Level 3 (Phase 10) |
+| K65 | Level 3 "stolen Intern credentials" breach and the Challenge-mode wiring of the consoles are not built | Deferred | ✅ Built in Phase 10 |
+| K66 | The IAM Terminal plate partly hides the centre vault door when seen from directly behind the terminal | Cosmetic | Accepted (cosmetic, 13.6): mitigated in 11G.4 / 11G.10; `t11gworld` keeps the player in view at all 14 arrivals incl. the vaults (43/43 on the release build) |
 | K67 | Directory and exit-sign back faces are close-reading panels: rows are 9 px tall at 15 m (17 px at 8 m); titles of all other signs ≥ 13 px at 15 m | By design | Full map on N (11F) for far-away overview |
 | K68 | Sign atlas runs at 0.76 scale (titles ≈ 44 px in a 2048² texture): crisp at gameplay distance, slightly soft when the camera is within ~2 m of a sign | Cosmetic | Second atlas page (+1 draw call) only if 11G testing asks for it |
 | K69 | Walking under an overhead sign briefly pulls the camera in (it now stops in front of the panel instead of seeing through it) | By design | Smoothed by 11D camera comfort work |
@@ -894,16 +909,16 @@ not merged. Audio work continues on `phase-12/audio`.
 | K72 | Settings has no FOV slider or invert-X option (not in the 11D brief) | Low | Revisit after 11G usability testing |
 | K73 | Late regression FPS readings were 30 because the Mac switched to battery + Low Power Mode mid-run (a blank page also ran at 30 FPS) | Environment | ✅ Confirmed 2026-12-04: on AC every zone runs 60 FPS (t11faccept). Measure performance on AC only |
 | K74 | From directly at the spawn, the Beacon's lantern and cloud sit just above the default view (the fins and UMASS BOSTON fill it); T or V shows the top | Cosmetic | Revisit in 11G usability testing |
-| K75 | UMASS BOSTON lettering: user-approved exception; check the university's name guidelines before any public release (no seal or logo copied) | Licensing | Before publishing |
+| K75 | UMASS BOSTON lettering: user-approved exception; check the university's name guidelines before any public release (no seal or logo copied) | Licensing | **Open — user decision before public release** (13.6): the repository is public since 2026-12-04; credits and README state "not affiliated with or endorsed by UMass Boston" |
 | K76 | At 1280×720 the docked inspect card's bottom edge (Close row) overlaps the help strip | Cosmetic | ✅ Fixed in 11G.8: the gameplay key strip hides while any panel is open (`data-panel-open`; its keys don't apply then) |
 | K70 | The acceptance walkthrough turns the camera programmatically toward the next chevron (as a player would with Q/R or the mouse); key timing of a real human isn't simulated | Test limitation | Human usability sessions in 11G |
-| K77 | High preset (pixel ratio 2) on **battery with Low Power Mode**: 47–60 FPS at the vaults and overview (GPU fill rate; CPU ≤ 5 ms) | Environment | On AC it holds 60 FPS everywhere (11G.7) → no preset change; suggest Medium on battery |
+| K77 | High preset (pixel ratio 2) on **battery with Low Power Mode**: 47–60 FPS at the vaults and overview (GPU fill rate; CPU ≤ 5 ms) | Environment | Environment (13.6): on AC 60 FPS in all 21 preset × location runs (11G.10, 2026-12-04); on battery without Low Power Mode also 60 (13.1) |
 | K78 | Browser scripts used to overwrite the committed evidence screenshots on every run (phase-11f) | Test hygiene | ✅ Fixed in 11G.8: `cdp.evidence()` writes into `docs/` only with `FOUYE_SHOTS=1`, otherwise to a temp folder |
 | K79 | t11faccept pressed A + S while the player was still decelerating after a guided walk (the wrong-key hint is for standing players) → intermittent failure | Flaky check | ✅ Fixed in 11G.4: waits until speed < 0.05 |
-| K82 | No one has listened to the Phase 12 audio yet: every audio result is automated (state, event counts, offline renders, analyser levels). Loudness balance, pleasantness and fatigue (e.g. Byte's paw taps, packet ticks during long waves) are unverified | Medium | Manual listening protocol in `docs/AUDIO.md` §7; record listener, device and notes here before claiming results |
-| K83 | Headless Chrome reports an AudioContext as `running` ~1 s before its clock starts (`currentTime` 0), so gains read 0 right after the first gesture | Info (test environment) | `t12audio` A4 waits for the clock; not a game bug |
-| K84 | M works only during play (Free Roam, missions): in menus and panels gameplay keys are disabled by design (CLAUDE.md panel rule) | Low (by design) | Settings → Audio → "Mute all sound" works everywhere; documented in the panel note and `docs/AUDIO.md` |
-| K85 | At 125 % / 150 % text the Settings card scrolls (it fits 1280×720 only at 100 %; with four columns since Phase 12) | Low | Every control stays reachable by keyboard (t12audio G7); pre-existing behaviour at larger text |
+| K82 | No one has listened to the Phase 12 audio yet: every audio result is automated (state, event counts, offline renders, analyser levels). Loudness balance, pleasantness and fatigue (e.g. Byte's paw taps, packet ticks during long waves) are unverified | Medium | **Open — needs a person** (13.6): listening protocol in `docs/AUDIO.md` §7; no listening results exist |
+| K83 | Headless Chrome reports an AudioContext as `running` ~1 s before its clock starts (`currentTime` 0), so gains read 0 right after the first gesture | Info (test environment) | Info (test environment), 13.6: no game impact |
+| K84 | M works only during play (Free Roam, missions): in menus and panels gameplay keys are disabled by design (CLAUDE.md panel rule) | Low (by design) | Accepted by design (13.6) |
+| K85 | At 125 % / 150 % text the Settings card scrolls (it fits 1280×720 only at 100 %; with four columns since Phase 12) | Low | Accepted, low (13.6): Settings scrolls only at 125/150 % text; all controls keyboard-reachable |
 | K87 | Results star chimes played before the stars were on screen (timed from the mission end, the screen opens 1.6 s later) | Low (game feel) | **Fixed 13.4** (`challenge:results`, shared `STAR_REVEAL`) |
 | K88 | `t12audio` M6 / D5 could fail by chance (random bark; Byte still walking) | Info (test) | **Fixed 13.4** (rule-based M6, Byte placed before D5); 48/48 twice |
 | K86 | Glossary and activity log could not be scrolled with the keyboard (only Back was reachable) | Medium (accessibility) | **Fixed 13.5** (`scrollRegion`, `t13panels` 15/15) |
