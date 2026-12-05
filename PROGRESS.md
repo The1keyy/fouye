@@ -4,12 +4,12 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phase 13 — Final optimization, testing, deployment, submission** (in progress on `phase-13/release`). Phases 10, 11G and 12 complete and merged into `main` (11G.10 passed on mains power 2026-12-04) |
-| **Next task** | Final approval of the Phase 13 report (13.1–13.7, 13.9–13.11 done; 13.8 needs real players; 13.12 prepared, not published) |
-| **Next action** | (2026-12-05, approved) Re-test the name removal on the release build (t11faccept, t11fmap, t11freg, t11gworld, t13panels, t13browsers chrome), re-capture README shots; then merge → main, remove the temporary deploy trigger/policy, deploy, t13deployed, tag v1.0.0, publish the release |
-| **Branch** | `phase-13/release` (from `main` = `ca5c338`). `main` = 11G → Phase 10 → Phase 12 + the 11G.10 gate commit, fast-forward, pushed. Repository **public** since 2026-12-04 at the user's request (history scanned first: no secrets) |
-| **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
-| **Last updated** | 2026-12-04 |
+| **Current phase** | **Phase 13 complete — v1.0.0 released 2026-12-05** (merged into `main` as `d1feee2`, live at https://the1keyy.github.io/fouye/) |
+| **Next task** | None in the plan. Outstanding work needs people: the fresh-player playtest (13.8), the K82 listening check, the slides and the demo video |
+| **Next action** | Wait for the user |
+| **Branch** | `main` (release v1.0.0). `phase-13/release` is merged and kept for reference. The repository is public; MIT license |
+| **Last milestone reached** | ✅ M4 — Release v1.0.0 |
+| **Last updated** | 2026-12-05 |
 
 ### Phase overview
 | Phase | Name | Status |
@@ -33,7 +33,7 @@
 | 11F | Interactive map, onboarding, accessibility | ✅ Done (approved 2026-12-03, committed `64aa71f`, pushed) |
 | 11G | Usability testing, optimization and final polish | ✅ Done (`fb79915`, `ad86bda`; 11G.10 gate passed on mains power 2026-12-04; merged into main) |
 | 12 | Audio (formerly numbered 11) | ✅ Done (approved 2026-12-04; committed `f3d64d8`; merged into main 2026-12-04) |
-| 13 | Final optimization, testing, deployment, submission (M4; absorbs the old polish list) | ⏳ Last |
+| 13 | Final optimization, testing, deployment, submission (M4; absorbs the old polish list) | ✅ Done (approved 2026-12-05; merged `d1feee2`; v1.0.0 released) — 13.8 playtest outstanding (needs people) |
 
 ---
 
@@ -921,7 +921,19 @@ not merged. Audio work continues on `phase-12/audio`.
       K73/K77 pattern). The 60 FPS results above (AC and battery-LPM-off) are unaffected: the change adds no
       draw calls and only reshapes merged boxes.
     - README screenshots re-captured (`t13readme`): the hero shows CLOUD CAMPUS, the map shows Beacon Plaza.
-- ⏸ **13.12 Release v1.0.0 — prepared, not published.** The notes are in `docs/RELEASE_NOTES_v1.0.0.md`. No tag and
+- ✅ **13.12 Release v1.0.0 (2026-12-05, approved by the user):**
+  - **Merge:** `phase-13/release` → `main` as merge commit `d1feee2`. Eleven add/add conflicts, all from the
+    docs-only README commit `3eda4ba`, which held older copies of the same files. They were resolved to the
+    release branch's versions, and the merged tree is identical to `phase-13/release`. Unit tests 413/413.
+  - **Deploy cleanup:** the workflow now triggers on `main` only, and the `phase-13/release` branch policy was
+    removed from the github-pages environment, which allows `main` only again.
+  - **Deploy from `main`:** run 47514264787 succeeded (tests, build, deploy).
+  - **Live check:** `t13deployed` 13/13 with 0 warnings on the live URL. The live bundle contains "CLOUD CAMPUS"
+    and "Beacon Plaza" and no university name. Screenshots are in `phase-13/deployed-v1.0.0/`; the 13.9 ones are
+    kept.
+  - **Tag and release:** annotated tag `v1.0.0` and a GitHub release with `docs/RELEASE_NOTES_v1.0.0.md`, its links
+    made absolute for the release page.
+- (History) **13.12 as first prepared on 2026-12-04:** The notes are in `docs/RELEASE_NOTES_v1.0.0.md`. No tag and
   no GitHub release exist. Both wait for the user's approval of the final report. Proposed steps after approval:
   1. Merge `phase-13/release` into `main`: a merge commit, because `main` has the README commit `3eda4ba`; clean.
   2. Remove the temporary branch trigger and the environment branch policy.

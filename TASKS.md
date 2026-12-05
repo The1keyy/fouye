@@ -636,8 +636,8 @@ tests (no claim that anything was heard unless someone actually listened).
 - [x] **13.11 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
   (done 2026-12-04: `docs/capstone/` PROJECT_OVERVIEW, GRAPHICS_CONCEPTS, SYSTEM_ARCHITECTURE, PRESENTATION_OUTLINE,
   DEMO_VIDEO_SCRIPT, SUBMISSION_CHECKLIST; all links and anchors checked; slides and video are the student's to make)
-- [ ] **13.12 Tag release `v1.0.0`**
-  (prepared 2026-12-04; approved by the user 2026-12-05 with: university name removed, MIT license, no Safari test)
+- [x] **13.12 Tag release `v1.0.0`**
+  (released 2026-12-05 after the user's approval: university name removed, MIT license, no Safari test; merge `d1feee2`)
 
 ---
 

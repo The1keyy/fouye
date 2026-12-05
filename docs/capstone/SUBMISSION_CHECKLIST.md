@@ -1,6 +1,6 @@
 # FOUYE — Submission Checklist
 
-Status on 2026-12-05, branch `phase-13/release`. A ticked box has evidence in the linked file. An open box says
+Status on 2026-12-05, `main` at v1.0.0. A ticked box has evidence in the linked file. An open box says
 who or what it is waiting for.
 
 ## Software
@@ -55,7 +55,7 @@ who or what it is waiting for.
 
 - [x] **University name (K75):** removed at the owner's decision (2026-12-05). The monument reads CLOUD CAMPUS,
       the hub is Beacon Plaza, and the game and public docs name no real institution
-- [ ] **Merge:** `phase-13/release` → `main`. Afterwards, remove the temporary branch trigger from
-      `.github/workflows/deploy.yml` and the branch from the github-pages environment
-- [ ] **Release:** tag `v1.0.0` and publish the GitHub release with the prepared notes. Approved by the owner on
+- [x] **Merge:** `phase-13/release` → `main` (`d1feee2`). The temporary deploy trigger and the environment branch
+      were removed, and the site now deploys from `main`
+- [x] **Release:** tag `v1.0.0` and the GitHub release with the prepared notes, approved by the owner on
       2026-12-05

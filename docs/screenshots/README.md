@@ -142,7 +142,8 @@ The `deployed/` images come from the live GitHub Pages site.
 | `soak.json` | 10-minute long-play snapshots (counts and heap after GC, per round) | `t13soak.mjs` |
 | `browsers/<browser>-menu.jpg`, `-hub.jpg`, `-console.jpg`, `<browser>.json` | The cross-browser smoke test in Chrome, Edge and Firefox (versions, GPU string, checks, FPS) | `t13browsers.mjs` |
 | `browsers/no-webgl.jpg` | The "FOUYE could not start" message with WebGL disabled | `t13nowebgl.mjs` |
-| `deployed/menu.jpg`, `play.jpg`, `campus-map.jpg` | The live site at https://the1keyy.github.io/fouye/: the menu, a first visit (the tutorial), the campus map | `t13deployed.mjs` |
+| `deployed/menu.jpg`, `play.jpg`, `campus-map.jpg` | The live site at https://the1keyy.github.io/fouye/ (13.9 release candidate): the menu, a first visit (the tutorial), the campus map | `t13deployed.mjs` |
+| `deployed-v1.0.0/…` | The same three views of the live v1.0.0 site, deployed from `main` (CLOUD CAMPUS letters, Beacon Plaza) | `t13deployed.mjs` |
 
 ## readme — README images
 
