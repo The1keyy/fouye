@@ -90,7 +90,7 @@ export const NAV_EDGES = [
 ]
 
 /**
- * UMass Boston Plaza (built in Phase 11E): the Beacon monument's footprint and the walking ring around it.
+ * Beacon Plaza (built in Phase 11E): the Beacon monument's footprint and the walking ring around it.
  * Navigation treats the plaza as the hub destination (arrive anywhere on the ring).
  */
 export const PLAZA_ANCHOR = { x: 0, z: 0, monumentRadius: 4.4, ringRadius: 12, approach: 'hubS' }

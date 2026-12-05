@@ -1,5 +1,6 @@
 import { resolveControls } from '../../content/controls.js'
-import { el, Panel } from './Panel.js'
+import { CREDITS } from '../../content/credits.js'
+import { el, Panel, scrollRegion } from './Panel.js'
 import { keyCap, statusBadge } from '../components.js'
 
 /**
@@ -85,14 +86,10 @@ export function createControlsGuide (ui, bindings) {
   return panel
 }
 
-/** Credits. All assets are procedural: no third-party models, textures or sounds. */
+/** Credits (text in content/credits.js). All graphics and audio are original and procedural. */
 export function createCreditsPanel (ui) {
-  const panel = new Panel({ id: 'credits', title: 'Credits' })
-  for (const [title, text] of [
-    ['FOUYE', 'An educational 3D game about cloud computing and cybersecurity, made as a Computer Graphics capstone project.'],
-    ['Built with', 'Three.js (WebGL), Vite, vanilla JavaScript, HTML/CSS and the Web Audio API.'],
-    ['Art', 'Every character, building, texture and effect is generated procedurally in code: no third-party assets.']
-  ]) {
+  const panel = new Panel({ id: 'credits', title: 'Credits', subtitle: 'What FOUYE is made of, and who made it.', variant: 'credits' })
+  for (const [title, text] of CREDITS) {
     const section = el('section', 'panel-section')
     section.append(el('h2', 'panel-section__title', title), el('p', 'panel-text', text))
     panel.body.append(section)
@@ -109,7 +106,7 @@ export function createCreditsPanel (ui) {
  */
 export function createActivityPanel (ui, getLog) {
   const panel = new Panel({ id: 'activity', title: 'Activity log', subtitle: 'What happened recently, newest first.' })
-  const list = el('ul', 'activity-list')
+  const list = scrollRegion(el('ul', 'activity-list'), 'Activity log (arrow keys scroll)')
   panel.body.append(list)
   const show = panel.show.bind(panel)
   panel.show = () => {
@@ -153,7 +150,7 @@ export function createGlossaryPanel (ui, getTerms = () => []) {
     if (terms.length === 0) {
       content.append(el('p', 'panel-text', 'No terms unlocked yet. Read the glowing info terminals around the campus (E).'))
     } else {
-      const dl = el('dl', 'term-list term-list--glossary')
+      const dl = scrollRegion(el('dl', 'term-list term-list--glossary'), 'Glossary terms (arrow keys scroll)')
       for (const t of terms) {
         const dd = el('dd', '', t.definition)
         dd.append(el('span', 'term-source', ` · ${t.source}`))

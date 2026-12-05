@@ -97,13 +97,17 @@ export class SoundEvents {
     on('iam:accessDenied', (e) => this._decision(false, e.doorId))
 
     // Challenge Mode
-    on('challenge:started', () => { this.play('missionIntro', 'mission'); audio.music?.setMood('focus') })
+    on('challenge:started', () => { this._unlockPending = false; this.play('missionIntro', 'mission'); audio.music?.setMood('focus') })
     on('challenge:objective', ({ completed }) => { if (completed) this.play('objectiveDone', 'objective') })
-    on('challenge:finished', ({ success, stars }) => {
-      this.play(success ? 'missionSuccess' : 'missionFail', 'mission')
-      for (let i = 0; i < (success ? stars : 0); i++) this.play('star', null, { delay: this.c.starDelay + i * this.c.starStep, pitch: 1 + i * 0.12 })
+    on('challenge:finished', ({ success }) => this.play(success ? 'missionSuccess' : 'missionFail', 'mission'))
+    // Stars chime when they appear on the results screen (13.4: in step with the star pop), then the unlock.
+    on('challenge:unlocked', () => { this._unlockPending = true })
+    on('challenge:results', ({ success, stars }) => {
+      const n = success ? stars : 0
+      for (let i = 0; i < n; i++) this.play('star', null, { delay: this.c.starDelay + i * this.c.starStep, pitch: 1 + i * 0.12 })
+      if (this._unlockPending) this.play('unlock', null, { delay: this.c.starDelay + n * this.c.starStep + 0.4 })
+      this._unlockPending = false
     })
-    on('challenge:unlocked', () => this.play('unlock', null, { delay: this.c.starDelay + 3 * this.c.starStep + 0.4 }))
     on('challenge:ended', () => audio.music?.setMood('play'))
   }
 

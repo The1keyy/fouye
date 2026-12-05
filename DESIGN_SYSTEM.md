@@ -147,25 +147,21 @@ beside paths or ≥ 2.1 m overhead (overhead panels are camera-solid); navigatio
 their colliders.
 Guidance elements follow the same rule: shape first (chevron, arrow, pictogram), words second, zone color third.
 
-## 5b. UMass Boston campus interpretation (11E design brief)
+## 5b. Campus identity (11E design brief; name removed 2026-12-05)
 
-**References read 2026-12-03** (umb.edu): the **Quad** — a "central, green connector" that turned an inward-facing
-campus outward, 500+ trees, 30 benches and 50 tables, named places (Upper Lawn, Gathering Grove, The Overlook, a
-campus plaza); **University Hall** — a four-story academic building beside the Campus Center; **Harborwalk** — a
-paved walkway on a stone-stabilized shoreline with granite blocks, benches, lighting, native plants and
-interpretive signs. The Project Beacon blog returned HTTP 410 (gone). No official palette is published on these
-pages, so FOUYE uses **its own blue** (`#2f7bff` family), never a logo or seal.
+The campus is fictional: a green, open waterfront campus with a central plaza, academic buildings and a harbour
+walkway. FOUYE uses **its own blue** (`#2f7bff` family). Since 2026-12-05 (K75, the user's decision) no real
+university's name, seal or logo appears in the game or the public documentation.
 
-**Interpretation, not replica.** The hub becomes "UMass Boston Plaza": a circular, open, green connector whose
-center is the landmark everyone orients by.
+**The hub is "Beacon Plaza":** a circular, open, green connector whose centre is the landmark everyone orients by.
 
 | Element | Design | Wayfinding role (Lynch) |
 |---|---|---|
 | **Beacon monument** (hub center) | three-tier octagonal blue pedestal; four tapered blue fins rising to a glowing **lantern ring** (~10.5 m); the existing **floating cloud and its rings crown the beacon** (~12.5 m); a slow, dim sweeping light beam; anchor `cloudCore` kept | Landmark: visible from every zone entrance and in the overview; the tallest, brightest blue object |
-| **UMASS BOSTON letters** | standing letters (one line, ~14 m, 1.5 m tall) on a low plinth south of the monument, facing the spawn: chunky "LED-pixel" letters from merged boxes (no font download), white-blue faces | Node identity: "you are at the campus center"; legible at 25 m |
+| **CLOUD CAMPUS letters** | standing letters (one line, ~14 m, 1.5 m tall) on a low plinth south of the monument, facing the spawn: chunky "LED-pixel" letters from merged boxes (no font download), white-blue faces | Node identity: "you are at the campus center"; legible at 25 m |
 | **Plaza** | paving rings (inner dark band, outer light ring), ring benches around four trees on the diagonals, benches facing the monument, lamp posts along the four paths | Node: seating and shade where paths meet; the walking ring stays clear |
 | **Groves and lawns** | four "Gathering Grove" lawns with tree clusters between the paths (outside the ring) | Districts read clearly: green = campus commons, color = zone |
-| **Academic architecture** | corner buildings: brick-toned base, blue-glass curtain wall with mullions, light bands per floor (University Hall–like four stories; a Campus Center–like block) | Edges: frame the campus without blocking any zone sightline (corners only) |
+| **Academic architecture** | corner buildings: brick-toned base, blue-glass curtain wall with mullions, light bands per floor (a four-story academic block; a campus-centre block) | Edges: frame the campus without blocking any zone sightline (corners only) |
 | **Harborwalk** | south-east water edge: animated water, granite-block edge, boardwalk, benches, lamps | Edge + "Overlook": a calm place, and a reason to explore |
 
 **Rules:** nothing new on the four zone axes (|x| or |z| < 18 outside the plaza) so every zone keeps its sightline to
@@ -234,10 +230,8 @@ repetitive alarms: repeated news is rate-limited. Volume preferences persist lik
 
 ## 8. Constraints
 
-- **UMass Boston interpretation (11E, user-approved 2026-12-02):** a futuristic interpretation of the campus,
-  not a reconstruction. Large readable **"UMass Boston"** lettering on the Beacon-inspired monument is an
-  explicit user-approved exception to the no-real-brands rule; no official seal or logo is copied. Check the
-  university's name/logo guidelines before any public release.
+- **No real brands or institutions (2026-12-05):** the campus is fictional. The monument reads **CLOUD CAMPUS**;
+  the 11E exception for a university name was withdrawn by the user before the public release (K75).
 - Dependencies stay `three` + `vite`; icons are inline SVG/Unicode; text textures are generated at runtime.
 - Draw-call budget 150 (hub is at 136): every 11B–11G addition must be batched or instanced; the minimap is
   a 2D canvas drawn from layout data.

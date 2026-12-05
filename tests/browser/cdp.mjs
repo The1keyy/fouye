@@ -23,7 +23,8 @@ export function evidence (file) {
 const KEYS = {
   ArrowUp: [38, 'ArrowUp'], ArrowDown: [40, 'ArrowDown'], ArrowLeft: [37, 'ArrowLeft'], ArrowRight: [39, 'ArrowRight'],
   Space: [32, ' '], Enter: [13, 'Enter'], Escape: [27, 'Escape'], Backspace: [8, 'Backspace'], Tab: [9, 'Tab'],
-  ShiftLeft: [16, 'Shift'], Equal: [187, '='], Minus: [189, '-']
+  ShiftLeft: [16, 'Shift'], Equal: [187, '='], Minus: [189, '-'],
+  PageUp: [33, 'PageUp'], PageDown: [34, 'PageDown'], End: [35, 'End'], Home: [36, 'Home']
 }
 function keyInfo (code) {
   if (KEYS[code]) return { keyCode: KEYS[code][0], key: KEYS[code][1] }
@@ -35,11 +36,11 @@ function keyInfo (code) {
 }
 
 /** Launches Chrome, opens `url`, returns a page handle. */
-export async function launch (url, { width = 1280, height = 720, port = 9333 + Math.floor(Math.random() * 400) } = {}) {
+export async function launch (url, { width = 1280, height = 720, port = 9333 + Math.floor(Math.random() * 400), extraArgs = [] } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'fouye-cdp-'))
   const chrome = spawn(CHROME, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
-    '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist', 'about:blank'
+    '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist', ...extraArgs, 'about:blank'
   ], { stdio: 'ignore' })
   // Never leave a headless Chrome rendering the game after the script ends, crashes or is interrupted (11G.4:
   // three orphans from failed runs kept the GPU busy for hours and throttled later measurements).

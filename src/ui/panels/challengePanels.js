@@ -19,6 +19,21 @@ export function starRow (stars, total = 3) {
 }
 
 /**
+ * Results star reveal (13.4): each earned star pops in turn, timed like the star chimes (same config). With
+ * reduced motion the CSS shows them at once. The row's aria-label already states the count.
+ * @param {HTMLElement} row from starRow
+ * @param {{ delay: number, step: number }} [reveal]
+ */
+function revealStars (row, reveal) {
+  if (!reveal) return row
+  row.classList.add('challenge-stars--reveal')
+  row.style.setProperty('--reveal-delay', `${reveal.delay}s`)
+  row.style.setProperty('--reveal-step', `${reveal.step}s`)
+  row.querySelectorAll('.challenge-stars__on').forEach((s, i) => s.style.setProperty('--i', i))
+  return row
+}
+
+/**
  * Level select: one card per level with its best stars, completed / not played / locked, and Play.
  * @param {import('../UIManager.js').UIManager} ui
  * @param {{ progress: import('../../core/Progress.js').Progress, onPick: (n: number) => void }} opts
@@ -89,7 +104,7 @@ export function createBriefing (ui, { bindings, onStart }) {
  * Results: complete / failed, stars with what each one means, what happened, concepts practised; Retry, Next
  * mission, Free Roam, Main menu. Esc = Free Roam.
  * @param {import('../UIManager.js').UIManager} ui
- * @param {{ onRetry: Function, onNext: Function, onFreeRoam: Function, onMenu: Function }} actions
+ * @param {{ onRetry: Function, onNext: Function, onFreeRoam: Function, onMenu: Function, reveal?: { delay: number, step: number } }} actions
  */
 export function createResults (ui, actions) {
   const panel = new Panel({ id: 'challenge-results', title: CHALLENGE_TEXT.completeTitle, variant: 'briefing' })
@@ -114,7 +129,7 @@ export function createResults (ui, actions) {
     content.replaceChildren()
     const top = el('div', 'challenge-results__top')
     top.append(statusBadge(r.success ? 'success' : 'danger', r.success ? 'Completed' : 'Not completed'), el('strong', 'challenge-results__title', def.title))
-    if (r.success) top.append(starRow(r.stars))
+    if (r.success) top.append(revealStars(starRow(r.stars), actions.reveal))
     content.append(top)
     for (const reason of r.reasons) content.append(el('p', 'challenge-results__reason', reason))
     if (r.success) {

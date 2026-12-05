@@ -71,6 +71,7 @@ export class ThirdPersonCamera {
     this.limits = { minDistance: config.minDistance, maxDistance: config.maxDistance, minPitch: config.minPitch, maxPitch: config.maxPitch }
     /** Pitch the view is easing toward (preset / overview), or null. */
     this.pitchGoal = null
+    this._introSharpness = null // set by introGlide while the spawn ease-in runs
     this.transitionSharpness = config.transitionSharpness ?? 7
     /** Reduce camera motion (Settings / OS): view changes, the C swing and inspect framing become near-instant. */
     this.reducedMotion = false
@@ -114,7 +115,7 @@ export class ThirdPersonCamera {
     const tilt = (this.input.isActionDown('tiltDown') ? 1 : 0) - (this.input.isActionDown('tiltUp') ? 1 : 0)
     this.keyTiltVelocity = damp(this.keyTiltVelocity, tilt * (c.keyTiltSpeed ?? 1.1) * (c.keyTurnSpeed / 2.2), c.keyTurnSharpness, dt)
     if (tilt === 0 && Math.abs(this.keyTiltVelocity) < 1e-3) this.keyTiltVelocity = 0
-    if (tilt !== 0 || y !== 0) this.pitchGoal = null // manual pitch wins over a view transition
+    if (tilt !== 0 || y !== 0) { this.pitchGoal = null; this._introSharpness = null } // manual pitch wins over a view transition
     const tilted = this.pitch + this.keyTiltVelocity * dt
     this.pitch = clamp(tilted, L.minPitch, L.maxPitch)
     this._limit('tiltUp', tilt < 0 && tilted <= L.minPitch)
@@ -145,13 +146,16 @@ export class ThirdPersonCamera {
     const zoom = (this.input.isActionDown('zoomOut') ? 1 : 0) - (this.input.isActionDown('zoomIn') ? 1 : 0)
     const wanted = this.targetDistance * Math.exp(this.input.wheelDelta * c.zoomPerPixel + zoom * (c.keyZoomRate ?? 1.1) * dt)
     this.targetDistance = clamp(wanted, L.minDistance, L.maxDistance)
+    if (zoom !== 0 || this.input.wheelDelta !== 0) this._introSharpness = null // manual zoom ends the spawn glide
     this._limit('zoomIn', zoom < 0 && wanted <= L.minDistance)
     this._limit('zoomOut', zoom > 0 && wanted >= L.maxDistance)
-    this.distance = damp(this.distance, this.targetDistance, this.pitchGoal === null ? c.zoomSharpness : this._sharp(this.transitionSharpness), dt)
+    const glide = this._sharp(this._introSharpness ?? this.transitionSharpness)
+    this.distance = damp(this.distance, this.targetDistance, this.pitchGoal === null && this._introSharpness === null ? c.zoomSharpness : glide, dt)
     if (this.pitchGoal !== null) {
-      this.pitch = damp(this.pitch, this.pitchGoal, this._sharp(this.transitionSharpness), dt)
+      this.pitch = damp(this.pitch, this.pitchGoal, glide, dt)
       if (Math.abs(this.pitch - this.pitchGoal) < 1e-3) this.pitchGoal = null
     }
+    if (this._introSharpness !== null && this.pitchGoal === null && Math.abs(this.distance - this.targetDistance) < 0.01) this._introSharpness = null
 
     this._pivotGoal(this._goal)
     // While inspecting, the orbit pivot slides toward the object so both the player and it are framed.
@@ -168,6 +172,28 @@ export class ThirdPersonCamera {
     this.targetDistance = clamp(distance, this.limits.minDistance, this.limits.maxDistance)
     this.pitchGoal = clamp(pitch, this.limits.minPitch, this.limits.maxPitch)
     this.resetting = false
+    this._introSharpness = null
+  }
+
+  /**
+   * Spawn ease-in (13.4): call right after `snap()`. The camera starts wider and higher than the chosen view and
+   * glides into it, so entering play from the menu reads as one camera move instead of a cut. Skipped with
+   * "Reduce camera motion". Any manual tilt or zoom takes over at once (as with every view transition).
+   *
+   * CG CONCEPT: frame-rate-independent exponential damping toward a goal (x += (goal − x)·(1 − e^(−λ·dt))),
+   * the same smoothing as every other camera move; a lower λ gives the longer, softer arrival.
+   * @param {{ distanceScale: number, pitchOffset: number, sharpness: number }} intro
+   */
+  introGlide ({ distanceScale, pitchOffset, sharpness }) {
+    if (this.reducedMotion) return
+    const L = this.limits
+    const pitch = this.pitch
+    this.distance = this.targetDistance * distanceScale
+    this.collisionDistance = this.distance
+    this.pitch = clamp(pitch + pitchOffset, L.minPitch, L.maxPitch)
+    this.pitchGoal = pitch
+    this._introSharpness = sharpness
+    this._place(0)
   }
 
   /** Automatic camera moves are near-instant with reduced motion (~0.08 s instead of a glide). @private */
@@ -192,6 +218,7 @@ export class ThirdPersonCamera {
   resetBehindTarget () {
     this.resetting = true
     this.pitchGoal = null
+    this._introSharpness = null
     this.targetDistance = this.defaultView.distance
   }
 

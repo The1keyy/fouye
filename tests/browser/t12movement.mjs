@@ -38,7 +38,10 @@ export async function movementChecks ({ page, c, report }) {
   c.ok(j1.jumps === j0.jumps + 1 && !air[0] && air[1] === j0.steps, 'M4 Space: one jump sound; no footsteps while airborne', JSON.stringify({ jumps: j1.jumps - j0.jumps, airborne: !air[0], lands: j1.lands - j0.lands }))
   const dogPaws = (await mv()).paws
   c.ok(dogPaws > 0, 'M5 Byte: paw steps while he follows', `${dogPaws} paws`)
-  const barks = (await mv()).barks
-  c.ok(barks <= 2, 'M6 barking stays rare (cooldown + chance)', `${barks} barks so far (incl. mission success)`)
+  // The arrival bark is random (chance), so the check is the rule itself (13.6: "≤ 2 barks" was luck-dependent):
+  // never two arrival barks within the cooldown, so at most one per cooldown window; happy barks counted apart.
+  const m = await mv()
+  const cooldown = await P('FOUYE.config.audio.dog.barkCooldown')
+  c.ok((m.minBarkGap === null || m.minBarkGap >= cooldown) && m.barks <= 1 + Math.floor(m.time / cooldown), 'M6 barking stays rare (cooldown + chance)', `${m.barks} arrival barks in ${Math.round(m.time)} s (shortest gap ${m.minBarkGap === null ? '–' : m.minBarkGap.toFixed(0) + ' s'}, cooldown ${cooldown} s), ${m.happy} happy`)
   report.movement = await mv()
 }

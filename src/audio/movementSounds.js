@@ -28,7 +28,9 @@ export class MovementSounds {
     this.dog = dog
     this.isActive = isActive
     this.random = random
-    this.counts = { steps: 0, paws: 0, barks: 0, pants: 0, jumps: 0, lands: 0 }
+    this.counts = { steps: 0, paws: 0, barks: 0, happy: 0, pants: 0, jumps: 0, lands: 0 } // barks = arrival barks only
+    this._barkPlayed = null // time of the last arrival bark actually played (for stats().minBarkGap)
+    this._minBarkGap = Infinity
     this._offs = []
     this._prevPhase = null
     this._prevDogPhase = null
@@ -57,7 +59,7 @@ export class MovementSounds {
       on('challenge:finished', ({ success }) => {
         if (!success || this._time - this._lastHappy < this.dogCfg.happyCooldown) return
         this._lastHappy = this._time
-        if (this._play('barkHappy', { at: this._dogAt(), delay: 0.25 })) this.counts.barks++
+        if (this._play('barkHappy', { at: this._dogAt(), delay: 0.25 })) this.counts.happy++
       })
     }
   }
@@ -76,8 +78,9 @@ export class MovementSounds {
     if (this.dog) this._updateDog(dt)
   }
 
+  /** Event counts, the elapsed time and the shortest gap between two arrival barks (null before the second). */
   stats () {
-    return { ...this.counts }
+    return { ...this.counts, time: this._time, minBarkGap: Number.isFinite(this._minBarkGap) ? this._minBarkGap : null }
   }
 
   dispose () {
@@ -110,7 +113,10 @@ export class MovementSounds {
     if (!this.isActive() || this._time - this._lastBark < this.dogCfg.barkCooldown) return
     this._lastBark = this._time // a skipped chance still counts: arrivals in a row never bark twice
     if (this.random() >= this.dogCfg.barkChance) return
-    if (this._play('bark', { at: this._dogAt(), delay: 0.2, pitch: 0.95 + this.random() * 0.1 })) this.counts.barks++
+    if (!this._play('bark', { at: this._dogAt(), delay: 0.2, pitch: 0.95 + this.random() * 0.1 })) return
+    this.counts.barks++
+    if (this._barkPlayed !== null) this._minBarkGap = Math.min(this._minBarkGap, this._time - this._barkPlayed)
+    this._barkPlayed = this._time
   }
 
   /** @private */

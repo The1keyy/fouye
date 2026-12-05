@@ -43,6 +43,7 @@ export class ChallengeMode {
       select: createChallengeSelect(ui, { progress: ctx.progress, onPick: (n) => this.brief(n) }),
       briefing: createBriefing(ui, { bindings: config.input.bindings, onStart: (n) => this.start(n) }),
       results: createResults(ui, {
+        reveal: config.challenges.starReveal,
         onRetry: () => this.start(this.def.n),
         onNext: () => this.brief(this.def.n + 1),
         onFreeRoam: () => this.exit(),
@@ -210,6 +211,7 @@ export class ChallengeMode {
     const next = LEVELS.find((l) => l.n === this.def.n + 1)
     this.panels.results.setResult(this.def, m.outcome, Boolean(next) && this.ctx.progress.isLevelUnlocked(next.n))
     this.ctx.flow.ui.open(this.panels.results)
+    this.ctx.events.emit('challenge:results', { level: this.def.n, success: m.outcome.success, stars: m.outcome.success ? m.outcome.stars : 0 }) // 13.4: star reveal + chimes
   }
 
   /** Mission-mode switches on the shared systems (sandbox hints, saving, ambient traffic, solution presets). @private */

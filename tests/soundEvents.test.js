@@ -119,6 +119,8 @@ test('events: mission results — success, rising stars, unlock; failure has no 
   assert.equal(audio.music.mood, 'focus')
   events.emit('challenge:finished', { success: true, stars: 3 })
   events.emit('challenge:unlocked', { level: 2 })
+  assert.equal(log.filter((l) => l.name === 'star').length, 0, 'stars wait for the results screen (13.4)')
+  events.emit('challenge:results', { level: 1, success: true, stars: 3 })
   const stars = log.filter((l) => l.name === 'star')
   assert.equal(stars.length, 3)
   assert.ok(stars[0].delay < stars[1].delay && stars[1].pitch > stars[0].pitch)
@@ -127,6 +129,7 @@ test('events: mission results — success, rising stars, unlock; failure has no 
   assert.equal(audio.music.mood, 'play')
   log.length = 0
   events.emit('challenge:finished', { success: false, stars: 0 })
+  events.emit('challenge:results', { level: 1, success: false, stars: 0 })
   assert.deepEqual(log.map((l) => l.name), ['missionFail'])
 })
 

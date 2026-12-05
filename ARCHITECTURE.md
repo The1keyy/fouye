@@ -267,7 +267,7 @@ The player's input is disabled and the simulation keeps running so the effect of
 ({ kind, mode }), `player:stuck` ({ x, z }), and in 11F `traffic:answered` ({ seconds, path }), `traffic:blocked`
 ({ at, reason }), `tutorial:started`, `tutorial:ended` ({ completed }), `tutorial:step` (card view model: index, total, step, phase, hint, praise, result).
 Phase 10 adds `challenge:started` / `challenge:ended` ({ level }), `challenge:objective` ({ index, id, completed }),
-`challenge:progress` ({ text }), `challenge:finished` (the result), `challenge:saved`, `firewall:verdict`
+`challenge:progress` ({ text }), `challenge:finished` (the result), `challenge:results` ({ level, success, stars }; 13.4, when the results screen opens), `challenge:saved`, `firewall:verdict`
 ({ type, malicious, allowed, text }). 11G adds no events; `hud:toast` gained an optional `tag` (a new toast with the same tag replaces the old one, e.g.
 `'nav'` guidance).
 
@@ -538,6 +538,8 @@ evaluate(principal, action, resource, policies)
 - One `#ui-root` overlay above the canvas. Panels extend `ui/panels/Panel.js`: a `role="dialog"`
   card (header, body, footer) built with `textContent` (never `innerHTML` for data), exposing
   `show()`/`hide()`/`dispose()`, `addButton()`, and ↑/↓/Home/End focus navigation between its items.
+  Long lists inside a panel go through `scrollRegion(node, label)` (13.5): a focusable, labelled region that the
+  focus navigation reaches and that ↑/↓/PgUp/PgDn/Home/End scroll while it has focus (glossary, activity log).
 - `UIManager` keeps a panel stack. Opening a panel disables gameplay input (`input.setEnabled(false)`,
   which also exits pointer lock); `Esc` calls the top panel's `onEscape` or closes it. When the stack
   empties, input is re-enabled; pointer lock returns on the next canvas click (browsers require a
@@ -735,7 +737,7 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Depth buffer precision, z-fighting | Helpers, decals | `core/Debug.js` (helper offsets), `Game.js` (near/far note) |
 | Coordinate spaces (local ↔ world ↔ camera) | Camera-relative movement | `player/PlayerController.js` (input rotated by camera yaw) |
 | Spherical coordinates; view matrix via `lookAt` | Third-person orbit camera | `player/ThirdPersonCamera.js` |
-| Interpolation: lerp, exponential damping, quaternion slerp, smoothstep | Camera, character turning | `utils/math.js` (proved frame-rate independent in tests), `PlayerController.js` (slerp), `ThirdPersonCamera.js` |
+| Interpolation: lerp, exponential damping, quaternion slerp, smoothstep | Camera, character turning, spawn ease-in (13.4) | `utils/math.js` (proved frame-rate independent in tests), `PlayerController.js` (slerp), `ThirdPersonCamera.js` (incl. `introGlide`) |
 | Inverse kinematics (analytic two-bone, law of cosines) | Character legs | `player/CharacterAnimator.js` (`solveLeg`) |
 | Bounding volumes (AABB, capsule), collision response (MTV), wall sliding | Collision | `physics/collide.js` (`circleVsAABB`), `physics/CollisionWorld.js`, `PlayerController.js` (velocity projection) |
 | Tunneling and sub-stepping | Collision | `physics/CollisionWorld.js` (`moveCharacter`), tested at dt = 0.1 s |
@@ -791,7 +793,7 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Spherical-coordinate camera with exponential zoom, eased rates and goal transitions; multi-ray collision lift | Camera | `player/ThirdPersonCamera.js`, `player/cameraPlacement.js`, `player/CameraModes.js` |
 | World-to-screen projection for HUD labels (overview districts, "You") with overlap-free layout | Overview | `ui/CameraHud.js`, `ui/labelLayout.js` |
 | Procedural water (wave field + glints in a fragment shader, with three's fog chunks) | Harborwalk | `world/props/campusBuildings.js` (`waterMaterial`) |
-| Geometry by transforming primitives (tilt + turn baked into vertices) and pixel-font meshes | Beacon monument, UMASS BOSTON letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
+| Geometry by transforming primitives (tilt + turn baked into vertices) and pixel-font meshes | Beacon monument, CLOUD CAMPUS letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
 | Graph search (A*) on a waypoint graph + segment–AABB slab tests for line of sight | Navigation | `navigation/pathfinding.js` |
 | 2D raster compositing (offscreen layer + blit) instead of a second 3D render | Minimap | `ui/Minimap.js`, `ui/map/mapPainter.js` |
 | Orthographic top-down projection as a 2D viewport transform (and its inverse for picking) | Minimap, campus map | `ui/map/mapModel.js` (`mapTransform`) |

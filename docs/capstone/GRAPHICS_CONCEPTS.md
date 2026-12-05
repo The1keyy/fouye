@@ -25,7 +25,7 @@ Paths are relative to `src/`.
 |---|---|---|
 | Procedural modelling: surfaces of revolution from radius functions | The player and Byte | `utils/lowpoly.js` (`sculpt`), `player/CharacterModel.js`, `companion/DogModel.js` |
 | 2D shapes extruded and bevelled (with holes) | The cloud-shield-keyhole pendant | `player/SecurityPendant.js` |
-| Geometry built by transforming primitives; pixel-font meshes | The Beacon monument and the UMASS BOSTON letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
+| Geometry built by transforming primitives; pixel-font meshes | The Beacon monument and the CLOUD CAMPUS letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
 | Parametric curves (Catmull-Rom splines) swept into tubes | Network cables | `world/World.js`, `world/network/campusNetwork.js` |
 | Flat vs smooth shading and normals | Low-poly world, smooth characters | `world/materials.js`, `utils/lowpoly.js` |
 

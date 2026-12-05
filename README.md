@@ -8,13 +8,13 @@ A 3D browser game that teaches cloud computing and cybersecurity by letting you 
 
 [![Play now](https://img.shields.io/badge/Play_now-in_your_browser-2ea44f?style=for-the-badge)](https://the1keyy.github.io/fouye/)
 
-![Three.js](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=threedotjs&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![WebGL 2](https://img.shields.io/badge/WebGL-2-990000?style=flat-square&logo=webgl&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Web Audio API](https://img.shields.io/badge/Web_Audio-API-555555?style=flat-square) ![Tests](https://img.shields.io/badge/tests-413_passing-2ea44f?style=flat-square)
+![Three.js](https://img.shields.io/badge/Three.js-r187-000000?style=flat-square&logo=threedotjs&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![WebGL 2](https://img.shields.io/badge/WebGL-2-990000?style=flat-square&logo=webgl&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Web Audio API](https://img.shields.io/badge/Web_Audio-API-555555?style=flat-square) ![Tests](https://img.shields.io/badge/tests-413_passing-2ea44f?style=flat-square) [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 </div>
 
 <br>
 
-![The Central Hub: the player and the dog Byte in front of the Beacon monument and the UMass Boston letters](docs/screenshots/readme/hero-hub.jpg)
+![The Central Hub: the player and the dog Byte in front of the Beacon monument and the CLOUD CAMPUS letters](docs/screenshots/readme/hero-hub.jpg)
 
 ## About
 
@@ -104,7 +104,7 @@ npm run dev      # http://localhost:5173
 - [Project overview](docs/capstone/PROJECT_OVERVIEW.md): goals, scope and measured results
 - [Graphics concepts](docs/capstone/GRAPHICS_CONCEPTS.md): each technique and where it lives in the code
 - [System architecture](docs/capstone/SYSTEM_ARCHITECTURE.md): modules, game loop and events
-- [Cross-browser report](docs/CROSS_BROWSER_REPORT.md): tested in Chrome, Edge and Firefox. Safari not yet tested
+- [Cross-browser report](docs/CROSS_BROWSER_REPORT.md): tested in Chrome, Edge and Firefox
 - [Progress log](PROGRESS.md): every phase, test result and known issue
 
 ## Credits
@@ -112,5 +112,8 @@ npm run dev      # http://localhost:5173
 Designed and built by the student developer, with AI-assisted programming (Claude Code by Anthropic).
 Built with [Three.js](https://threejs.org) (MIT) and [Vite](https://vite.dev) (MIT).
 
-<sub>The campus is an original interpretation inspired by the UMass Boston waterfront. It is not affiliated with or
-endorsed by UMass Boston. A desktop browser with WebGL 2 and a keyboard is required.</sub>
+## License
+
+[MIT](LICENSE). You are free to use, change and share the code.
+
+<sub>The campus is fictional. A desktop browser with WebGL 2 and a keyboard is required.</sub>

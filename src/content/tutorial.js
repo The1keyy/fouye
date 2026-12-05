@@ -7,7 +7,7 @@
  */
 export const TUTORIAL_STEPS = [
   { id: 'welcome', kind: 'info', title: 'Welcome to FOUYE', text: 'You are a cloud engineer on a campus where you can walk inside the cloud, watch its traffic and configure its defenses.' },
-  { id: 'campus', kind: 'info', title: 'UMass Boston Plaza', text: 'The blue Beacon in the middle is your landmark. Every path starts here, so you can always find your way back.' },
+  { id: 'campus', kind: 'info', title: 'Beacon Plaza', text: 'The blue Beacon in the middle is your landmark. Every path starts here, so you can always find your way back.' },
   { id: 'move', kind: 'action', title: 'Walk', text: 'Walk a few steps with the arrow keys. Hold Shift to run.', actions: ['moveForward', 'moveLeft', 'moveBack', 'moveRight'], hint: 'Use the four arrow keys (W A S D are action keys in FOUYE).' },
   { id: 'jump', kind: 'action', title: 'Jump', text: 'Press Space to jump.', actions: ['jump'], hint: 'Tap Space once.' },
   { id: 'rotate', kind: 'action', title: 'Turn the camera', text: 'Hold Q or R to swing the camera around you.', actions: ['cameraLeft', 'cameraRight'], hint: 'Hold Q (left) or R (right) for a second.' },

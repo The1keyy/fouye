@@ -2,7 +2,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from
 import { PALETTE } from '../materials.js'
 
 /**
- * UMass Boston Plaza landscape (Phase 11E, DESIGN_SYSTEM §5b): the hub as a green connector.
+ * Beacon Plaza landscape (Phase 11E, DESIGN_SYSTEM §5b): the hub as a green connector.
  *  - paving: a light outer disc and a darker inner band around the monument;
  *  - seating: round benches around the four diagonal trees, benches facing the monument on the E/W/N spokes;
  *  - "Gathering Grove" lawns with tree clusters in the four quadrants between the paths (outside the ring);
@@ -30,7 +30,7 @@ export function plazaLandscape (kit) {
 
   // Round benches around the four diagonal trees (the Phase 4 planters stay where they are).
   for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) roundBench(kit, x, z)
-  // Benches facing the monument on the east, west and north spokes (the south one is the UMASS BOSTON plinth).
+  // Benches facing the monument on the east, west and north spokes (the south one is the CLOUD CAMPUS plinth).
   bench(kit, 6.6, 0, -Math.PI / 2)
   bench(kit, -6.6, 0, Math.PI / 2)
   bench(kit, 0, -6.6, 0)

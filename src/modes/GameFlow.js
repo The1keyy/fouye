@@ -124,6 +124,7 @@ export class GameFlow {
           enter: (from) => {
             if (from === 'MENU') {
               this._placeCameraBehindPlayer()
+              this.ctx.cameraRig?.introGlide(this.ctx.config.thirdPerson.spawnIntro) // 13.4 (skipped with reduced motion)
               // The tutorial and missions have their own welcome: one voice at a time (Phase 11G, G1).
               if (!this.ctx.tutorial?.due && !this.ctx.challenge?.active) events.emit('hud:toast', { ...FREE_ROAM_WELCOME, kind: 'success', duration: 6 })
             }

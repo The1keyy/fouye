@@ -532,7 +532,7 @@ no participants or results are invented.
 
 ## Phase 12 — Audio (≈2 sessions) ✅ DONE (approved 2026-12-04; committed `f3d64d8` on `phase-12/audio`, pushed)
 Brief: original synthesized audio only (no files, no copyrighted music); every sound has a visual twin; no WASD movement;
-11G.10 is still open and is **not** affected by this phase. Automated audio-state checks are kept apart from listening
+11G.10 was still open during this phase and is **not** affected by it (closed 2026-12-04 on mains power). Automated audio-state checks are kept apart from listening
 tests (no claim that anything was heard unless someone actually listened).
 - [x] **12.1 `audio/AudioManager.js`** — one lazy AudioContext created on the first real user activation
   (`navigator.userActivation`; Shift/Esc do not count, so no autoplay warning), master → limiter, music / ambience / sfx buses,
@@ -611,19 +611,33 @@ tests (no claim that anything was heard unless someone actually listened).
 
 ## Phase 13 — Final optimization, testing, deployment, submission 🔵 M4
 *(13.1–13.6 = the former Phase 12 polish list; most UI items now land in 11B–11G)*
-- [ ] **13.1 Profiling pass** — `renderer.info`, Chrome Performance tab, memory snapshot before/after 10 min
-- [ ] **13.2 Merge static geometry and audit instancing**; quality presets verified
-- [ ] **13.3 UI polish** — transitions, consistent spacing/typography, color-blind-safe cues
-- [ ] **13.4 Game feel** — camera ease-in on spawn, footstep sync, highlight pulse, star animations
-- [ ] **13.5 Glossary panel and Credits** (CC0 asset attributions)
-- [ ] **13.6 Bug bash** — fix all known issues logged in `PROGRESS.md`
+- [x] **13.1 Profiling pass** — `renderer.info`, Chrome Performance tab, memory snapshot before/after 10 min
+  (done 2026-12-04: `t11gperf` p13-release 7/7 on battery, `t13soak` 10 min 5/5 after warm-up; see PROGRESS)
+- [x] **13.2 Merge static geometry and audit instancing**; quality presets verified
+  (done 2026-12-04: batching/instancing already within budget, ≤ 137 calls; three.js vendor chunk for caching; see PROGRESS)
+- [x] **13.3 UI polish** — transitions, consistent spacing/typography, color-blind-safe cues
+  (done 2026-12-04: audit on the release build, 0 layout issues at 3 sizes, a11y suites pass; credits layout fixed in 13.5)
+- [x] **13.4 Game feel** — camera ease-in on spawn, footstep sync, highlight pulse, star animations
+  (done 2026-12-04: spawn glide, star pop synced with the chimes; footsteps (12.6) and highlight pulse (6.x) existed)
+- [x] **13.5 Glossary panel and Credits** (CC0 asset attributions)
+  (done 2026-12-04: 35 beginner terms incl. every required concept; credits verified against package.json and the
+  code — no third-party assets to attribute; AI-assisted development disclosed; `t13panels` 12/12)
+- [x] **13.6 Bug bash** — fix all known issues logged in `PROGRESS.md`
+  (done 2026-12-04: all suites pass on the release build; every open issue classified; K75 and K82 need the user / a person)
   - **AC:** meets the performance budget in `ARCHITECTURE.md` §6 → request approval
-- [ ] **13.7 Cross-browser test** — Chrome, Firefox, Safari, Edge; log the results
+- [x] **13.7 Cross-browser test** — Chrome, Firefox, Safari, Edge; log the results
+  (done 2026-12-04: Chrome, Edge, Firefox 16/16; Safari untested (owner must allow remote automation); no-WebGL 4/4)
 - [ ] **13.8 Fresh-player playtest** (1–3 classmates) — collect feedback; fix the top issues
-- [ ] **13.9 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
-- [ ] **13.10 README.md** — overview, controls, run/build instructions, screenshots, credits
-- [ ] **13.11 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
+  (outstanding 2026-12-04: no real players yet; nothing recorded or invented; needs 1–3 people)
+- [x] **13.9 Production build and deploy** — `vite build` with the correct `base`; deploy to GitHub Pages or Netlify
+  (done 2026-12-04: https://the1keyy.github.io/fouye/ via Actions; debug compiled out; `t13deployed` 13/13 on the live URL)
+- [x] **13.10 README.md** — overview, controls, run/build instructions, screenshots, credits
+  (done 2026-12-04: 511 visible words, real release-build screenshots, live link checked, details in docs/linked sections)
+- [x] **13.11 Capstone materials** — finalize the CG concept map, architecture diagram, demo video script
+  (done 2026-12-04: `docs/capstone/` PROJECT_OVERVIEW, GRAPHICS_CONCEPTS, SYSTEM_ARCHITECTURE, PRESENTATION_OUTLINE,
+  DEMO_VIDEO_SCRIPT, SUBMISSION_CHECKLIST; all links and anchors checked; slides and video are the student's to make)
 - [ ] **13.12 Tag release `v1.0.0`**
+  (prepared 2026-12-04; approved by the user 2026-12-05 with: university name removed, MIT license, no Safari test)
 
 ---
 

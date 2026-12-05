@@ -48,3 +48,21 @@ test('every terminal can be used: the spot in front of its screen is free and ta
     assert.equal(pickTarget(interactables, spot, facing, null, config.interaction), it, `${it.id} not targeted from its spot`)
   }
 })
+
+test('glossary covers the core concepts of the course (Phase 13.5)', () => {
+  const terms = Object.values(TERMINALS).flatMap((t) => t.terms.map((x) => x.term.toLowerCase()))
+  const required = ['cloud computing', 'internet gateway', 'load balancer', 'web server', 'database', 'public subnet', 'private subnet',
+    'network traffic', 'firewall', 'authentication', 'authorization', 'iam', 'least privilege', 'explicit deny', 'implicit deny',
+    'high availability', 'redundancy', 'blast radius']
+  for (const r of required) assert.ok(terms.some((t) => t === r || t.startsWith(r + ' ')), `missing: ${r}`)
+})
+
+test('credits match the real dependencies (Phase 13.5)', async () => {
+  const { CREDITS } = await import('../src/content/credits.js')
+  const { readFileSync } = await import('node:fs')
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+  const text = CREDITS.map(([, t]) => t).join(' ')
+  for (const dep of [...Object.keys(pkg.dependencies), ...Object.keys(pkg.devDependencies)]) assert.match(text, new RegExp(`\\b${dep}\\b`, 'i'), dep)
+  assert.match(text, /r\d+/, 'three revision named')
+  assert.ok(pkg.dependencies.three.includes(text.match(/r(\d+)/)[1]), 'three revision matches package.json')
+})

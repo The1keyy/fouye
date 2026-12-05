@@ -110,8 +110,9 @@ one slowly moving low-pass filter, a sine bass, pentatonic plucks every 3–13 s
 | `iam:accessGranted` / `iam:accessDenied` | `accessGranted` / `accessDenied`, `doorOpen`, later `doorClose` | **latest decision wins** (0.3 s); a denial closes an open door at once |
 | `challenge:started` | `missionIntro`, music → focus | – |
 | `challenge:objective { completed }` | `objectiveDone` | 0.6 s |
-| `challenge:finished` | `missionSuccess` + one `star` per star (1.1 s, then every 0.32 s, rising) / `missionFail`; Byte `barkHappy` on success | – |
-| `challenge:unlocked` | `unlock` (after the stars) | – |
+| `challenge:finished` | `missionSuccess` / `missionFail`; Byte `barkHappy` on success | – |
+| `challenge:unlocked` | remembered; `unlock` plays after the stars on the results screen | – |
+| `challenge:results` (13.4) | one `star` per star as each pops in on the results screen (0.45 s after it opens, then every 0.32 s, rising; same `STAR_REVEAL` timing as the animation), then `unlock` if pending | – |
 | `challenge:ended` | music → play | – |
 | `state:changed` | mixer: menu / play / pause duck; music mood | – |
 | gait phase crosses 0 / 0.5 (player) | `step` / `stepRun` | grounded and > 0.4 m/s; gameplay only |
