@@ -637,7 +637,7 @@ tests (no claim that anything was heard unless someone actually listened).
   (done 2026-12-04: `docs/capstone/` PROJECT_OVERVIEW, GRAPHICS_CONCEPTS, SYSTEM_ARCHITECTURE, PRESENTATION_OUTLINE,
   DEMO_VIDEO_SCRIPT, SUBMISSION_CHECKLIST; all links and anchors checked; slides and video are the student's to make)
 - [ ] **13.12 Tag release `v1.0.0`**
-  (prepared 2026-12-04: notes in `docs/RELEASE_NOTES_v1.0.0.md`; **not tagged or published — waiting for the user's final approval**)
+  (prepared 2026-12-04; approved by the user 2026-12-05 with: university name removed, MIT license, no Safari test)
 
 ---
 

@@ -33,7 +33,7 @@ It needs a desktop browser with WebGL 2 and a keyboard.
 
 | Area | Delivered |
 |---|---|
-| **World** | A low-poly "Cloud Campus" inspired by the UMass Boston waterfront: Central Hub, Compute, Security and Identity zones, Harborwalk. Wayfinding signs, minimap, full campus map with routes |
+| **World** | A fictional low-poly waterfront "Cloud Campus": Central Hub (Beacon Plaza), Compute, Security and Identity zones, Harborwalk. Wayfinding signs, minimap, full campus map with routes |
 | **Player and companion** | A procedurally modelled cloud engineer and the dog Byte, with IK walk cycles, planted feet and a security pendant that reacts to the network's state |
 | **Simulations** | Live request traffic (load balancer → servers → database), a firewall rule engine (ordered rules, first match wins, default deny), and identity and access management (users, roles, policies, explicit deny) |
 | **Free Roam** | Explore, read 16 info terminals, inspect machines, use the network view and the Security Console freely |
@@ -84,7 +84,7 @@ All numbers are from scripted measurements on the release build. The details and
 | 10-minute soak (19 rounds of play) | Every count constant after the warm-up; heap 20.6–21.5 MB | No growth |
 | Unit tests (`node --test`) | **413/413** | Simulation logic, camera, collision, audio rules |
 | Scripted browser suites (release build) | All passing, 0 console warnings | 12 suites, Phases 10–13 |
-| Cross-browser smoke test | Chrome 158, Edge 158, Firefox 128: **16/16 each**. Safari: **not tested** | [CROSS_BROWSER_REPORT](../CROSS_BROWSER_REPORT.md) |
+| Cross-browser smoke test | Chrome 158, Edge 158, Firefox 128: **16/16 each**. Safari: not tested (owner's decision) | [CROSS_BROWSER_REPORT](../CROSS_BROWSER_REPORT.md) |
 | Without WebGL | Readable error message, 4/4 | — |
 | Deployed site (GitHub Pages) | 13/13 black-box checks, 0 console warnings | `tests/browser/t13deployed.mjs` |
 | UI/UX audit (Phase 11) | 30 findings. All 7 of severity 3 and all 17 of severity 2 fixed | [UI_UX_EVALUATION_REPORT](../UI_UX_EVALUATION_REPORT.md) |
@@ -98,12 +98,11 @@ there is. GPU time per pass was not measured.
 - **No human testing yet.** All usability and accessibility evidence comes from scripted checks and a heuristic
   review. No classmates or other people have played it. The fresh-player playtest (13.8) and a listening test of
   the audio mix (K82) are still to do. No WCAG conformance is claimed.
-- **One machine.** Only an Apple M2 Mac was used. Safari, Windows, Linux and other GPUs were not tested.
+- **One machine.** Only an Apple M2 Mac was used. Windows, Linux and other GPUs were not tested. Safari was not
+  tested, by the owner's decision.
 - **Desktop and keyboard only.** There are no touch controls.
 - **Content scope.** Three missions and one campus. The simulations are simplified teaching models, not real cloud
   APIs.
-- **University name.** The campus is an original interpretation inspired by UMass Boston, with a disclaimer. It is
-  not affiliated with or endorsed by the university (K75).
 
 Every open issue is listed under "Known issues" in [PROGRESS.md](../../PROGRESS.md).
 

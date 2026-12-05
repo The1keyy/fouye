@@ -88,7 +88,7 @@ export function drawStatic (ctx, m, T, { labels = false, destinations = true, te
       const [lx, ly] = T.toPx((d.x0 + d.x1) / 2, lz)
       label(ctx, d.name, lx, ly, MAP_COLORS[d.zone])
     }
-    label(ctx, 'UMass Boston Plaza', px, pz - m.plaza.r * s - fs * 0.7, MAP_COLORS.hub)
+    label(ctx, 'Beacon Plaza', px, pz - m.plaza.r * s - fs * 0.7, MAP_COLORS.hub)
     ctx.font = `600 ${Math.max(10, fs * 0.8)}px ${FONT}`
     const [wx, wz] = T.toPx((m.water.x0 + m.water.x1) / 2, (m.water.z0 + m.water.z1) / 2)
     label(ctx, 'Harborwalk', wx, wz, '#9fc8ff')

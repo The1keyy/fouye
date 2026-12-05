@@ -288,13 +288,13 @@ under a starry night sky with horizon fog. North is −Z.
 - **Lighting mood:** cool moonlight with soft shadows that follow the player, soft image-based ambient,
   colored landmark lights, neon that "breathes", gentle bloom.
 
-### 6.1 UMass Boston campus interpretation (Phase 11E)
-The hub is now **UMass Boston Plaza** — a stylized interpretation, not a replica (DESIGN_SYSTEM §5b):
+### 6.1 Campus identity (Phase 11E; name removed 2026-12-05)
+The hub is **Beacon Plaza**, the centre of a fictional waterfront campus (DESIGN_SYSTEM §5b). At the user's decision
+(K75, 2026-12-05), no real university's name appears in the game or the public documentation.
 - **The Beacon** at the center: a three-tier blue pedestal, four blue fins leaning in to a glowing lantern
   (9.6 m), and the floating cloud with its rings crowning it (11.9 m) — the campus landmark, visible from every
   zone entrance and in the overview.
-- **UMASS BOSTON** standing LED-pixel letters (15 m long, 1.5 m tall) facing the spawn point (user-approved
-  exception to the no-real-brands rule; no seal or logo; check the university's guidelines before any public release).
+- **CLOUD CAMPUS** standing LED-pixel letters (15 m long, 1.5 m tall) facing the spawn point.
 - **Plaza:** paving disc, round benches around four trees, benches facing the Beacon, lamp posts on every path,
   four "Gathering Grove" lawns between the paths.
 - **Campus:** academic buildings in three corners (brick base, blue-glass curtain walls, lit floors) and the
@@ -462,7 +462,7 @@ playable muted or deaf. Full inventory, event map, tests and the listening proto
   motion, Reset camera settings** (11D)), Glossary.
 
 ### 10.1 Navigation and wayfinding (Phase 11C)
-- **Signage** (environment, always on): hub directory and future UMass Boston Plaza kiosks facing the spawn point,
+- **Signage** (environment, always on): hub directory and Beacon Plaza kiosks facing the spawn point,
   eye-level exit signs on every hub path (front: the zone ahead + arrow; back: "Central Hub · You are here" + where the
   other zones are), district gantries over each entrance, the gateway arch, and nameplates on every machine (name +
   one-line function). Permanent dim floor chevrons on the four hub paths point toward each district.

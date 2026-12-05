@@ -37,7 +37,7 @@ export const SIGNS = [
   },
   {
     id: 'hub-plaza', mount: 'kiosk', at: [7.6, 2.35, 14], yaw: 0, size: [3.6, 1.6],
-    front: face('hub', 'plaza', 'UMass Boston Plaza', 'The Beacon · campus center'),
+    front: face('hub', 'plaza', 'Beacon Plaza', 'The Beacon · campus center'),
     back: face('hub', 'hub', ZONES.hub.name, 'You are here')
   },
   // Exit signs: eye-level beside each path. Front (read leaving the hub): the zone ahead. Back (read on the

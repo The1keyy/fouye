@@ -19,7 +19,7 @@ try {
   await page.sleep(1500); await shot('menu')
   await page.press('Enter'); await page.waitFor('FOUYE.flow.state === "FREE_ROAM"', 10000)
   await page.sleep(2500)
-  // Hero: the Central Hub, the Beacon and the UMass Boston letters, with the player and Byte.
+  // Hero: the Central Hub, the Beacon and the CLOUD CAMPUS letters, with the player and Byte.
   await place(page, 0, 13, 0); await page.sleep(2500); await shot('hero-hub')
   // Network view in the compute aisle.
   await place(page, -18, 0, Math.PI / 2); await page.sleep(600)

@@ -1,6 +1,6 @@
 # FOUYE — Submission Checklist
 
-Status on 2026-12-04, branch `phase-13/release`. A ticked box has evidence in the linked file. An open box says
+Status on 2026-12-05, branch `phase-13/release`. A ticked box has evidence in the linked file. An open box says
 who or what it is waiting for.
 
 ## Software
@@ -19,8 +19,8 @@ who or what it is waiting for.
 - [x] Debug tools compiled out of the public build; `?debug` does nothing there
 - [x] Graceful message when WebGL 2 is not available (`tests/browser/t13nowebgl.mjs`)
 - [x] Chrome, Edge and Firefox: 16/16 smoke test each ([CROSS_BROWSER_REPORT](../CROSS_BROWSER_REPORT.md))
-- [ ] **Safari:** not tested. *Waiting for the owner* to turn on Safari → Settings → Developer → "Allow remote
-      automation". Then run `node tests/browser/t13browsers.mjs safari http://localhost:5198/`
+- [x] **Safari:** not tested, by the owner's decision (2026-12-05). How to run it later is in the
+      [cross-browser report](../CROSS_BROWSER_REPORT.md#safari)
 
 ## Documentation
 
@@ -33,8 +33,7 @@ who or what it is waiting for.
 - [x] [GAME_DESIGN](../../GAME_DESIGN.md), [ARCHITECTURE](../../ARCHITECTURE.md), [TASKS](../../TASKS.md) and
       [PROGRESS](../../PROGRESS.md) are up to date
 - [x] Credits in the game and the README: no third-party assets, AI assistance disclosed
-- [ ] **LICENSE:** the repository has no license file, so by default others may view it but not reuse it.
-      *Decision for the owner:* add one (for example MIT) or leave it as all rights reserved
+- [x] **License:** MIT ([LICENSE](../../LICENSE)), chosen by the owner on 2026-12-05
 
 ## Presentation
 
@@ -54,9 +53,9 @@ who or what it is waiting for.
 
 ## Decisions before the public release
 
-- [ ] **University name (K75):** keep "UMass Boston" on the hub monument and in the text of a public site, with
-      the existing not-affiliated disclaimer, or remove it
+- [x] **University name (K75):** removed at the owner's decision (2026-12-05). The monument reads CLOUD CAMPUS,
+      the hub is Beacon Plaza, and the game and public docs name no real institution
 - [ ] **Merge:** `phase-13/release` → `main`. Afterwards, remove the temporary branch trigger from
       `.github/workflows/deploy.yml` and the branch from the github-pages environment
-- [ ] **Release:** tag `v1.0.0` and publish the GitHub release with the prepared notes. *Waiting for the owner's
-      final approval*
+- [ ] **Release:** tag `v1.0.0` and publish the GitHub release with the prepared notes. Approved by the owner on
+      2026-12-05

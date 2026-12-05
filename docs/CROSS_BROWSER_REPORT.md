@@ -11,7 +11,7 @@ human has played the game in these browsers yet (see [Limits](#limits)).
 | Google Chrome | 158.0.8127.108 | Headless, DevTools protocol | **16/16** | 60 FPS | 135 | 0 |
 | Microsoft Edge | 158.0.4370.45 | Headless, DevTools protocol | **16/16** | 60 FPS | 135 | 0 |
 | Mozilla Firefox | 128.0.2 (ESR) | Headless, WebDriver BiDi | **16/16** ¹ | 60 FPS | 134 | 0 ² |
-| Apple Safari | 26.6.2 | **Not tested** | — | — | — | — |
+| Apple Safari | 26.6.2 | **Not tested** (owner's decision) | — | — | — | — |
 
 ¹ One step clicks the focused menu item instead of pressing Enter. See [Firefox](#firefox).
 ² One warning before the fix described under [Firefox](#firefox); none after it.
@@ -52,7 +52,8 @@ It also records console warnings and errors, and screenshots of the menu, the hu
 
 ## Safari
 
-Not tested. Safari's WebDriver needs a one-time setting that only the machine's owner should change. Safari
+Not tested. On 2026-12-05 the owner decided that a Safari test is not needed for v1.0.0. The notes below
+explain how to run it later. Safari's WebDriver needs a one-time setting that only the machine's owner should change. Safari
 refused with "You must enable 'Allow remote automation' in the Developer section of Safari Settings". To fix it,
 go to Safari → Settings → Advanced and turn on "Show features for web developers", then go to Settings →
 Developer and turn on **Allow remote automation**. After
@@ -78,4 +79,4 @@ Screenshot: `docs/screenshots/phase-13/browsers/no-webgl.jpg`.
 - **Headless frame rates are capped at 60 FPS** by the display timing. They show that 60 FPS holds, not how
   much headroom remains.
 - **Touch devices are not supported.** The game needs a keyboard.
-- **Safari is untested.** No human has played the game in Firefox or Edge.
+- **Safari is untested** (owner's decision). No human has played the game in Firefox or Edge.

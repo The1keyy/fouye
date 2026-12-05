@@ -7,7 +7,7 @@ cybersecurity by letting you walk inside a working cloud application. CS460 Comp
 
 ## What is in this release
 
-- **A Cloud Campus to explore.** It is inspired by the UMass Boston waterfront and has five districts. There are
+- **A Cloud Campus to explore.** A fictional waterfront campus with five districts. There are
   16 info terminals, wayfinding signs, a minimap and a full campus map with routes.
 - **Three missions:**
   - **Bring It Online:** load balancing and redundancy, then a server failure.
@@ -41,12 +41,11 @@ cybersecurity by letting you walk inside a working cloud application. CS460 Comp
 
 ## Known limitations
 
-- Safari has not been tested yet.
+- Safari was not tested (the owner's decision). Chrome, Edge and Firefox were.
 - Only one machine was tested: macOS on Apple silicon.
 - No human playtest or listening test has been done yet. All usability and accessibility evidence comes from
   scripted checks and a heuristic review. No WCAG conformance is claimed.
 - There are no touch controls. A keyboard is required.
-- The campus is an original interpretation. It is not affiliated with or endorsed by UMass Boston.
 
 The full list is under "Known issues" in [PROGRESS.md](../PROGRESS.md). The project documentation is in
 [docs/capstone/](capstone/PROJECT_OVERVIEW.md).
@@ -55,3 +54,7 @@ The full list is under "Known issues" in [PROGRESS.md](../PROGRESS.md). The proj
 
 Designed and built by the student developer, with AI-assisted programming (Claude Code by Anthropic). Built with
 Three.js r187 (MIT) and Vite (MIT). The release contains no third-party models, textures, images or audio files.
+
+## License
+
+MIT. See [LICENSE](../LICENSE).

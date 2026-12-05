@@ -793,7 +793,7 @@ oral defense. Fill in the "Implemented in" column as phases are completed.
 | Spherical-coordinate camera with exponential zoom, eased rates and goal transitions; multi-ray collision lift | Camera | `player/ThirdPersonCamera.js`, `player/cameraPlacement.js`, `player/CameraModes.js` |
 | World-to-screen projection for HUD labels (overview districts, "You") with overlap-free layout | Overview | `ui/CameraHud.js`, `ui/labelLayout.js` |
 | Procedural water (wave field + glints in a fragment shader, with three's fog chunks) | Harborwalk | `world/props/campusBuildings.js` (`waterMaterial`) |
-| Geometry by transforming primitives (tilt + turn baked into vertices) and pixel-font meshes | Beacon monument, UMASS BOSTON letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
+| Geometry by transforming primitives (tilt + turn baked into vertices) and pixel-font meshes | Beacon monument, CLOUD CAMPUS letters | `world/props/beaconMonument.js`, `world/props/pixelLetters.js` |
 | Graph search (A*) on a waypoint graph + segment–AABB slab tests for line of sight | Navigation | `navigation/pathfinding.js` |
 | 2D raster compositing (offscreen layer + blit) instead of a second 3D render | Minimap | `ui/Minimap.js`, `ui/map/mapPainter.js` |
 | Orthographic top-down projection as a 2D viewport transform (and its inverse for picking) | Minimap, campus map | `ui/map/mapModel.js` (`mapTransform`) |

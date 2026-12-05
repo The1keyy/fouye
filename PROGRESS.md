@@ -6,7 +6,7 @@
 |---|---|
 | **Current phase** | **Phase 13 — Final optimization, testing, deployment, submission** (in progress on `phase-13/release`). Phases 10, 11G and 12 complete and merged into `main` (11G.10 passed on mains power 2026-12-04) |
 | **Next task** | Final approval of the Phase 13 report (13.1–13.7, 13.9–13.11 done; 13.8 needs real players; 13.12 prepared, not published) |
-| **Next action** | Wait for the user: approve the report; decide K75, LICENSE and Safari remote automation; then merge → main, tag v1.0.0, publish the release |
+| **Next action** | (2026-12-05, approved) Re-test the name removal on the release build (t11faccept, t11fmap, t11freg, t11gworld, t13panels, t13browsers chrome), re-capture README shots; then merge → main, remove the temporary deploy trigger/policy, deploy, t13deployed, tag v1.0.0, publish the release |
 | **Branch** | `phase-13/release` (from `main` = `ca5c338`). `main` = 11G → Phase 10 → Phase 12 + the 11G.10 gate commit, fast-forward, pushed. Repository **public** since 2026-12-04 at the user's request (history scanned first: no secrets) |
 | **Last milestone reached** | 🟡 M2 — MVP: Free Roam with live traffic (+ firewall and IAM sandboxes) |
 | **Last updated** | 2026-12-04 |
@@ -900,6 +900,27 @@ not merged. Audio work continues on `phase-12/audio`.
     LICENSE, slides and video, the human playtest, the K82 listening check, K75, the merge and the v1.0.0 tag.
   - Stale counts fixed (411 → 413 tests in the outline and the architecture doc).
   - `docs/screenshots/README.md` gained phase-13 and readme sections.
+- ✅ **Final decisions (user, 2026-12-05):** report approved; university name removed; MIT license; no Safari test.
+  - **Name removed (K75):** `HubZone` letters `UMASS BOSTON` → **`CLOUD CAMPUS`**. It has the same 69-cell width,
+    so the plinth, collider and layout are unchanged. The pixel font gains C, D, L and P and drops the unused B, T
+    and N. "UMass Boston Plaza" → **"Beacon Plaza"** on the sign, the tutorial step and the map label. Credits:
+    "An original, fictional waterfront campus designed for this game." Comments, tests (`pixelLetters`, `signage`,
+    `t11faccept`, `t13readme`) and the living docs were updated (CLAUDE.md character-art rule, GAME_DESIGN §6.1/§10.1,
+    DESIGN_SYSTEM §5b/§8, ARCHITECTURE concept map, USABILITY_TEST_PROTOCOL, README, capstone docs, release notes).
+    Dated history and evidence images were left as they were.
+  - **License:** `LICENSE` (MIT, © 2026 The1keyy, the name already on every commit). `package.json` has
+    `"license": "MIT"` and version 1.0.0. README has a license badge and section; the release notes have a
+    license line.
+  - **Safari:** not tested by decision. The report, checklist, overview and release notes say so.
+  - **Re-verified on the release build:**
+    - Unit tests 413/413.
+    - Browser suites, all with 0 console warnings: t11faccept 33/33, t11fmap 13/13, t11freg 12/12, t11gworld
+      43/43, t13panels 15/15, t13browsers chrome 16/16.
+    - Hub draw calls 135, unchanged: the letters stay in the static batch.
+    - That smoke test read 30 FPS because the Mac was on battery at 17 %; a blank page also ran at 30 FPS (the
+      K73/K77 pattern). The 60 FPS results above (AC and battery-LPM-off) are unaffected: the change adds no
+      draw calls and only reshapes merged boxes.
+    - README screenshots re-captured (`t13readme`): the hero shows CLOUD CAMPUS, the map shows Beacon Plaza.
 - ⏸ **13.12 Release v1.0.0 — prepared, not published.** The notes are in `docs/RELEASE_NOTES_v1.0.0.md`. No tag and
   no GitHub release exist. Both wait for the user's approval of the final report. Proposed steps after approval:
   1. Merge `phase-13/release` into `main`: a merge commit, because `main` has the README commit `3eda4ba`; clean.
@@ -915,7 +936,7 @@ not merged. Audio work continues on `phase-12/audio`.
 | K2 | No `test` script | Low | ✅ Fixed in 1.4 |
 | K3 | No git remote, so there is no off-machine backup | Medium | ✅ Resolved: GitHub remote `The1keyy/fouye` (pushed; public since 2026-12-04) |
 | K4 | Template CSS `color-scheme: light dark` | Low | ✅ Fixed in 1.1 |
-| K5 | Browser verification so far is **headless Chrome only** (Apple M2). Firefox, Safari, Edge untested | Medium | Mostly resolved 13.7: Chrome, Edge and Firefox pass 16/16 (scripted); **Safari untested** (needs "Allow remote automation"); no human tests in other browsers |
+| K5 | Browser verification so far is **headless Chrome only** (Apple M2). Firefox, Safari, Edge untested | Medium | Mostly resolved 13.7: Chrome, Edge and Firefox pass 16/16 (scripted); **Safari untested** (needs "Allow remote automation"); no human tests in other browsers. **2026-12-05:** the user decided a Safari test is not needed for v1.0.0 |
 | K6 | Headless Chrome caps at 60 FPS, so real performance headroom is unknown | Low | Re-measure on a real display; profiling pass in 12.1 |
 | K7 | DPR watcher (moving the window to a monitor with a different pixel density) not exercised on real hardware; only the DPR-3 cap was verified | Low | Manual check if you have two monitors |
 | K8 | `DevTestScene` is temporary placeholder content | — | Removed in Phase 4 (4.2–4.6) |
@@ -984,7 +1005,7 @@ not merged. Audio work continues on `phase-12/audio`.
 | K72 | Settings has no FOV slider or invert-X option (not in the 11D brief) | Low | Revisit after 11G usability testing |
 | K73 | Late regression FPS readings were 30 because the Mac switched to battery + Low Power Mode mid-run (a blank page also ran at 30 FPS) | Environment | ✅ Confirmed 2026-12-04: on AC every zone runs 60 FPS (t11faccept). Measure performance on AC only |
 | K74 | From directly at the spawn, the Beacon's lantern and cloud sit just above the default view (the fins and UMASS BOSTON fill it); T or V shows the top | Cosmetic | Revisit in 11G usability testing |
-| K75 | UMASS BOSTON lettering: user-approved exception; check the university's name guidelines before any public release (no seal or logo copied) | Licensing | **Open — user decision before public release** (13.6): the repository is public since 2026-12-04; credits and README state "not affiliated with or endorsed by UMass Boston" |
+| K75 | UMASS BOSTON lettering: user-approved exception; check the university's name guidelines before any public release (no seal or logo copied) | Licensing | **Resolved 2026-12-05 — removed at the user's decision:** the monument reads CLOUD CAMPUS, the hub is Beacon Plaza, the credits call the campus fictional; the game, README, capstone docs, release notes and living design docs name no real institution. Dated history (this log, finished TASKS items, the 11E/11C audit rows and evidence screenshots) is kept unchanged as the record |
 | K76 | At 1280×720 the docked inspect card's bottom edge (Close row) overlaps the help strip | Cosmetic | ✅ Fixed in 11G.8: the gameplay key strip hides while any panel is open (`data-panel-open`; its keys don't apply then) |
 | K70 | The acceptance walkthrough turns the camera programmatically toward the next chevron (as a player would with Q/R or the mouse); key timing of a real human isn't simulated | Test limitation | Human usability sessions in 11G |
 | K77 | High preset (pixel ratio 2) on **battery with Low Power Mode**: 47–60 FPS at the vaults and overview (GPU fill rate; CPU ≤ 5 ms) | Environment | Environment (13.6): on AC 60 FPS in all 21 preset × location runs (11G.10, 2026-12-04); on battery without Low Power Mode also 60 (13.1) |

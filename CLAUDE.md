@@ -130,8 +130,8 @@ A task is done only when **all** of these hold:
 - The player is an athletic, dark-skinned adult streetwear cloud engineer (shirtless, tattooed,
   barrel twists + red bandana, black cargo pants, black/red sneakers, gold Cuban chain with the
   cloud-shield-keyhole pendant); the companion is the muscular dog Byte with a vintage chain.
-  Keep representation respectful and natural, and the content school-appropriate; no real brands
-  (user-approved exception: "UMass Boston" lettering on the hub monument, Phase 11E).
+  Keep representation respectful and natural, and the content school-appropriate; no real brands or
+  institution names (the 11E university-name exception was withdrawn by the user on 2026-12-05).
 - Build characters with `utils/lowpoly.js` (`sculpt` smooth surfaces, merged per bone). Budgets:
   player ≤ 18,000 triangles, dog ≤ 7,000. Keep bone names stable (animators depend on them).
 - Keep rendering (`*Model`), animation (`*Animator`), behavior/movement (`*Controller`) and input separate.

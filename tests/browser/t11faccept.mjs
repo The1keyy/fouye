@@ -36,7 +36,7 @@ try {
   await page.screenshot('docs/screenshots/phase-11f/09-tutorial-welcome.jpg')
   const firstSteps = await page.eval(`getComputedStyle(document.querySelector('.hud-objectives') ?? document.body).display`)
   c.ok(firstSteps === 'none' || !(await page.eval(`!!document.querySelector('.hud-objectives')?.offsetParent`)), 'the first-steps list steps aside while the tutorial runs')
-  await page.press('Enter'); c.ok(await waitStep('campus'), 'Enter → UMass Boston Plaza step')
+  await page.press('Enter'); c.ok(await waitStep('campus'), 'Enter → Beacon Plaza step')
   await page.press('Backspace'); c.ok(await waitStep('welcome'), 'Backspace → back to the previous instruction')
   await page.press('Enter'); await waitStep('campus'); await page.press('Enter')
   c.ok(await waitStep('move'), 'walk step waits for the arrow keys')
@@ -82,7 +82,7 @@ try {
   await page.press('KeyE'); await page.sleep(300); await page.eval('window.__toasts.length = 0, true'); await page.press('KeyF')
   c.ok(await page.waitFor(`window.__toasts.some((t) => /^Answered/.test(t.title))`, 30000).then(() => true).catch(() => false), 'after the fix the request is answered (recovered)')
 
-  // Full map → Central Hub (UMass Boston Plaza + Beacon) → Guide me → walk there.
+  // Full map → Central Hub (Beacon Plaza) → Guide me → walk there.
   await page.press('KeyN'); await page.sleep(500)
   await page.eval(`[...document.querySelectorAll('.campus-map__place')].find((b) => /Central Hub/.test(b.textContent)).click(), true`)
   await page.sleep(300)
@@ -93,7 +93,7 @@ try {
   await page.sleep(500)
   c.ok(await page.eval(`FOUYE.flow.state === 'FREE_ROAM' && !FOUYE.flow.ui.isOpen && FOUYE.nav.destination?.id === 'hub'`), 'Guide me returns to play with guidance to the hub')
   await page.eval(`window.__arrived = null; FOUYE.events.on('nav:arrived', (a) => { window.__arrived = a.id }); true`)
-  c.ok(await followRoute(`window.__arrived === 'hub'`), 'following the arrows arrives at the UMass Boston Plaza / Beacon')
+  c.ok(await followRoute(`window.__arrived === 'hub'`), 'following the arrows arrives at Beacon Plaza / the Beacon')
   await page.screenshot('docs/screenshots/phase-11f/15-arrived-beacon.jpg')
 
   // Wrong-key help in Free Roam.
