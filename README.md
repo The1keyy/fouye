@@ -109,8 +109,8 @@ npm run dev      # http://localhost:5173
 
 ## Credits
 
-Designed and built by the student developer, with AI-assisted programming (Claude Code by Anthropic).
-Built with [Three.js](https://threejs.org) (MIT) and [Vite](https://vite.dev) (MIT).
+Designed and built by the Keyshawn developer, with AI-assisted programming .
+Built with [Three.js](https://threejs.org) (MIT) and [Vite](https://vite.dev).
 
 ## License
 
